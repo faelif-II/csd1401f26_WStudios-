@@ -13,6 +13,7 @@
 *.exp
 *.iobj
 *.ipdb
+*.idea
 bin
 Debug
 Release
