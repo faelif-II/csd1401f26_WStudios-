@@ -69,6 +69,7 @@
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -109,9 +110,6 @@
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="csd1401f26_WStudios.cpp" />
-  </ItemGroup>
-  <ItemGroup>
     <Content Include="Assets\DigiPen_Singapore_WEB_RED.png" />
     <Content Include="Extern\CProcessing\lib\x64\CProcessing.dll" />
     <Content Include="Extern\CProcessing\lib\x64\CProcessing.lib" />
@@ -129,6 +127,13 @@
   <ItemGroup>
     <ClInclude Include="Extern\CProcessing\inc\cprocessing.h" />
     <ClInclude Include="Extern\CProcessing\inc\cprocessing_common.h" />
+    <ClInclude Include="Scripts\game.h" />
+    <ClInclude Include="Scripts\hexagons.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Scripts\csd1401f26_WStudios.cpp" />
+    <ClCompile Include="Scripts\game.cpp" />
+    <ClCompile Include="Scripts\hexagons.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -15,7 +15,27 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="csd1401f26_WStudios.cpp">
+    <ClInclude Include="Extern\CProcessing\inc\cprocessing.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Extern\CProcessing\inc\cprocessing_common.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Scripts\hexagons.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Scripts\game.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Scripts\hexagons.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Scripts\csd1401f26_WStudios.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Scripts\game.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
