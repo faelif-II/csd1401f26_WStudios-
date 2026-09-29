@@ -46,7 +46,7 @@ Hex Hex_Subtract(Hex a, Hex b)
 // Distance
 int Hex_Length(Hex hex)
 {
-	return (abs(hex.q) + abs(hex.r) + abs(hex.s) / 2);
+	return ((abs(hex.q) + abs(hex.r) + abs(hex.s)) / 2);
 }
 
 int Hex_Distance(Hex a, Hex b)
@@ -187,16 +187,17 @@ std::list<Hex> Hex_HexagonMap(int radius)
 
 
 
-void Draw_Hexagon(Layout layout, Hex hex, CP_Color color)
+void Draw_Hexagon(Layout layout, Hex hex, int isFill, CP_Color color)
 {
-	CP_Settings_Fill(color);
+	isFill ? CP_Settings_Fill(color) : CP_Settings_NoFill();
+
 	CP_Vector center = Hex_To_Pixel(layout, hex);
 	CP_Vector origin = Point_To_Isometric(layout.origin);
 	origin = CP_Vector_Subtract(layout.origin, origin);
 
 	CP_Graphics_BeginShape();
 
-	for (int i = 0; i < 6; i++)
+	for (int i = 0; i <= 6; i++)
 	{
 		CP_Vector offset = Hex_Corner_Offset(layout, i);
 		CP_Vector point = CP_Vector_Set(center.x + offset.x, center.y + offset.y);

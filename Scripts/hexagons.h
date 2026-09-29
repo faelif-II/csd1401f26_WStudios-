@@ -61,4 +61,4 @@ Hex Pixel_To_Hex(Layout layout, CP_Vector point);
 std::list<Hex> Hex_RectangleMap(int orientation /* 0 for flat or 1 for pointy*/, int height, int width);
 std::list<Hex> Hex_HexagonMap(int radius);
 
-void Draw_Hexagon(Layout layout, Hex hex, CP_Color color);
+void Draw_Hexagon(Layout layout, Hex hex, int isFill = 0, CP_Color color = CP_Color_Create(128, 128, 128, 255));

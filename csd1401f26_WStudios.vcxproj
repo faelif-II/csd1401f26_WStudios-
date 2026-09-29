@@ -127,13 +127,17 @@
   <ItemGroup>
     <ClInclude Include="Extern\CProcessing\inc\cprocessing.h" />
     <ClInclude Include="Extern\CProcessing\inc\cprocessing_common.h" />
+    <ClInclude Include="Scripts\Character.h" />
     <ClInclude Include="Scripts\game.h" />
     <ClInclude Include="Scripts\hexagons.h" />
+    <ClInclude Include="Scripts\utils.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Scripts\Character.cpp" />
     <ClCompile Include="Scripts\csd1401f26_WStudios.cpp" />
     <ClCompile Include="Scripts\game.cpp" />
     <ClCompile Include="Scripts\hexagons.cpp" />
+    <ClCompile Include="Scripts\utils.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
