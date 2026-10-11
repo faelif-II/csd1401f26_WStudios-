@@ -91,7 +91,12 @@ void main_menu_update(void)
                 if (i == 0)
                 {
                     printf("Play Game triggered.\n");
-                } else if (i == 1)
+                }
+                else if (i == 1)
+                {
+                    printf("Continue Game.\n");
+                }
+                else if (i == 2)
                 {
                     CP_Engine_SetNextGameState(settings_init, settings_update, settings_exit);
                 } else if (i == 2)
