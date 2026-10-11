@@ -4,7 +4,6 @@
 #include <cstdio>
 
 
-
 button menuButtons[NUM_BUTTONS];
 
 int IsMouseOverButton(float mouseX, float mouseY, button btn)

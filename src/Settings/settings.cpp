@@ -8,10 +8,10 @@ CP_Font custom_font;
 
 int volume_level = 100;
 
-Button back_button, volume_button;
+button back_button, volume_button;
 char volume_label[32];
 
-int settings_is_mouse_over(float mouse_x, float mouse_y, Button button)
+int settings_is_mouse_over(float mouse_x, float mouse_y, button button)
 {
     float half_w = button.width / 2.0f;
     float half_h = button.height / 2.0f;
