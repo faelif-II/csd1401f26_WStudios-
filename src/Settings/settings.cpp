@@ -18,6 +18,30 @@ int settings_is_mouse_over(float mouse_x, float mouse_y, button button)
     return (mouse_x >= button.x - half_w && mouse_x <= button.x + half_w && mouse_y >= button.y - half_h && mouse_y <= button.y + half_h);
 }
 
+void load_settings(void)
+{
+    FILE* file;
+    if (fopen_s(&file, "config.txt", "r") == 0)
+    {
+        fscanf_s(file, "%d", &volume_level);
+        fclose(file);
+    }
+    else
+    {
+        volume_level = 100;
+    }
+}
+
+void save_settings(void)
+{
+    FILE* file;
+    if (fopen_s(&file, "config.txt", "w") == 0)
+    {
+        fprintf(file, "%d", volume_level);
+        fclose(file);
+    }
+}
+
 void settings_init(void)
 {
     CP_Font_Load("Assets/Exo2-Regular.ttf");
