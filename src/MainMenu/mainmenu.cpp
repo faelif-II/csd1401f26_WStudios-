@@ -33,7 +33,7 @@ void main_menu_init(void)
     float startY = (float)CP_System_GetWindowHeight() / 2.0f;
     float spacing = 100.0;
     
-    const char* labels[NUM_BUTTONS] = {"Play Game", "Settings", "Exit Game"};
+    const char* labels[NUM_BUTTONS] = {"Start Game", "Continue", "Settings", "Exit"};
     CP_Color hoverColors[NUM_BUTTONS] = {
         CP_Color_Create(100, 200, 100, 255),
         CP_Color_Create(100, 150, 200, 255),
