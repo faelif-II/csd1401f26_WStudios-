@@ -42,8 +42,6 @@ void main_menu_init(void)
     };
     
     float buttonTextSize = 35.0f;
-    float charWidthRatio = 0.55f;
-    float paddingX = 60.0f;
     float paddingY = 30.0f;
     float uniform_width = 300.0f;
 
