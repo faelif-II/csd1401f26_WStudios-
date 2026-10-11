@@ -30,7 +30,7 @@ void main_menu_init(void)
     CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)volume_level / 100.0f);
     
     float centerX = (float)CP_System_GetWindowWidth() / 2.0f;
-    float startY = (float)CP_System_GetWindowHeight() / 2.0f;
+    float startY = (float)CP_System_GetWindowHeight() / 3.0f;
     float spacing = 100.0;
     
     const char* labels[NUM_BUTTONS] = {"Start Game", "Continue", "Settings", "Exit"};
