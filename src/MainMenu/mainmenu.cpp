@@ -99,7 +99,8 @@ void main_menu_update(void)
                 else if (i == 2)
                 {
                     CP_Engine_SetNextGameState(settings_init, settings_update, settings_exit);
-                } else if (i == 2)
+                }
+                else if (i == 3)
                 {
                     CP_Engine_Terminate();
                 }
