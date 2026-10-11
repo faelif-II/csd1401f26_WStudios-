@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#define NUM_BUTTONS 3
+#define NUM_BUTTONS 4
 
 typedef struct button
 {
