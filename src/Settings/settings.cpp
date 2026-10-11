@@ -23,7 +23,7 @@ void load_settings(void)
     FILE* file;
     if (fopen_s(&file, "config.txt", "r") == 0)
     {
-        fscanf_s(file, "%d", &volume_level);
+        fscanf_s(file, "Volume Level = %d", &volume_level);
         fclose(file);
     }
     else
@@ -37,7 +37,7 @@ void save_settings(void)
     FILE* file;
     if (fopen_s(&file, "config.txt", "w") == 0)
     {
-        fprintf(file, "%d", volume_level);
+        fprintf(file, "Volume Level = %d", volume_level);
         fclose(file);
     }
 }
