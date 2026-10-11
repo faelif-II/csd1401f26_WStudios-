@@ -52,10 +52,7 @@ void main_menu_init(void)
         menuButtons[i].x = centerX;
         menuButtons[i].y = startY + ((float)i * spacing);
         
-        int charCount = (int)strlen(labels[i]);
-        float estimatedTextWidth = (float)charCount * (buttonTextSize * charWidthRatio);
-        
-        menuButtons[i].width = estimatedTextWidth + paddingX;
+        menuButtons[i].width = uniform_width;
         menuButtons[i].height = buttonTextSize + paddingY;
         
         menuButtons[i].baseColor = CP_Color_Create(0, 0, 0, 255);
