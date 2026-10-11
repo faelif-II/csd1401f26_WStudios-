@@ -37,7 +37,8 @@ void main_menu_init(void)
     CP_Color hoverColors[NUM_BUTTONS] = {
         CP_Color_Create(100, 200, 100, 255),
         CP_Color_Create(100, 150, 200, 255),
-        CP_Color_Create(200, 100, 100, 255)
+        CP_Color_Create(200, 100, 100, 255),
+        CP_Color_Create(255, 0, 0, 255)
     };
     
     float buttonTextSize = 35.0f;
