@@ -2,7 +2,7 @@
 
 #define NUM_BUTTONS 3
 
-typedef struct Button
+typedef struct button
 {
     const char* label;
     float x, y;

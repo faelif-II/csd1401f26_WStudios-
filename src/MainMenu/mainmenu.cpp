@@ -5,12 +5,12 @@
 
 
 
-Button menuButtons[NUM_BUTTONS];
+button menuButtons[NUM_BUTTONS];
 
-int IsMouseOverButton(float mouseX, float mouseY, Button btn)
+int IsMouseOverButton(float mouseX, float mouseY, button btn)
 {
-    float halfW = btn.width / 2.0;
-    float halfH = btn.height / 2.0;
+    float halfW = btn.width / 2.0f;
+    float halfH = btn.height / 2.0f;
     return (mouseX >= btn.x - halfW && mouseX <= btn.x + halfW && mouseY >= btn.y - halfH && mouseY <= btn.y + halfH);
 }
 
@@ -18,8 +18,8 @@ void main_menu_init(void)
 {
     CP_Font_Load("Assets/Exo2-Regular.ttf");
     
-    float centerX = CP_System_GetWindowWidth() / 2.0;
-    float startY = CP_System_GetWindowHeight() / 2.0;
+    float centerX = (float)CP_System_GetWindowWidth() / 2.0f;
+    float startY = (float)CP_System_GetWindowHeight() / 2.0f;
     float spacing = 100.0;
     
     const char* labels[NUM_BUTTONS] = {"Play Game", "Settings", "Exit Game"};
@@ -29,19 +29,19 @@ void main_menu_init(void)
         CP_Color_Create(200, 100, 100, 255)
     };
     
-    float buttonTextSize = 35.0;
-    float charWidthRatio = 0.55;
-    float paddingX = 60.0;
-    float paddingY = 30.0;
+    float buttonTextSize = 35.0f;
+    float charWidthRatio = 0.55f;
+    float paddingX = 60.0f;
+    float paddingY = 30.0f;
 
     for (int i = 0; i < NUM_BUTTONS; i++)
     {
         menuButtons[i].label = labels[i];
         menuButtons[i].x = centerX;
-        menuButtons[i].y = startY + (i * spacing);
+        menuButtons[i].y = startY + ((float)i * spacing);
         
         int charCount = (int)strlen(labels[i]);
-        float estimatedTextWidth = charCount * (buttonTextSize * charWidthRatio);
+        float estimatedTextWidth = (float)charCount * (buttonTextSize * charWidthRatio);
         
         menuButtons[i].width = estimatedTextWidth + paddingX;
         menuButtons[i].height = buttonTextSize + paddingY;
@@ -59,7 +59,7 @@ void main_menu_update(void)
     
     CP_Settings_TextSize(70.0);
     CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
-    CP_Font_DrawText("GAME TITLE", CP_System_GetWindowWidth() / 2.0, 150.0);
+    CP_Font_DrawText("GAME TITLE", (float)CP_System_GetWindowWidth() / 2.0f, 150.0f);
     
     float mx = CP_Input_GetMouseX();
     float my = CP_Input_GetMouseY();
