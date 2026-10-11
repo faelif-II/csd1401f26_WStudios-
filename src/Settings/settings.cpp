@@ -45,7 +45,7 @@ void settings_init(void)
     back_button.hoverColor = back_hover_color;
 }
 
-void settings_update()
+void settings_update(void)
 {
     CP_Graphics_ClearBackground(CP_Color_Create(30, 45, 45, 255));
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
