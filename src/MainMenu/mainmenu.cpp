@@ -23,7 +23,7 @@ void main_menu_init(void)
 
     if (background_music == NULL)
     {
-        background_music = CP_Sound_LoadMusic("Assets/placeholder.wav");
+        background_music = CP_Sound_LoadMusic("Assets/placeholder.mp3");
         CP_Sound_PlayMusic(background_music);
     }
     
