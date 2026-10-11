@@ -100,13 +100,17 @@ void settings_update(void)
     float slider_right = slider_x + (slider_width / 2.0f);
     float slider_top = slider_y - (slider_height / 2.0f);
 
-    if (mouse_down && mouse_x >= slider_left && mouse_x <= slider_right && mouse_y >= slider_top && mouse_y <= slider_top + slider_height)
+    if (CP_Input_MouseDown(MOUSE_BUTTON_LEFT))
     {
-        float normalized_x = (mouse_x - slider_left) / slider_width;
-        volume_level = (int)(normalized_x * 100.0f);
+        if (mouse_down && mouse_x >= slider_left && mouse_x <= slider_right && mouse_y >= slider_top && mouse_y <= slider_top + slider_height)
+        {
+            float normalized_x = (mouse_x - slider_left) / slider_width;
+            volume_level = (int)(normalized_x * 100.0f);
 
-        if (volume_level < 0) volume_level = 0;
-        if (volume_level > 100) volume_level = 100;
+            if (volume_level < 0) volume_level = 0;
+            if (volume_level > 100) volume_level = 100;
+            CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)volume_level / 100.0f);
+        }
     }
     
     sprintf_s(volume_label, "Master Volume: %d%%", volume_level);
@@ -150,5 +154,5 @@ void settings_update(void)
 
 void settings_exit(void)
 {
-    
+    save_settings();
 }
