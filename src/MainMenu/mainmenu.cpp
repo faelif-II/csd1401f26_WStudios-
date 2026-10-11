@@ -6,6 +6,8 @@
 
 button menuButtons[NUM_BUTTONS];
 
+CP_Sound background_music = NULL;
+
 int IsMouseOverButton(float mouseX, float mouseY, button btn)
 {
     float halfW = btn.width / 2.0f;
@@ -15,7 +17,17 @@ int IsMouseOverButton(float mouseX, float mouseY, button btn)
 
 void main_menu_init(void)
 {
+    load_settings();
+    
     CP_Font_Load("Assets/Exo2-Regular.ttf");
+
+    if (background_music == NULL)
+    {
+        background_music = CP_Sound_LoadMusic("Assets/placeholder.wav");
+        CP_Sound_PlayMusic(background_music);
+    }
+    
+    CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)volume_level / 100.0f);
     
     float centerX = (float)CP_System_GetWindowWidth() / 2.0f;
     float startY = (float)CP_System_GetWindowHeight() / 2.0f;
