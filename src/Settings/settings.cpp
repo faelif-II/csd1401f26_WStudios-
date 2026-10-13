@@ -24,6 +24,8 @@ void load_settings(void)
     if (fopen_s(&file, "config.txt", "r") == 0)
     {
         fscanf_s(file, "Volume Level = %d", &volume_level);
+        if (volume_level < 0) volume_level = 0;
+        if (volume_level > 100) volume_level = 100;
         fclose(file);
     }
     else
