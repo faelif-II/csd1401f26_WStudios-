@@ -1,6 +1,7 @@
 ﻿#include  "cprocessing.h"
 #include "mainmenu.h"
 #include "../Settings/settings.h"
+#include "../CardLogic/cardlogic.h"
 #include <cstdio>
 
 
@@ -87,6 +88,7 @@ void main_menu_update(void)
                 if (i == 0)
                 {
                     printf("Play Game triggered.\n");
+					CP_Engine_SetNextGameState(card_logic_init, card_logic_update, card_logic_exit);
                 }
                 else if (i == 1)
                 {
