@@ -1,0 +1,39 @@
+#pragma once
+
+#define GRID 8
+
+enum PIECE_TYPE
+{
+    EMPTY = -1,
+    B_PAWN,
+    B_KNIGHT,
+    B_BISHOP,
+    B_ROOK,
+    B_QUEEN,
+    B_KING,
+    W_PAWN = 10,
+    W_KNIGHT,
+    W_BISHOP,
+    W_ROOK,
+    W_QUEEN,
+    W_KING
+};
+
+struct Board_Settings
+{
+    float squareSize;
+    float positionX;
+    float positionY;
+};
+
+char** InitBoard(void);
+void DrawChessBoard(Board_Settings boardSettings);
+void DrawPiece(CP_Image pieceTextureAtlas, PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign);
+int MouseToBoardPosition(Board_Settings boardSettings, float mousePosX, float mousePosY);
+PIECE_TYPE GetPieceType(char piece);
+PIECE_TYPE GetPieceTypeFromBoardPosition(int boardPos, char** boardData);
+char** UpdateBoardPosition(char** boardData, int fromPos, int toPos);
+void DrawAllPositions(CP_Image chessPieceAtlas, char** boardData, Board_Settings boardSettings, int ignoreDrawPosition);
+char* InitChessBoard(void);
+int CheckIfValidMove(int piecePos, int moveToPos, char** board);
+void DrawValidChessMoves(Board_Settings boardSettings, int piecePos, char** board);

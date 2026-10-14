@@ -109,6 +109,8 @@
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\ChessEngine\chessengine.cpp" />
+    <ClCompile Include="src\Game\game.cpp" />
     <ClCompile Include="src\main.cpp">
       <RuntimeLibrary>MultiThreadedDebugDll</RuntimeLibrary>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -282,6 +284,8 @@
   <ItemGroup>
     <ClInclude Include="Extern\CProcessing\inc\cprocessing.h" />
     <ClInclude Include="Extern\CProcessing\inc\cprocessing_common.h" />
+    <ClInclude Include="src\ChessEngine\chessengine.h" />
+    <ClInclude Include="src\Game\game.h" />
     <ClInclude Include="src\MainMenu\mainmenu.h" />
     <ClInclude Include="src\Settings\settings.h" />
   </ItemGroup>

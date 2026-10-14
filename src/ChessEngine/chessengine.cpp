@@ -1,0 +1,628 @@
+#include "cprocessing.h"
+#include "chessengine.h"
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+
+
+// Uppercase represent white / Lowercase represent black
+// Using FEN string to store board data
+//char init_board[] = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
+//
+//char* InitChessBoard(void)
+//{
+//    return init_board;
+//}
+char board[GRID][GRID] = {
+                    { 'R' , 'N' , 'B' , 'K' , 'Q' , 'B' , 'N' , 'R' },
+                    { 'P' , 'P' , 'P' , 'P' , 'P' , 'P' , 'P' , 'P' },
+                    { ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
+                    { ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
+                    { ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
+                    { ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
+                    { 'p' , 'p' , 'p' , 'p' , 'p' , 'p' , 'p' , 'p' },
+                    { 'r' , 'n' , 'b' , 'k' , 'q' , 'b' , 'n' , 'r' }
+};
+
+char** InitBoard(void)
+{
+    char** newBoard = (char**)malloc(GRID * sizeof(char*));
+
+    for (int i = 0; i < GRID; i++)
+    {
+        newBoard[i] = (char*)malloc(GRID * sizeof(char));
+    }
+
+    for (int i = 0; i < GRID; i++)
+    {
+        for (int j = 0; j < GRID; j++)
+        {
+            newBoard[i][j] = board[i][j];
+        }
+    }
+
+    return newBoard;
+}
+
+PIECE_TYPE GetPieceType(char piece)
+{
+    switch (piece)
+    {
+    case 'p': return B_PAWN;
+    case 'n': return B_KNIGHT;
+    case 'b': return B_BISHOP;
+    case 'r': return B_ROOK;
+    case 'q': return B_QUEEN;
+    case 'k': return B_KING;
+    case 'P': return W_PAWN;
+    case 'N': return W_KNIGHT;
+    case 'B': return W_BISHOP;
+    case 'R': return W_ROOK;
+    case 'Q': return W_QUEEN;
+    case 'K': return W_KING;
+    default: return EMPTY;
+    }
+}
+
+PIECE_TYPE GetPieceTypeFromBoardPosition(int boardPos, char** boardData)
+{
+    int row = CP_Math_ClampInt(boardPos / 10 - 1, 0, GRID - 1);
+    int column = CP_Math_ClampInt(boardPos % 10 - 1, 0, GRID - 1);
+
+    return boardPos ? GetPieceType(boardData[row][column]) : EMPTY;
+}
+
+// returns as AB integer, where A position is Column, B position is row, return 0 if outside of board
+int MouseToBoardPosition(Board_Settings boardSettings, float mousePosX, float mousePosY)
+{
+    int row = 0, column = 0;
+    row = (int)roundf((mousePosX - boardSettings.positionX + boardSettings.squareSize / 2) / boardSettings.squareSize) + (GRID / 2);
+    column = (int)roundf((mousePosY - boardSettings.positionY + boardSettings.squareSize / 2) / boardSettings.squareSize) + (GRID / 2);
+
+    // Invalid Position
+    {
+        if (row < 1 || row > GRID || column < 1 || column > GRID)
+        {
+            return 0;
+        }
+    }
+
+    return column * 10 + row;
+}
+
+int CheckIfValidMove(int piecePos, int moveToPos, char** board)
+{
+    if (moveToPos == 0)
+    {
+        return 0;
+    }
+
+    PIECE_TYPE pieceTypePosition = GetPieceTypeFromBoardPosition(piecePos, board);
+    PIECE_TYPE moveTypePosition = GetPieceTypeFromBoardPosition(moveToPos, board);
+
+    if (pieceTypePosition >= 10)
+    {
+        if (moveTypePosition >= 10)
+        {
+            return 0;
+        }
+    }
+    else if (pieceTypePosition < 10 && moveTypePosition >= 0)
+    {
+        if (moveTypePosition < 10)
+        {
+            return 0;
+        }
+    }
+
+    // CHESS RULES
+    int pieceColumn = piecePos / 10;
+    int pieceRow = piecePos % 10;
+    
+    int moveToColumn = moveToPos / 10;
+    int moveToRow = moveToPos % 10;
+    int a = 1;
+    int b = 0;
+
+    switch (GetPieceTypeFromBoardPosition(piecePos, board))
+    {
+        case W_PAWN:
+            if (pieceColumn + 1 == moveToColumn && pieceRow == moveToRow)
+            {
+                if (GetPieceTypeFromBoardPosition(moveToColumn * 10 + moveToRow, board) < 10 &&
+                    GetPieceTypeFromBoardPosition(moveToColumn * 10 + moveToRow, board) >= 0)
+                {
+                    return 0;
+                }
+                else
+                {
+                    return 1;
+                }
+            }
+            if (pieceColumn + 1 == moveToColumn && pieceRow + 1 == moveToRow)
+            {
+                if (GetPieceTypeFromBoardPosition(moveToColumn * 10 + moveToRow, board) < 10 &&
+                    GetPieceTypeFromBoardPosition(moveToColumn * 10 + moveToRow, board) >= 0)
+                {
+                    return 1;
+                }
+
+            }
+            if (pieceColumn + 1 == moveToColumn && pieceRow - 1 == moveToRow)
+            {
+                if (GetPieceTypeFromBoardPosition(moveToColumn * 10 + moveToRow, board) < 10 &&
+                    GetPieceTypeFromBoardPosition(moveToColumn * 10 + moveToRow, board) >= 0)
+                {
+                    return 1;
+                }
+            }
+
+            break;
+        case B_PAWN:
+            if (pieceColumn - 1 == moveToColumn && pieceRow == moveToRow)
+            {
+                if (GetPieceTypeFromBoardPosition(moveToColumn * 10 + moveToRow, board) >= 10)
+                {
+                    return 0;
+                }
+                else
+                {
+                    return 1;
+                }
+            }
+            if (pieceColumn - 1 == moveToColumn && pieceRow - 1 == moveToRow)
+            {
+                if (GetPieceTypeFromBoardPosition(moveToColumn * 10 + moveToRow, board) >= 10)
+                {
+                    return 1;
+                }
+            }
+            if (pieceColumn - 1 == moveToColumn && pieceRow + 1 == moveToRow)
+            {
+                if (GetPieceTypeFromBoardPosition(moveToColumn * 10 + moveToRow, board) >= 10)
+                {
+                    return 1;
+                }
+            }
+
+            break;
+        case W_ROOK:
+        case B_ROOK:
+            if (pieceRow == moveToRow)
+            {
+                // LOS implementation
+                if (pieceColumn > moveToColumn)
+                {
+                    while (pieceColumn - a > moveToColumn)
+                    {
+                        if (GetPieceTypeFromBoardPosition((pieceColumn - a) * 10 + pieceRow, board) != EMPTY)
+                        {
+                            return 0;
+                        }
+                        a++;
+                    }
+                }
+                else
+                {
+                    while (pieceColumn + a < moveToColumn)
+                    {
+                        if (GetPieceTypeFromBoardPosition((pieceColumn + a) * 10 + pieceRow, board) != EMPTY)
+                        {
+                            return 0;
+                        }
+                        a++;
+                    }
+                }
+                return 1;
+            }
+            else if (pieceColumn == moveToColumn)
+            {
+                if (pieceRow > moveToRow)
+                {
+                    while (pieceRow - a > moveToRow)
+                    {
+                        if (GetPieceTypeFromBoardPosition(pieceColumn * 10 + (pieceRow - a), board) != EMPTY)
+                        {
+                            return 0;
+                        }
+                        a++;
+                    }
+                }
+                else
+                {
+                    while (pieceRow + a < moveToRow)
+                    {
+                        if (GetPieceTypeFromBoardPosition(pieceColumn * 10 + (pieceRow + a), board) != EMPTY)
+                        {
+                            return 0;
+                        }
+                        a++;
+                    }
+                }
+                return 1;
+            }
+            break;
+        case W_BISHOP:
+        case B_BISHOP:
+            if (pieceColumn > moveToColumn && pieceRow > moveToRow)
+            {
+                while (pieceColumn - a > moveToColumn && pieceRow - a > moveToRow)
+                {
+                    if (GetPieceTypeFromBoardPosition((pieceColumn - a) * 10 + (pieceRow - a), board) != EMPTY)
+                    {
+                        return 0;
+                    }
+                    a++;
+                }
+            }
+            else if (pieceColumn < moveToColumn && pieceRow > moveToRow)
+            {
+                while (pieceColumn + a < moveToColumn && pieceRow - a > moveToRow)
+                {
+                    if (GetPieceTypeFromBoardPosition((pieceColumn + a) * 10 + (pieceRow - a), board) != EMPTY)
+                    {
+                        return 0;
+                    }
+                    a++;
+                }
+            }
+            else if (pieceColumn > moveToColumn && pieceRow < moveToRow)
+            {
+                while (pieceColumn - a > moveToColumn && pieceRow + a < moveToRow)
+                {
+                    if (GetPieceTypeFromBoardPosition((pieceColumn - a) * 10 + (pieceRow + a), board) != EMPTY)
+                    {
+                        return 0;
+                    }
+                    a++;
+                }
+            }
+            else if (pieceColumn < moveToColumn && pieceRow < moveToRow)
+            {
+                while (pieceColumn + a < moveToColumn && pieceRow + a < moveToRow)
+                {
+                    if (GetPieceTypeFromBoardPosition((pieceColumn + a) * 10 + (pieceRow + a), board) != EMPTY)
+                    {
+                        return 0;
+                    }
+                    a++;
+                }
+            }
+            if ((pieceColumn + a == moveToColumn && pieceRow + a == moveToRow) || (pieceColumn - a == moveToColumn && pieceRow - a == moveToRow) ||
+                (pieceColumn + a == moveToColumn && pieceRow - a == moveToRow) || (pieceColumn - a == moveToColumn && pieceRow + a == moveToRow))
+            {
+                return 1;
+            }
+            break;
+        case W_KNIGHT:
+        case B_KNIGHT:
+            if ((pieceColumn + 2 == moveToColumn && pieceRow + 1 == moveToRow) || (pieceColumn + 1 == moveToColumn && pieceRow + 2 == moveToRow)
+                || (pieceColumn + 1 == moveToColumn && pieceRow - 2 == moveToRow) || (pieceColumn + 2 == moveToColumn && pieceRow - 1 == moveToRow)
+                || (pieceColumn - 2 == moveToColumn && pieceRow + 1 == moveToRow) || (pieceColumn - 1 == moveToColumn && pieceRow + 2 == moveToRow)
+                || (pieceColumn - 1 == moveToColumn && pieceRow - 2 == moveToRow) || (pieceColumn - 2 == moveToColumn && pieceRow - 1 == moveToRow))
+            {
+                return 1;
+            }
+            break;
+        case W_QUEEN:
+        case B_QUEEN:
+            // Rook abilities
+            if (pieceRow == moveToRow)
+            {
+                // LOS implementation
+                if (pieceColumn > moveToColumn)
+                {
+                    while (pieceColumn - a > moveToColumn)
+                    {
+                        if (GetPieceTypeFromBoardPosition((pieceColumn - a) * 10 + pieceRow, board) != EMPTY)
+                        {
+                            return 0;
+                        }
+                        a++;
+                    }
+                }
+                else
+                {
+                    while (pieceColumn + a < moveToColumn)
+                    {
+                        if (GetPieceTypeFromBoardPosition((pieceColumn + a) * 10 + pieceRow, board) != EMPTY)
+                        {
+                            return 0;
+                        }
+                        a++;
+                    }
+                }
+                return 1;
+            }
+            else if (pieceColumn == moveToColumn)
+            {
+                if (pieceRow > moveToRow)
+                {
+                    while (pieceRow - a > moveToRow)
+                    {
+                        if (GetPieceTypeFromBoardPosition(pieceColumn * 10 + (pieceRow - a), board) != EMPTY)
+                        {
+                            return 0;
+                        }
+                        a++;
+                    }
+                }
+                else
+                {
+                    while (pieceRow + a < moveToRow)
+                    {
+                        if (GetPieceTypeFromBoardPosition(pieceColumn * 10 + (pieceRow + a), board) != EMPTY)
+                        {
+                            return 0;
+                        }
+                        a++;
+                    }
+                }
+                return 1;
+            }
+
+            // Bishop abilities
+            if (pieceColumn > moveToColumn && pieceRow > moveToRow)
+            {
+                while (pieceColumn - a > moveToColumn && pieceRow - a > moveToRow)
+                {
+                    if (GetPieceTypeFromBoardPosition((pieceColumn - a) * 10 + (pieceRow - a), board) != EMPTY)
+                    {
+                        return 0;
+                    }
+                    a++;
+                }
+            }
+            else if (pieceColumn < moveToColumn && pieceRow > moveToRow)
+            {
+                while (pieceColumn + a < moveToColumn && pieceRow - a > moveToRow)
+                {
+                    if (GetPieceTypeFromBoardPosition((pieceColumn + a) * 10 + (pieceRow - a), board) != EMPTY)
+                    {
+                        return 0;
+                    }
+                    a++;
+                }
+            }
+            else if (pieceColumn > moveToColumn && pieceRow < moveToRow)
+            {
+                while (pieceColumn - a > moveToColumn && pieceRow + a < moveToRow)
+                {
+                    if (GetPieceTypeFromBoardPosition((pieceColumn - a) * 10 + (pieceRow + a), board) != EMPTY)
+                    {
+                        return 0;
+                    }
+                    a++;
+                }
+            }
+            else if (pieceColumn < moveToColumn && pieceRow < moveToRow)
+            {
+                while (pieceColumn + a < moveToColumn && pieceRow + a < moveToRow)
+                {
+                    if (GetPieceTypeFromBoardPosition((pieceColumn + a) * 10 + (pieceRow + a), board) != EMPTY)
+                    {
+                        return 0;
+                    }
+                    a++;
+                }
+            }
+            if ((pieceColumn + a == moveToColumn && pieceRow + a == moveToRow) || (pieceColumn - a == moveToColumn && pieceRow - a == moveToRow) ||
+                (pieceColumn + a == moveToColumn && pieceRow - a == moveToRow) || (pieceColumn - a == moveToColumn && pieceRow + a == moveToRow))
+            {
+                return 1;
+            }
+            break;
+        case W_KING:
+        case B_KING:
+            if (pieceRow - 1 <= moveToRow && pieceRow + 1 >= moveToRow && pieceColumn - 1 <= moveToColumn && pieceColumn + 1 >= moveToColumn)
+            {
+                return 1;
+            }
+
+    }
+
+    return 0;
+}
+
+void DrawChessBoard(Board_Settings boardSettings)
+{
+    CP_Color lightSquare = CP_Color_Create(240, 240, 211, 255);
+    CP_Color darkSquare = CP_Color_Create(122, 153, 90, 255);
+    CP_Color highlightedSquare = CP_Color_Create(0, 0, 0, 100);
+
+    CP_Settings_NoStroke();
+    CP_Settings_RectMode(CP_POSITION_CORNER);
+
+    int mousePos = MouseToBoardPosition(boardSettings, CP_Input_GetMouseX(), CP_Input_GetMouseY());
+    int mousePosRow = mousePos % 10 - 1;
+    int mousePosColumn = mousePos / 10 - 1;
+
+    for (int row = 0; row < GRID; row++)
+    {
+        for (int column = 0; column < GRID; column++)
+        {
+            CP_Color color = ((row + column) % 2 == 0) ? darkSquare : lightSquare;
+
+            CP_Settings_Fill(color);
+            CP_Graphics_DrawRect(boardSettings.positionX + ((row - (GRID / 2)) * boardSettings.squareSize), boardSettings.positionY + ((column - (GRID / 2)) * boardSettings.squareSize),
+                              boardSettings.squareSize, boardSettings.squareSize);
+        }
+    }
+
+    if (mousePos)
+    {
+        CP_Settings_Fill(highlightedSquare);
+        CP_Graphics_DrawRect(boardSettings.positionX + ((mousePosRow - (GRID / 2)) * boardSettings.squareSize), boardSettings.positionY + ((mousePosColumn - (GRID / 2)) * boardSettings.squareSize),
+            boardSettings.squareSize, boardSettings.squareSize);
+    }
+}
+
+void DrawValidChessMoves(Board_Settings boardSettings, int piecePos, char** board)
+{
+    CP_Color highlightedSquare = CP_Color_Create(0, 255, 0, 100);
+    CP_Settings_NoStroke();
+    CP_Settings_RectMode(CP_POSITION_CORNER);
+
+    for (int row = 0; row < GRID; row++)
+    {
+        for (int column = 0; column < GRID; column++)
+        {
+            int moveToPos = (row + 1) + ((column + 1) * 10);
+            if (CheckIfValidMove(piecePos, moveToPos, board))
+            {
+                CP_Settings_Fill(highlightedSquare);
+                CP_Graphics_DrawRect(boardSettings.positionX + ((row - (GRID / 2)) * boardSettings.squareSize), boardSettings.positionY + ((column - (GRID / 2)) * boardSettings.squareSize),
+                    boardSettings.squareSize, boardSettings.squareSize);
+            }
+
+        }
+    }
+    
+}
+
+void DrawPiece(CP_Image pieceTextureAtlas, PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign)
+{
+    float imgPieceSize = 281.5f;
+    int color = 0; // 0 - white, 1 - black
+    int typeOfPiece = 0; // 0 - King, 1 - Queen, 2 - Bishop, 3 - Knight, 4 - Rook, 5 - Pawn
+
+    switch (type)
+    {
+    case B_PAWN:
+        color = 1;
+        typeOfPiece = 5;
+        break;
+
+    case B_KNIGHT:
+        color = 1;
+        typeOfPiece = 3;
+        break;
+
+    case B_BISHOP:
+        color = 1;
+        typeOfPiece = 2;
+        break;
+
+    case B_ROOK:
+        color = 1;
+        typeOfPiece = 4;
+        break;
+
+    case B_QUEEN:
+        color = 1;
+        typeOfPiece = 1;
+        break;
+
+    case B_KING:
+        color = 1;
+        typeOfPiece = 0;
+        break;
+
+    case W_PAWN:
+        color = 0;
+        typeOfPiece = 5;
+        break;
+
+    case W_KNIGHT:
+        color = 0;
+        typeOfPiece = 3;
+        break;
+
+    case W_BISHOP:
+        color = 0;
+        typeOfPiece = 2;
+        break;
+
+    case W_ROOK:
+        color = 0;
+        typeOfPiece = 4;
+        break;
+
+    case W_QUEEN:
+        color = 0;
+        typeOfPiece = 1;
+        break;
+
+    case W_KING:
+        color = 0;
+        typeOfPiece = 0;
+        break;
+    }
+
+    if (type != EMPTY)
+    {
+        if (isCornerAlign)
+        {
+            posX += rectSize / 2;
+            posY += rectSize / 2;
+        }
+        
+        CP_Image_DrawSubImage(pieceTextureAtlas, posX, posY, rectSize, rectSize, typeOfPiece * imgPieceSize,
+            color * imgPieceSize, (typeOfPiece + 1) * imgPieceSize, (color + 1) * imgPieceSize, 255);
+    }
+   
+}
+
+// assume fromPos always contains a Piece
+char** UpdateBoardPosition(char** boardData, int fromPos, int toPos)
+{
+    char** newBoardPosition = (char**)malloc(GRID * sizeof(char*));
+
+    for (int i = 0; i < GRID; i++)
+    {
+        newBoardPosition[i] = (char*)malloc(GRID * sizeof(char));
+    }
+
+    int rowOld = fromPos / 10 - 1;
+    int columnOld = fromPos % 10 - 1;
+    char piece;
+
+    piece = boardData[rowOld][columnOld];
+
+    int rowNew = toPos / 10 - 1;
+    int columnNew = toPos % 10 - 1;
+
+    for (int i = 0; i < GRID; i++)
+    {
+        for (int j = 0; j < GRID; j++)
+        {
+            if (i == rowOld && j == columnOld && !(rowOld == rowNew && columnOld == columnNew))
+            {
+                newBoardPosition[i][j] = ' ';
+            }
+            else if (i == rowNew && j == columnNew)
+            {
+                newBoardPosition[i][j] = piece;
+            }
+            else 
+            {
+                newBoardPosition[i][j] = boardData[i][j];
+            }   
+        }
+    }
+
+    return newBoardPosition;
+
+}
+
+void DrawAllPositions(CP_Image chessPieceAtlas, char** boardData, Board_Settings boardSettings, int ignoreDrawPosition)
+{
+    for (int column = 0; column < GRID; column++)
+    {
+        for (int row = 0; row < GRID; row++)
+        {
+            if (ignoreDrawPosition / 10 - 1 == column && ignoreDrawPosition % 10 - 1 == row)
+            {
+                continue;
+            }
+
+            PIECE_TYPE pType = GetPieceType(boardData[column][row]);
+            if (pType != EMPTY)
+            {
+                DrawPiece(chessPieceAtlas, pType, boardSettings.squareSize, boardSettings.positionX + ((row - (GRID / 2)) * boardSettings.squareSize),
+                          boardSettings.positionY + ((column - (GRID / 2)) * boardSettings.squareSize), 1);
+            }
+        }
+    }
+}

@@ -1,6 +1,7 @@
 ﻿#include  "cprocessing.h"
 #include "mainmenu.h"
 #include "../Settings/settings.h"
+#include "../Game/game.h"
 #include <cstdio>
 
 
@@ -87,6 +88,7 @@ void main_menu_update(void)
                 if (i == 0)
                 {
                     printf("Play Game triggered.\n");
+                    CP_Engine_SetNextGameState(game_init, game_update, game_exit);
                 }
                 else if (i == 1)
                 {
