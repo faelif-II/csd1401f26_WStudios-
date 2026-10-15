@@ -16,22 +16,37 @@
 //}
 char board[GRID][GRID] = {
                     { 'R' , 'N' , 'B' , 'K' , 'Q' , 'B' , 'N' , 'R' },
-                    { 'P' , 'P' , 'P' , 'P' , 'P' , 'P' , 'P' , 'P' },
+                    { 'F' , 'F' , 'F' , 'F' , 'F' , 'F' , 'F' , 'F' },
                     { ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
                     { ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
                     { ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
                     { ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
-                    { 'p' , 'p' , 'p' , 'p' , 'p' , 'p' , 'p' , 'p' },
+                    { 'f' , 'f' , 'f' , 'f' , 'f' , 'f' , 'f' , 'f' },
                     { 'r' , 'n' , 'b' , 'k' , 'q' , 'b' , 'n' , 'r' }
 };
 
 char** InitBoard(void)
 {
     char** newBoard = (char**)malloc(GRID * sizeof(char*));
+    if (newBoard == NULL)
+    {
+        return NULL;
+    }
+
 
     for (int i = 0; i < GRID; i++)
     {
         newBoard[i] = (char*)malloc(GRID * sizeof(char));
+
+        if (newBoard[i] == NULL)
+        {
+            for (int j = 0; j < i; j++)
+            {
+                free(newBoard[j]);
+            }
+            free(newBoard);
+            return NULL;
+        }
     }
 
     for (int i = 0; i < GRID; i++)
@@ -50,12 +65,14 @@ PIECE_TYPE GetPieceType(char piece)
     switch (piece)
     {
     case 'p': return B_PAWN;
+    case 'f': return B_FIRSTPAWN;
     case 'n': return B_KNIGHT;
     case 'b': return B_BISHOP;
     case 'r': return B_ROOK;
     case 'q': return B_QUEEN;
     case 'k': return B_KING;
     case 'P': return W_PAWN;
+    case 'F': return W_FIRSTPAWN;
     case 'N': return W_KNIGHT;
     case 'B': return W_BISHOP;
     case 'R': return W_ROOK;
@@ -127,6 +144,21 @@ int CheckIfValidMove(int piecePos, int moveToPos, char** board)
 
     switch (GetPieceTypeFromBoardPosition(piecePos, board))
     {
+        case W_FIRSTPAWN:
+        if (pieceColumn + 2 == moveToColumn && pieceRow == moveToRow)
+        {
+            if (GetPieceTypeFromBoardPosition(moveToColumn * 10 + moveToRow, board) < 10 &&
+                GetPieceTypeFromBoardPosition(moveToColumn * 10 + moveToRow, board) >= 0 ||
+                (GetPieceTypeFromBoardPosition((moveToColumn - 1) * 10 + moveToRow, board) < 10 &&
+                 GetPieceTypeFromBoardPosition((moveToColumn - 1) * 10 + moveToRow, board) >= 0))
+            {
+                return 0;
+            }
+            else
+            {
+                return 1;
+            }
+        }
         case W_PAWN:
             if (pieceColumn + 1 == moveToColumn && pieceRow == moveToRow)
             {
@@ -159,6 +191,19 @@ int CheckIfValidMove(int piecePos, int moveToPos, char** board)
             }
 
             break;
+        case B_FIRSTPAWN:
+            if (pieceColumn - 2 == moveToColumn && pieceRow == moveToRow)
+            {
+                if (GetPieceTypeFromBoardPosition(moveToColumn * 10 + moveToRow, board) >= 10 ||
+                    GetPieceTypeFromBoardPosition((moveToColumn + 1) * 10 + moveToRow, board) >= 10)
+                {
+                    return 0;
+                }
+                else
+                {
+                    return 1;
+                }
+            }
         case B_PAWN:
             if (pieceColumn - 1 == moveToColumn && pieceRow == moveToRow)
             {
@@ -481,6 +526,90 @@ void DrawValidChessMoves(Board_Settings boardSettings, int piecePos, char** boar
     
 }
 
+// Return bool value, 2D array linear search algorithm of O(m * n) time complexity
+int LinearSearch2D(char** array, char target, int *foundRow, int *foundColumn)
+{
+    for (int i = 0; i < GRID; i++)
+    {
+        for (int j = 0; j < GRID; j++)
+        {
+            if (array[i][j] == target)
+            {
+                *foundRow = i;
+                *foundColumn = j;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+void DrawKingCheckWarning(Board_Settings boardSettings, char** board)
+{
+    CP_Color highlightedSquare = CP_Color_Create(255, 0, 0, 100);
+    CP_Settings_NoStroke();
+    CP_Settings_RectMode(CP_POSITION_CORNER);
+
+    int w_KingRow = 0, w_KingCol = 0;
+    int b_KingRow = 0, b_KingCol = 0;
+
+    int w_howManyChecks = 0;
+    int b_howManyChecks = 0;
+
+    if (LinearSearch2D(board, 'K', &w_KingRow, &w_KingCol))
+    {
+        for (int i = 0; i < GRID; i++)
+        {
+            for (int j = 0; j < GRID; j++)
+            {
+                if (GetPieceTypeFromBoardPosition((i + 1) * 10 + j + 1, board) < 10 &&
+                    GetPieceTypeFromBoardPosition((i + 1) * 10 + j + 1, board) >= 0) // Check if Black Piece
+                {
+                    if (CheckIfValidMove((i + 1) * 10 + j + 1, (w_KingRow + 1) * 10 + w_KingCol + 1, board))
+                    {
+                        CP_Settings_Fill(highlightedSquare);
+                        CP_Graphics_DrawRect(boardSettings.positionX + ((j - (GRID / 2)) * boardSettings.squareSize), boardSettings.positionY + ((i - (GRID / 2)) * boardSettings.squareSize),
+                            boardSettings.squareSize, boardSettings.squareSize);
+                        w_howManyChecks++;
+                    }
+                }
+            }
+        }
+        if (w_howManyChecks)
+        {
+            CP_Settings_Fill(highlightedSquare);
+            CP_Graphics_DrawRect(boardSettings.positionX + ((w_KingCol - (GRID / 2)) * boardSettings.squareSize), boardSettings.positionY + ((w_KingRow - (GRID / 2)) * boardSettings.squareSize),
+                boardSettings.squareSize, boardSettings.squareSize);
+        }
+    }
+    if (LinearSearch2D(board, 'k', &b_KingRow, &b_KingCol))
+    {
+        for (int i = 0; i < GRID; i++)
+        {
+            for (int j = 0; j < GRID; j++)
+            {
+                if (GetPieceTypeFromBoardPosition((i + 1) * 10 + j + 1, board) >= 10) // Check if White Piece
+                {
+                    if (CheckIfValidMove((i + 1) * 10 + j + 1, (b_KingRow + 1) * 10 + b_KingCol + 1, board))
+                    {
+                        CP_Settings_Fill(highlightedSquare);
+                        CP_Graphics_DrawRect(boardSettings.positionX + ((j - (GRID / 2)) * boardSettings.squareSize), boardSettings.positionY + ((i - (GRID / 2)) * boardSettings.squareSize),
+                            boardSettings.squareSize, boardSettings.squareSize);
+                        b_howManyChecks++;
+                    }
+                }
+            }
+        }
+        if (b_howManyChecks)
+        {
+            CP_Settings_Fill(highlightedSquare);
+            CP_Graphics_DrawRect(boardSettings.positionX + ((b_KingCol - (GRID / 2)) * boardSettings.squareSize), boardSettings.positionY + ((b_KingRow - (GRID / 2)) * boardSettings.squareSize),
+                boardSettings.squareSize, boardSettings.squareSize);
+        }
+    }
+
+}
+
 void DrawPiece(CP_Image pieceTextureAtlas, PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign)
 {
     float imgPieceSize = 281.5f;
@@ -489,6 +618,7 @@ void DrawPiece(CP_Image pieceTextureAtlas, PIECE_TYPE type, float rectSize, floa
 
     switch (type)
     {
+    case B_FIRSTPAWN:
     case B_PAWN:
         color = 1;
         typeOfPiece = 5;
@@ -518,7 +648,8 @@ void DrawPiece(CP_Image pieceTextureAtlas, PIECE_TYPE type, float rectSize, floa
         color = 1;
         typeOfPiece = 0;
         break;
-
+    
+    case W_FIRSTPAWN:
     case W_PAWN:
         color = 0;
         typeOfPiece = 5;
@@ -568,10 +699,24 @@ void DrawPiece(CP_Image pieceTextureAtlas, PIECE_TYPE type, float rectSize, floa
 char** UpdateBoardPosition(char** boardData, int fromPos, int toPos)
 {
     char** newBoardPosition = (char**)malloc(GRID * sizeof(char*));
+    if (newBoardPosition == NULL)
+    {
+        return NULL;
+    }
 
     for (int i = 0; i < GRID; i++)
     {
         newBoardPosition[i] = (char*)malloc(GRID * sizeof(char));
+
+        if (newBoardPosition[i] == NULL)
+        {
+            for (int j = 0; j < i; j++)
+            {
+                free(newBoardPosition[j]);
+            }
+            free(newBoardPosition);
+            return NULL;
+        }
     }
 
     int rowOld = fromPos / 10 - 1;
@@ -593,11 +738,22 @@ char** UpdateBoardPosition(char** boardData, int fromPos, int toPos)
             }
             else if (i == rowNew && j == columnNew)
             {
-                newBoardPosition[i][j] = piece;
+                if (GetPieceType(piece) == W_FIRSTPAWN)
+                {
+                    newBoardPosition[i][j] = 'P';
+                }
+                else if (GetPieceType(piece) == B_FIRSTPAWN)
+                {
+                    newBoardPosition[i][j] = 'p';
+                }
+                else
+                {
+                    newBoardPosition[i][j] = piece;
+                }
             }
             else 
             {
-                newBoardPosition[i][j] = boardData[i][j];
+                newBoardPosition[i][j] = boardData[i][j];            
             }   
         }
     }

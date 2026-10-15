@@ -32,6 +32,18 @@ float mousePosY;
 
 char turn_label[32];
 
+
+float frameTimeElapsed = 0;
+
+void basicFrameRateCounter()
+{
+	char buffer[256] = { 0 };
+	float currentFrameRate = CP_System_GetFrameRate();
+	sprintf_s(buffer, 256, "%.1f FPS", currentFrameRate);
+	CP_System_SetWindowTitle(buffer);
+}
+
+
 void NewTurn()
 {
 	gameTurnState = gameTurnState == TURN_PLAYER ? TURN_OPPONENT : TURN_PLAYER;
@@ -53,6 +65,17 @@ void game_update(void)
 	mousePosX = CP_Input_GetMouseX();
 	mousePosY = CP_Input_GetMouseY();
 
+	if (frameTimeElapsed <= 1)
+	{
+		frameTimeElapsed += CP_System_GetDt();
+	}
+	else
+	{
+		basicFrameRateCounter();
+		frameTimeElapsed = 0;
+	}
+	
+
 	if (CP_Input_KeyDown(KEY_Q))
 	{
 		CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
@@ -68,6 +91,8 @@ void game_update(void)
 			DrawValidChessMoves(boardSettings, selectedPosition, board);
 		}
 	}
+
+	DrawKingCheckWarning(boardSettings, board);
 
 	if (CP_Input_MouseTriggered(MOUSE_BUTTON_1) && !isPieceSelected)
 	{

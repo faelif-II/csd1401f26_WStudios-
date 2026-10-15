@@ -6,12 +6,14 @@ enum PIECE_TYPE
 {
     EMPTY = -1,
     B_PAWN,
+    B_FIRSTPAWN,
     B_KNIGHT,
     B_BISHOP,
     B_ROOK,
     B_QUEEN,
     B_KING,
     W_PAWN = 10,
+    W_FIRSTPAWN,
     W_KNIGHT,
     W_BISHOP,
     W_ROOK,
@@ -37,3 +39,4 @@ void DrawAllPositions(CP_Image chessPieceAtlas, char** boardData, Board_Settings
 char* InitChessBoard(void);
 int CheckIfValidMove(int piecePos, int moveToPos, char** board);
 void DrawValidChessMoves(Board_Settings boardSettings, int piecePos, char** board);
+void DrawKingCheckWarning(Board_Settings boardSettings, char** board);
