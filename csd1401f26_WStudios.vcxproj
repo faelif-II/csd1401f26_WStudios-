@@ -109,8 +109,8 @@
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="cardlogic_util.cpp" />
     <ClCompile Include="src\CardLogic\cardlogic.cpp" />
+    <ClCompile Include="src\CardLogic\cardlogic_util.cpp" />
     <ClCompile Include="src\main.cpp">
       <RuntimeLibrary>MultiThreadedDebugDll</RuntimeLibrary>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -282,10 +282,10 @@
     <Content Include="Extern\CProcessing\lib\x86\fmodL.dll" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="cardlogic_util.h" />
     <ClInclude Include="Extern\CProcessing\inc\cprocessing.h" />
     <ClInclude Include="Extern\CProcessing\inc\cprocessing_common.h" />
     <ClInclude Include="src\CardLogic\cardlogic.h" />
+    <ClInclude Include="src\CardLogic\cardlogic_util.h" />
     <ClInclude Include="src\MainMenu\mainmenu.h" />
     <ClInclude Include="src\Settings\settings.h" />
   </ItemGroup>

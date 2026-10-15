@@ -27,7 +27,7 @@
     <ClCompile Include="src\CardLogic\cardlogic.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="cardlogic_util.cpp">
+    <ClCompile Include="src\CardLogic\cardlogic_util.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -47,7 +47,7 @@
     <ClInclude Include="src\CardLogic\cardlogic.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="cardlogic_util.h">
+    <ClInclude Include="src\CardLogic\cardlogic_util.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
