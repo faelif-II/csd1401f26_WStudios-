@@ -2,6 +2,7 @@
 #include <math.h>
 #include "cprocessing.h"
 #include "cardlogic.h"
+#include "cardlogic_util.h"
 
 #define deck_size 5 // total deck size, number of cards present
 #define cardwidth 200.0f // standard card size is 635 x 889
@@ -9,6 +10,8 @@
 
 CP_Vector userhand; // define the area of where the user will hold their cards
 CP_Color clear;
+
+int width, height;
 
 typedef struct // create type named "card", need to have an image and associated name
 {
@@ -40,15 +43,15 @@ void shuffle_deck(void) // fisher-yates shuffle, i had to ask claude
 void card_logic_init(void)
 {
 	// necessary stuff
-	int width = CP_System_GetWindowWidth();
-	int height = CP_System_GetWindowHeight();
+	width = CP_System_GetWindowWidth();
+	height = CP_System_GetWindowHeight();
 	CP_Settings_RectMode(CP_POSITION_CENTER);
 
 	// colours
 	clear = CP_Color_Create(255, 255, 255, 255);
 
 	// everything else
-	userhand = CP_Vector_Set(width / 2.0f, height);
+	userhand = CP_Vector_Set(width / 2, height);
 	
 	// loading up all images and naming each of them
 	for (int i = 0; i < deck_size; i++) {
@@ -64,8 +67,10 @@ void card_logic_update(void)
 {
 	CP_Graphics_ClearBackground(CP_Color_Create(100, 100, 100, 255));
 
+	float hand_hover_movement(600.0f, 200.0f, width, height, CP_Input_GetMouseX(), CP_Input_GetMouseY());
+
 	CP_Settings_Fill(clear);
-	CP_Graphics_DrawRect(userhand.x, userhand.y, 500.0f, 150.0f);
+	CP_Graphics_DrawRect(userhand.x, userhand.y, 600.0f, 200.0f);
 }
 
 void card_logic_exit(void)
