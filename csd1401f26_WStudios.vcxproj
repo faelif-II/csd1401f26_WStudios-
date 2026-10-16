@@ -264,6 +264,7 @@
       <LinkCompiled>true</LinkCompiled>
     </ClCompile>
     <ClCompile Include="src\Settings\settings.cpp" />
+    <ClCompile Include="src\Utils\utils.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Assets\DigiPen_Singapore_WEB_RED.png" />
@@ -288,6 +289,7 @@
     <ClInclude Include="src\Game\game.h" />
     <ClInclude Include="src\MainMenu\mainmenu.h" />
     <ClInclude Include="src\Settings\settings.h" />
+    <ClInclude Include="src\Utils\utils.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

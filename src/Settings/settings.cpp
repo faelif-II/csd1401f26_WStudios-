@@ -1,6 +1,7 @@
 ﻿#include "cprocessing.h"
 #include "settings.h"
 #include "../MainMenu/mainmenu.h"
+#include "../Utils/utils.h"
 #include <cstdio>
 #include <cstring>
 
@@ -18,13 +19,6 @@ float text_size = 35.0f;
 float char_ratio = 0.55f;
 float padding_x = 60.0f;
 float padding_y = 60.0f;
-
-int settings_is_mouse_over(float mouse_x, float mouse_y, button button)
-{
-    float half_w = button.width / 2.0f;
-    float half_h = button.height / 2.0f;
-    return (mouse_x >= button.x - half_w && mouse_x <= button.x + half_w && mouse_y >= button.y - half_h && mouse_y <= button.y + half_h);
-}
 
 void load_settings(void)
 {
@@ -173,7 +167,7 @@ void settings_update(void)
         }
     }
     
-    
+    CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 255));
     isFullscreen ? CP_Settings_Fill(fullscreen_button.baseColor) : CP_Settings_NoFill();
     CP_Graphics_DrawRect(fullscreen_button.x, fullscreen_button.y, fullscreen_button.width, fullscreen_button.height);
     // =========================================================================

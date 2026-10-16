@@ -1,6 +1,7 @@
 ﻿#include  "cprocessing.h"
 #include "mainmenu.h"
 #include "../Settings/settings.h"
+#include "../Utils/utils.h"
 #include "../Game/game.h"
 #include <cstdio>
 
@@ -8,13 +9,6 @@
 button menuButtons[NUM_BUTTONS];
 
 CP_Sound background_music = NULL;
-
-int IsMouseOverButton(float mouseX, float mouseY, button btn)
-{
-    float halfW = btn.width / 2.0f;
-    float halfH = btn.height / 2.0f;
-    return (mouseX >= btn.x - halfW && mouseX <= btn.x + halfW && mouseY >= btn.y - halfH && mouseY <= btn.y + halfH);
-}
 
 void main_menu_init(void)
 {
