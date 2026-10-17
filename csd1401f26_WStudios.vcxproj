@@ -71,7 +71,7 @@
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
     </ClCompile>
     <Link>
-      <SubSystem>Windows</SubSystem>
+      <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);CProcessingd.lib</AdditionalDependencies>
       <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
@@ -111,6 +111,8 @@
   <ItemGroup>
     <ClCompile Include="src\ChessEngine\chessengine.cpp" />
     <ClCompile Include="src\Game\game.cpp" />
+    <ClCompile Include="src\CardLogic\cardlogic.cpp" />
+    <ClCompile Include="src\CardLogic\cardlogic_util.cpp" />
     <ClCompile Include="src\main.cpp">
       <RuntimeLibrary>MultiThreadedDebugDll</RuntimeLibrary>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -287,6 +289,8 @@
     <ClInclude Include="Extern\CProcessing\inc\cprocessing_common.h" />
     <ClInclude Include="src\ChessEngine\chessengine.h" />
     <ClInclude Include="src\Game\game.h" />
+    <ClInclude Include="src\CardLogic\cardlogic.h" />
+    <ClInclude Include="src\CardLogic\cardlogic_util.h" />
     <ClInclude Include="src\MainMenu\mainmenu.h" />
     <ClInclude Include="src\Settings\settings.h" />
     <ClInclude Include="src\Utils\utils.h" />

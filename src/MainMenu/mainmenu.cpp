@@ -3,6 +3,7 @@
 #include "../Settings/settings.h"
 #include "../Utils/utils.h"
 #include "../Game/game.h"
+#include "../CardLogic/cardlogic.h"
 #include <cstdio>
 
 
@@ -84,6 +85,7 @@ void main_menu_update(void)
                 {
                     printf("Play Game triggered.\n");
                     CP_Engine_SetNextGameState(game_init, game_update, game_exit);
+					CP_Engine_SetNextGameState(card_logic_init, card_logic_update, card_logic_exit);
                 }
                 else if (i == 1)
                 {
