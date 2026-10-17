@@ -1,4 +1,5 @@
 ﻿#include "bot_ai.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 
@@ -18,21 +19,11 @@ void bot_init(int difficulty_level)
 
 void bot_place_king(int king_top_side)
 {
-    srand((unsigned int)time(NULL));
-    
-    bot.difficulty = difficulty;
-    bot.lives = 3;
-    
-    bot.summon_cards_count = 5;
-    bot.ability_cards_count = 2;
-    bot.actions_left = 0;
-}
+    // TODO: King Pos Random column
 
-void bot_blackjack_result(int won_blackjack)
-{
-    if (won_blackjack)
+    if (king_top_side)
     {
-        // TODO: Draw from card deck system.
+        // Black side
     }
     else
     {
@@ -138,10 +129,8 @@ void bot_play_blackjack(void)
 
     if (bot_hand_value > 21)
     {
-        return 0;
+        // Bust
     }
-    
-    return 1;
 }
 
 void bot_blackjack_result(int won_blackjack)
@@ -159,5 +148,4 @@ void bot_blackjack_result(int won_blackjack)
         }
     }
     // IF lost skip
-    return 0; 
 }
