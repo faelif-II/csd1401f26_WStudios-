@@ -34,4 +34,10 @@ void bot_blackjack_result(int won_blackjack)
     {
         // TODO: Draw from card deck system.
     }
+    else
+    {
+        // White side
+    }
+    
+    // TODO: Chess Board System to place king at the king position
 }
