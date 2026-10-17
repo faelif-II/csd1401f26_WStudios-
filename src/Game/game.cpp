@@ -2,6 +2,7 @@
 #include "../ChessEngine/chessengine.h"
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"
+#include "../CardLogic/cardlogic.h"
 #include <stdio.h>
 
 // Event listener to check if player have won/lost in Chess
@@ -161,6 +162,7 @@ void game_update()
 
 	// RUNS CHESS SYSTEM
 	chessEngine_update();
+	card_logic_update();
 
 	if (isWhiteKingEaten)
 	{
