@@ -24,6 +24,10 @@
     <ClCompile Include="src\Settings\settings.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\ChessEngine\chessengine.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Game\game.cpp">
     <ClCompile Include="src\CardLogic\cardlogic.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -44,6 +48,10 @@
     <ClInclude Include="src\Settings\settings.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\ChessEngine\chessengine.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Game\game.h">
     <ClInclude Include="src\CardLogic\cardlogic.h">
       <Filter>Header Files</Filter>
     </ClInclude>

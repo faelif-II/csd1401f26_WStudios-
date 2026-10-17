@@ -1,6 +1,8 @@
 ﻿#include  "cprocessing.h"
 #include "mainmenu.h"
 #include "../Settings/settings.h"
+#include "../Utils/utils.h"
+#include "../Game/game.h"
 #include "../CardLogic/cardlogic.h"
 #include <cstdio>
 
@@ -8,13 +10,6 @@
 button menuButtons[NUM_BUTTONS];
 
 CP_Sound background_music = NULL;
-
-int IsMouseOverButton(float mouseX, float mouseY, button btn)
-{
-    float halfW = btn.width / 2.0f;
-    float halfH = btn.height / 2.0f;
-    return (mouseX >= btn.x - halfW && mouseX <= btn.x + halfW && mouseY >= btn.y - halfH && mouseY <= btn.y + halfH);
-}
 
 void main_menu_init(void)
 {
@@ -29,6 +24,7 @@ void main_menu_init(void)
     }
     
     CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)volume_level / 100.0f);
+    isFullscreen ? CP_System_Fullscreen() : CP_System_SetWindowSize(1920, 1080);
     
     float centerX = (float)CP_System_GetWindowWidth() / 2.0f;
     float startY = (float)CP_System_GetWindowHeight() / 3.0f;
@@ -88,6 +84,7 @@ void main_menu_update(void)
                 if (i == 0)
                 {
                     printf("Play Game triggered.\n");
+                    CP_Engine_SetNextGameState(game_init, game_update, game_exit);
 					CP_Engine_SetNextGameState(card_logic_init, card_logic_update, card_logic_exit);
                 }
                 else if (i == 1)
