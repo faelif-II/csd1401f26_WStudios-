@@ -105,3 +105,59 @@ void bot_perform_action(void)
     
     bot.actions_left--;
 }
+
+void bot_play_blackjack(void)
+{
+    // Example
+    int bot_hand_value = 12;
+
+    if (bot.difficulty == 1)
+    {
+        // Easy: To stop hitting till 14 
+        while (bot_hand_value < 14)
+        {
+            bot_hand_value += 2; // Simulation
+        }
+    }
+    else if (bot.difficulty == 2)
+    {
+        // Medium: To hit till 17
+        while (bot_hand_value < 17)
+        {
+            bot_hand_value += 5; // Simulation
+        }
+    }
+    else if (bot.difficulty == 3)
+    {
+        // Hard: Push luck and hit till 18
+        while (bot_hand_value < 18)
+        {
+            bot_hand_value += 6; // Simulation
+        }
+    }
+
+    if (bot_hand_value > 21)
+    {
+        return 0;
+    }
+    
+    return 1;
+}
+
+void bot_blackjack_result(int won_blackjack)
+{
+    if (won_blackjack)
+    {
+        // TODO: Shared card decl system function
+        if (rand() % 2 == 0)
+        {
+            bot.summon_cards_count++;
+        }
+        else
+        {
+            bot.ability_cards_count++;
+        }
+    }
+    // IF lost skip
+    return 0; 
+}
