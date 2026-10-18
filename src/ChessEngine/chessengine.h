@@ -36,6 +36,14 @@ enum TURN_STATE
 
 extern Board_Settings boardSettings;
 extern TURN_STATE gameTurnState;
+extern CP_Image chessPiecesAtlas;
+extern PIECE_TYPE selectedPiece;
+extern int selectedPosition;
+extern int moveToPosition;
+extern int isPieceSelected;
+extern float mousePosX;
+extern float mousePosY;
+extern char turn_label[32];
 
 extern int isWhiteKingEaten;
 extern int isBlackKingEaten;

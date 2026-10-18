@@ -11,41 +11,19 @@ typedef enum EVENT_WINSTATE {
 	EVENT_WIN,
 	EVENT_LOSE,
 	EVENT_INPROGRESS
-};
+} EVENT_WINSTATE;
 
 CP_Color backgroundColor;
-CP_Image chessPiecesAtlas;
-Board_Settings boardSettings = {
-	130.0f,
-	0.0f,
-	0.0f
-};
 
 char** board = NULL;
 
-TURN_STATE gameTurnState;
-PIECE_TYPE selectedPiece = EMPTY;
-
 //Boolean for Blackjack
 bool blackjackActive = false;
-
-
-// Piece Selection
-int selectedPosition = 0;
-int moveToPosition = 0;
-int isPieceSelected = 0;
-
-float mousePosX;
-float mousePosY;
-
-char turn_label[32];
-
 
 float frameTimeElapsed = 0;
 int playerLife = 3;
 int enemyLife = 3;
 EVENT_WINSTATE gameWinState;
-CP_Color backgroundColor;
 
 // End turn button
 const char* turn_labels[2] = { "Next Turn", "Opponent's Turn" };
@@ -71,13 +49,6 @@ void basicFrameRateCounter()
 
 void DrawHeart(float size, float posX, float posY)
 {
-	gameTurnState = gameTurnState == TURN_PLAYER ? TURN_OPPONENT : TURN_PLAYER;
-
-	// Every player turn the player gets a coin, Only for player turn 
-	if (gameTurnState == TURN_PLAYER)
-	{
-		blackjackAddCoin();
-	}
 	CP_Graphics_BeginShape();
 	CP_Graphics_AddVertex((0 * size) + posX, (0 * size) + posY);
 	CP_Graphics_AddVertex((-1 * size) + posX, (-1 * size) + posY);

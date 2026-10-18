@@ -1,5 +1,6 @@
 #include "cprocessing.h"
 #include "chessengine.h"
+#include "../../blackjackengine.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -825,6 +826,12 @@ void NewTurn()
     isWhiteKingEaten = isKingEaten(gameBoard, 'K');
     isBlackKingEaten = isKingEaten(gameBoard, 'k');
     gameTurnState = gameTurnState == TURN_PLAYER ? TURN_OPPONENT : TURN_PLAYER;
+
+    // Award a coin only when the turn changes back to the player.
+    if (gameTurnState == TURN_PLAYER)
+    {
+        blackjackAddCoin();
+    }
 }
 
 void chessEngine_init(void)
