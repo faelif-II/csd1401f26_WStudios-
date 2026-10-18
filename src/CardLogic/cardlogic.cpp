@@ -8,10 +8,11 @@
 #define deck_size 5 // total deck size, number of cards present
 #define initial_handsize 3 // starting hand size
 #define max_handsize 5 // maximum hand size
-#define cardwidth 180.0f // standard card size is 635 x 889
-#define cardheight 252.0f // 180 x 252 is equivilant ratio
+#define cardwidth 200.0f // standard card size is 635 x 889
+#define cardheight 280.0f // 200 x 280 is equivilant ratio
 
 CP_Vector userhand; // define the area of where the user will hold their cards
+CP_Vector playarea; // define where users will play their cards
 float hand_width = 940.0f; // users hand width and height
 float hand_height = 252.0f;
 
@@ -21,18 +22,31 @@ CP_Color clear;
 int width, height; // window width and height
 float hand_movement = 500.0f; // how fast the hand moves up and down
 float card_ymovement[max_handsize]; // individual card movement based on hover
-float card_gap = -30.0f; // dist between each card in the hand
+float card_gap = -80.0f; // dist between each card in the hand
 int held = -1; // define what card is being held, -1 means no card, 0 1 2 etc means have card
+int hovered = -1;
+int current_handsize = initial_handsize; // adjustable handsize
 
+
+enum abilityID // assign each card a unique enum to label their ability name
+{
+	ability_summonrook,
+	ability_summonbishop,
+	ability_summonknight,
+	ability_summonqueen,
+	ability_fireball
+};
 
 typedef struct // create type named "card", need to have an image and associated name
 {
 	CP_Image image;
 	const char* name;
+	abilityID ability;
 } Card;
 
 
 Card deck[deck_size]; // defines array deck as type "card", it contains values up to the number of cards to be input (defined by deck_size)
+// each deck[i] will contain exactly 1 image and a corresponding name
 
 
 static const char* card_files[deck_size] = { // list of card locations, to be called upon
@@ -43,6 +57,7 @@ static const char* card_files[deck_size] = { // list of card locations, to be ca
 	"../../Assets/Cards/placeholder4.png"
 };
 static const char* card_names[deck_size] = { "rook", "placeholder1", "placeholder2", "placeholder3", "placeholder4"}; // list of card names to be given
+static const abilityID card_ability[deck_size] = { ability_summonrook, ability_summonbishop, ability_summonknight, ability_summonqueen, ability_fireball };
 
 
 void shuffle_deck(void) // fisher-yates shuffle, i had to ask claude
@@ -52,6 +67,29 @@ void shuffle_deck(void) // fisher-yates shuffle, i had to ask claude
 		Card temp = deck[i];
 		deck[i] = deck[j];
 		deck[j] = temp;
+	}
+}
+
+void ability_use(abilityID id)
+{
+	switch (id) {
+	case ability_summonrook:
+		summonrook();
+		break;
+	case ability_summonbishop:
+		printf("bishop");
+		break;
+	case ability_summonknight:
+		printf("knight");
+		break;
+	case ability_summonqueen:
+		printf("queen");
+		break;
+	case ability_fireball:
+		printf("fireball");
+		break;
+	default:
+		printf("error");
 	}
 }
 
@@ -68,18 +106,20 @@ void card_logic_init(void)
 	clear = CP_Color_Create(255, 255, 255, 255);
 
 	// everything else
-	userhand = CP_Vector_Set(width * 0.75f, height);
+	userhand = CP_Vector_Set(width * 0.8f, height);
+	playarea = CP_Vector_Set(width * 0.25f, height * 0.5f);
 	
 	// loading up all images and naming each of them
 	for (int i = 0; i < deck_size; i++) {
 		deck[i].image = CP_Image_Load(card_files[i]); // assign a image to the selected deck slot, starts from deck 0 to wtv
 		deck[i].name = card_names[i]; // assign a name to the selected deck slot
+		deck[i].ability = card_ability[i]; // assign a ability name to the selected deck slot
 		if (deck[i].image == NULL) { // troubleshoot if image does not load
 			printf("failed to load %s\n", card_files[i]);
 		}
 	}
 
-	for (int i = 0; i < max_handsize; i++) { // assign height to each indiv card
+	for (int i = 0; i < max_handsize; i++) { // assign y axis to each indiv card
 		card_ymovement[i] = height;
 	}
 	
@@ -90,47 +130,65 @@ void card_logic_init(void)
 
 void card_logic_update(void)
 {
-	CP_Graphics_ClearBackground(CP_Color_Create(100, 100, 100, 255));
 	float dt = CP_System_GetDt(); // delta time
 
 	float mouse_x = CP_Input_GetMouseX(); // mouse x location
 	float mouse_y = CP_Input_GetMouseY(); // mouse y location
 
-	CP_Graphics_DrawRect(userhand.x, userhand.y, 500, 200); // testing rect cos i keep losing the area
 
 
 	// draw cards into hand
-	float row_width = (initial_handsize * cardwidth) + ((initial_handsize - 1) * card_gap); // calculate how wide row is based on number of cards in hand
+	float row_width = (current_handsize * cardwidth) + ((current_handsize - 1) * card_gap); // calculate how wide row is based on number of cards in hand
 	float first_card = (userhand.x - (row_width / 2.0f)) + (cardwidth / 2.0f); // calculate where first card will be placed
-	float x[max_handsize]; // store each cards x y position
-	float y[max_handsize];
-	
-	// calculate where each card is supposed to be in initial draw
-	for (int i = 0; i < initial_handsize; i++) {
-		x[i] = first_card + (i * (cardwidth + card_gap)); // x axis placement for each card
+	float x[max_handsize] = { 0 }; // store each cards x y position
 
-		// card movement animation, go up and down based on hover
-		if (hand_hover(x[i], card_ymovement[i], cardwidth, cardheight, mouse_x, mouse_y)) {
-			if (card_ymovement[i] >= height - cardheight / 2.0f) {
-				card_ymovement[i] -= hand_movement * dt; // adjust y axis placement for specific card that is hovered
-				if (card_ymovement[i] < height - cardheight / 2.0f) {
-					card_ymovement[i] = height - cardheight / 2.0f; // restrict the y axis
-				}
+	float top_y = height - cardheight / 2.0f;
+	float rest_y = height;
+	float step = hand_movement * dt;
+
+	// card usage
+	if (card_play((playarea.x + (width * 0.25f)), mouse_x) && held != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
+		ability_use(deck[held].ability);
+	}
+
+	// calculate where each card is supposed to be in initial draw
+	for (int i = 0; i < current_handsize; i++) {
+		x[i] = first_card + (i * (cardwidth + card_gap)); // x axis placement for each card
+	}
+
+	// hover animation
+	if (hovered != -1 && !hand_hover(x[hovered], card_ymovement[hovered], cardwidth, cardheight, mouse_x, mouse_y)) {
+		hovered = -1;
+	}
+	if (hovered == -1) {
+		for (int i = current_handsize - 1; i >= 0; i--) {
+			if (hand_hover(x[i], card_ymovement[i], cardwidth, cardheight, mouse_x, mouse_y)) {
+				hovered = i;
+				break;
+			}
+		}
+	}
+	if (held != -1) {
+		hovered = -1;
+	}
+	for (int i = 0; i < current_handsize; i++) {
+		if (i == hovered) {
+			card_ymovement[i] -= step;
+			if (card_ymovement[i] < top_y) {
+				card_ymovement[i] = top_y;
 			}
 		}
 		else {
-			if (card_ymovement[i] <= height) {
-				card_ymovement[i] += hand_movement * dt; // reset y axis for specific card
-				if (card_ymovement[i] > height) {
-					card_ymovement[i] = height; // restrict the y axis
-				}
+			card_ymovement[i] += step;
+			if (card_ymovement[i] > rest_y) {
+				card_ymovement[i] = rest_y;
 			}
 		}
 	}
 
 	// pick up the card that mouse clicked on
 	if (held == -1 && CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT)) {
-		for (int i = initial_handsize - 1; i >= 0; i--) {
+		for (int i = current_handsize - 1; i >= 0; i--) {
 			if (card_selection(x[i], card_ymovement[i], cardwidth, cardheight, mouse_x, mouse_y)) {
 				held = i; // grab the assigned card and put it in hand
 				break;
@@ -144,9 +202,12 @@ void card_logic_update(void)
 	}
 
 	// draw the card images to hand
-	for (int i = 0; i < initial_handsize; i++) {
-		if (i != held) {
+	for (int i = 0; i < current_handsize; i++) {
+		if (i != held && i != hovered) { // draw cards while none are hovered upon
 			CP_Image_Draw(deck[i].image, x[i], card_ymovement[i], cardwidth, cardheight, 255);
+		}
+		if (hovered != -1 && hovered != held) { // draw a card that is hovered upon
+			CP_Image_Draw(deck[hovered].image, x[hovered], card_ymovement[hovered], cardwidth, cardheight, 255);
 		}
 	}
 
@@ -155,8 +216,14 @@ void card_logic_update(void)
 		CP_Image_Draw(deck[held].image, mouse_x, mouse_y, cardwidth, cardheight, 255);
 	}
 	
+	// drawing from deck mechanic
+	if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize != max_handsize) { // put blackjack win mechanic here
+		current_handsize += 1;
+	}
+
+
+
 	// need implement a card play area
-	// need implement drawing cards
 	// need implement updating handsize when playing/drawing cards
 
 	if (CP_Input_KeyTriggered(KEY_Q)) { // temporary quit key
