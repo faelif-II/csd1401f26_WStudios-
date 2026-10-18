@@ -53,10 +53,11 @@ void NewTurn()
 {
 	gameTurnState = gameTurnState == TURN_PLAYER ? TURN_OPPONENT : TURN_PLAYER;
 
-	//---------------------------
-	blackjackActive = true;
-	blackjackStart(gameTurnState);
-	//--------------------------
+	// Every player turn the player gets a coin, Only for player turn 
+	if (gameTurnState == TURN_PLAYER)
+	{
+		blackjackAddCoin();
+	}
 }
 
 void game_init(void) 
@@ -70,12 +71,7 @@ void game_init(void)
 	gameTurnState = TURN_PLAYER;
 
 
-	//-------------------------
 
-	blackjackActive = true;
-	blackjackStart(gameTurnState);
-
-	//--------------------------
 }
 
 void game_update(void)
@@ -99,23 +95,6 @@ void game_update(void)
 	}
 
 	CP_Graphics_ClearBackground(backgroundColor);
-
-	// Draw the chessboard behind the popup
-	if (blackjackActive)
-	{
-		DrawChessBoard(boardSettings);
-		DrawAllPositions(chessPiecesAtlas, board, boardSettings, selectedPosition);
-
-		blackjackUpdate();
-		blackjackDraw();
-
-		if (!blackjackIsActive())
-		{
-			blackjackActive = false;
-		}
-
-		return; // Prevents chess input while Blackjack is open
-	}
 
 	DrawChessBoard(boardSettings);
 
@@ -206,6 +185,12 @@ void game_update(void)
 
 	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
 	CP_Font_DrawText(turn_label, 200.0f, 70.0f);
+
+
+	//When the Blackjack tab is clicked the functions will activate and draw the blackjack game 
+	blackjackUpdate();
+	blackjackDraw();
+	blackjackActive = blackjackIsActive();
 }
 
 void game_exit(void)
