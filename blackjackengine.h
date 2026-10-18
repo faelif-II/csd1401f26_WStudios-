@@ -10,13 +10,13 @@ enum BLACKJACK_RESULT
 
 // Starts a new Blackjack round. The chess turn is currently accepted
 // so the chess system can tell Blackjack whose turn caused the round.
-void blackjackStart(int chessTurn);
+void blackjackStart(int isThereExtraPlayer);
 
 // Updates Blackjack input, such as clicking the side-panel tab or buttons.
-void blackjackUpdate(void);
+void blackjackUpdate(int isThereExtraPlayer, bool* isBlackjackPanelOpen);
 
 // Draws the Blackjack tab, side panel, cards, totals, and buttons.
-void blackjackDraw(void);
+void blackjackDraw(int isThereExtraPlayer, bool* isBlackjackPanelOpen);
 
 // Opens or closes the Blackjack side panel.
 void blackjackTogglePanel(void);
@@ -39,5 +39,4 @@ void blackjackHit(void);
 void blackjackStand(void);
 
 // Coin functions used by the chess game and Blackjack panel.
-int blackjackGetCoins(void);
-void blackjackAddCoin(void);
+void blackjackAddCoin(int isThereExtraPlayer);

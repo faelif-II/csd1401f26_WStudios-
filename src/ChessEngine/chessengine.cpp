@@ -15,18 +15,11 @@
 //{
 //    return init_board;
 //}
-char board[GRID][GRID] = {
-                    { 'R' , 'N' , 'B' , 'K' , 'Q' , 'B' , 'N' , 'R' },
-                    { 'F' , 'F' , 'F' , 'F' , 'F' , 'F' , 'F' , 'F' },
-                    { ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
-                    { ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
-                    { ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
-                    { ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
-                    { 'f' , 'f' , 'f' , 'f' , 'f' , 'f' , 'f' , 'f' },
-                    { 'r' , 'n' , 'b' , 'k' , 'q' , 'b' , 'n' , 'r' }
-};
 
-char** InitBoard(void)
+CP_Image chessPiecesAtlas;
+char** universalGameBoard = NULL;
+
+char** InitBoard(char board[GRID][GRID])
 {
     char** newBoard = (char**)malloc(GRID * sizeof(char*));
     if (newBoard == NULL)
@@ -80,6 +73,28 @@ PIECE_TYPE GetPieceType(char piece)
     case 'Q': return W_QUEEN;
     case 'K': return W_KING;
     default: return EMPTY;
+    }
+}
+char GetCharPiece(PIECE_TYPE ptype)
+{
+    switch (ptype)
+    {
+    case B_PAWN: return 'p';
+    case B_FIRSTPAWN: return 'f';
+    case B_KNIGHT: return 'n';
+    case B_BISHOP: return 'b';
+    case B_ROOK: return 'r';
+    case B_QUEEN: return 'q';
+    case B_KING: return 'k';
+    case W_PAWN: return 'P';
+    case W_FIRSTPAWN: return 'F'; 
+    case W_KNIGHT: return 'N';
+    case W_BISHOP: return 'B';
+    case W_ROOK: return 'R';
+    case W_QUEEN: return 'Q';
+    case W_KING: return 'K';
+    case EMPTY:
+    default: return ' ';
     }
 }
 
@@ -474,7 +489,7 @@ int CheckIfValidMove(int piecePos, int moveToPos, char** board)
 void DrawChessBoard(Board_Settings boardSettings)
 {
     CP_Color lightSquare = CP_Color_Create(240, 240, 211, 255);
-    CP_Color darkSquare = CP_Color_Create(122, 153, 90, 255);
+    CP_Color darkSquare = CP_Color_Create(82, 47, 48, 255);
     CP_Color highlightedSquare = CP_Color_Create(0, 0, 0, 100);
 
     CP_Settings_NoStroke();
@@ -611,7 +626,7 @@ void DrawKingCheckWarning(Board_Settings boardSettings, char** board)
 
 }
 
-void DrawPiece(CP_Image pieceTextureAtlas, PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign)
+void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign)
 {
     float imgPieceSize = 281.5f;
     int color = 0; // 0 - white, 1 - black
@@ -690,13 +705,14 @@ void DrawPiece(CP_Image pieceTextureAtlas, PIECE_TYPE type, float rectSize, floa
             posY += rectSize / 2;
         }
         
-        CP_Image_DrawSubImage(pieceTextureAtlas, posX, posY, rectSize, rectSize, typeOfPiece * imgPieceSize,
+        CP_Image_DrawSubImage(chessPiecesAtlas, posX, posY, rectSize, rectSize, typeOfPiece * imgPieceSize,
             color * imgPieceSize, (typeOfPiece + 1) * imgPieceSize, (color + 1) * imgPieceSize, 255);
     }
    
 }
 
 // assume fromPos always contains a Piece
+// @TODO: REMOVE FOR LOOP (OUTDATED)
 char** UpdateBoardPosition(char** boardData, int fromPos, int toPos)
 {
     char** newBoardPosition = (char**)malloc(GRID * sizeof(char*));
@@ -763,7 +779,15 @@ char** UpdateBoardPosition(char** boardData, int fromPos, int toPos)
 
 }
 
-void DrawAllPositions(CP_Image chessPieceAtlas, char** boardData, Board_Settings boardSettings, int ignoreDrawPosition)
+void AddPieceToBoard(PIECE_TYPE ptype, int boardPos)
+{
+    int row = boardPos / 10 - 1;
+    int column = boardPos % 10 - 1;
+
+    universalGameBoard[row][column] = GetCharPiece(ptype);
+}
+
+void DrawAllPositions(char** boardData, Board_Settings boardSettings, int ignoreDrawPosition)
 {
     for (int column = 0; column < GRID; column++)
     {
@@ -777,7 +801,7 @@ void DrawAllPositions(CP_Image chessPieceAtlas, char** boardData, Board_Settings
             PIECE_TYPE pType = GetPieceType(boardData[column][row]);
             if (pType != EMPTY)
             {
-                DrawPiece(chessPieceAtlas, pType, boardSettings.squareSize, boardSettings.positionX + ((row - (GRID / 2)) * boardSettings.squareSize),
+                DrawPiece(pType, boardSettings.squareSize, boardSettings.positionX + ((row - (GRID / 2)) * boardSettings.squareSize),
                           boardSettings.positionY + ((column - (GRID / 2)) * boardSettings.squareSize), 1);
             }
         }
@@ -795,15 +819,13 @@ int isKingEaten(char** board, char kingType)
 // Chess engine behaviour while in game
 // ======================================================================================================================================
 
-CP_Image chessPiecesAtlas;
-
 Board_Settings boardSettings = {
     130.0f,
     0.0f,
     0.0f
 };
 
-char** gameBoard = NULL;
+
 
 TURN_STATE gameTurnState;
 PIECE_TYPE selectedPiece = EMPTY;
@@ -823,31 +845,35 @@ int isBlackKingEaten = 0;
 
 void NewTurn()
 {
-    isWhiteKingEaten = isKingEaten(gameBoard, 'K');
-    isBlackKingEaten = isKingEaten(gameBoard, 'k');
+    isWhiteKingEaten = isKingEaten(universalGameBoard, 'K');
+    isBlackKingEaten = isKingEaten(universalGameBoard, 'k');
     gameTurnState = gameTurnState == TURN_PLAYER ? TURN_OPPONENT : TURN_PLAYER;
 
     // Award a coin only when the turn changes back to the player.
     if (gameTurnState == TURN_PLAYER)
     {
-        blackjackAddCoin();
+        blackjackAddCoin(0);
+    }
+    else if (gameTurnState == TURN_OPPONENT)
+    {
+        blackjackAddCoin(1);
     }
 }
 
-void chessEngine_init(void)
+void chessEngine_init(char** gameBoard)
 {
     chessPiecesAtlas = CP_Image_Load("Assets/Chess_Pieces_Sprite.png");
-    boardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;
-    boardSettings.positionY = CP_System_GetWindowHeight() / 2.0f;
-    boardSettings.positionX = 20.0f + (boardSettings.squareSize * 4.0f);
-
-    gameBoard = InitBoard();
+    //boardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;
+    //boardSettings.positionY = CP_System_GetWindowHeight() / 2.0f;
+    //boardSettings.positionX = 20.0f + (boardSettings.squareSize * 4.0f);
     isWhiteKingEaten = 0;
     isBlackKingEaten = 0;
     gameTurnState = TURN_PLAYER;
+
+    universalGameBoard = gameBoard;
 }
 
-void chessEngine_update(void)
+void chessEngine_update(Board_Settings boardSettings)
 {
     mousePosX = CP_Input_GetMouseX();
     mousePosY = CP_Input_GetMouseY();
@@ -857,32 +883,32 @@ void chessEngine_update(void)
     DrawChessBoard(boardSettings);
     if (CP_Input_MouseDown(MOUSE_BUTTON_1))
     {
-        if (GetPieceTypeFromBoardPosition(selectedPosition, gameBoard) != EMPTY)
+        if (GetPieceTypeFromBoardPosition(selectedPosition, universalGameBoard) != EMPTY)
         {
-            DrawValidChessMoves(boardSettings, selectedPosition, gameBoard);
+            DrawValidChessMoves(boardSettings, selectedPosition, universalGameBoard);
         }
     }
 
-    DrawKingCheckWarning(boardSettings, gameBoard);
+    DrawKingCheckWarning(boardSettings, universalGameBoard);
 
     if (CP_Input_MouseTriggered(MOUSE_BUTTON_1) && !isPieceSelected)
     {
         if (gameTurnState == TURN_OPPONENT)
         {
-            if (GetPieceTypeFromBoardPosition(MouseToBoardPosition(boardSettings, mousePosX, mousePosY), gameBoard) >= 10)
+            if (GetPieceTypeFromBoardPosition(MouseToBoardPosition(boardSettings, mousePosX, mousePosY), universalGameBoard) >= 10)
             {
                 selectedPosition = MouseToBoardPosition(boardSettings, mousePosX, mousePosY);
-                selectedPiece = GetPieceTypeFromBoardPosition(selectedPosition, gameBoard);
+                selectedPiece = GetPieceTypeFromBoardPosition(selectedPosition, universalGameBoard);
                 isPieceSelected = 1;
             }
         }
         else
         {
-            if (GetPieceTypeFromBoardPosition(MouseToBoardPosition(boardSettings, mousePosX, mousePosY), gameBoard) >= 0 &&
-                GetPieceTypeFromBoardPosition(MouseToBoardPosition(boardSettings, mousePosX, mousePosY), gameBoard) < 10)
+            if (GetPieceTypeFromBoardPosition(MouseToBoardPosition(boardSettings, mousePosX, mousePosY), universalGameBoard) >= 0 &&
+                GetPieceTypeFromBoardPosition(MouseToBoardPosition(boardSettings, mousePosX, mousePosY), universalGameBoard) < 10)
             {
                 selectedPosition = MouseToBoardPosition(boardSettings, mousePosX, mousePosY);
-                selectedPiece = GetPieceTypeFromBoardPosition(selectedPosition, gameBoard);
+                selectedPiece = GetPieceTypeFromBoardPosition(selectedPosition, universalGameBoard);
                 isPieceSelected = 1;
             }
         }
@@ -892,9 +918,9 @@ void chessEngine_update(void)
     if (CP_Input_MouseReleased(MOUSE_BUTTON_1) && isPieceSelected)
     {
         moveToPosition = MouseToBoardPosition(boardSettings, mousePosX, mousePosY);
-        if (GetPieceTypeFromBoardPosition(selectedPosition, gameBoard) != EMPTY && CheckIfValidMove(selectedPosition, moveToPosition, gameBoard))
+        if (GetPieceTypeFromBoardPosition(selectedPosition, universalGameBoard) != EMPTY && CheckIfValidMove(selectedPosition, moveToPosition, universalGameBoard))
         {
-            gameBoard = UpdateBoardPosition(gameBoard, selectedPosition, moveToPosition);
+            universalGameBoard = UpdateBoardPosition(universalGameBoard, selectedPosition, moveToPosition);
         }
 
         selectedPosition = 0;
@@ -902,11 +928,11 @@ void chessEngine_update(void)
         isPieceSelected = 0;
     }
 
-    DrawAllPositions(chessPiecesAtlas, gameBoard, boardSettings, selectedPosition);
+    DrawAllPositions(universalGameBoard, boardSettings, selectedPosition);
 
     if (CP_Input_MouseDown(MOUSE_BUTTON_1) && isPieceSelected)
     {
-        DrawPiece(chessPiecesAtlas, selectedPiece,
+        DrawPiece(selectedPiece,
             boardSettings.squareSize, mousePosX, mousePosY, 0);
     }
 }

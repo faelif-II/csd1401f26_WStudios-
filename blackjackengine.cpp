@@ -25,10 +25,11 @@ static int dealerCardCount = 0;
 static BLACKJACK_RESULT blackjackResult = BLACKJACK_ACTIVE;
 
 // Boolean value that will be true if blackjack is finished panel.
-static bool blackjackFinished = false;
+static bool blackjackFinished = true;
 
 // Every turn player get 1 coin, Start with 1
-static int coins = 1;
+static int player1coins = 1;
+int player2coins = 1;
 
 // Compares the final scores and stores the winning result.
 static void FinishRound(void)
@@ -49,17 +50,17 @@ int DrawCard()
     return (rand() % 10) + 1;
 }
 
-void blackjackStart(int chessTurn)
+void blackjackStart(int isThereExtraPlayer)
 {
     // Cannot begin blackjack if no coins
-    if (coins <= 0)
+    if ((isThereExtraPlayer ? (player1coins <= 0) : (player2coins <= 0 )) || blackjackFinished == false)
         return;
 
     // Different seed for random number based on time
     srand((unsigned int)time(NULL));
 
     // Starting a round costs one coin.
-    coins = coins - 1;
+    isThereExtraPlayer ? player1coins-- : player2coins--;
 
     // Reset the state from the previous round.
     blackjackActive = true;
@@ -81,42 +82,38 @@ void blackjackStart(int chessTurn)
     dealerTotal = dealerCards[0] + dealerCards[1];
 
     // Side panel will open when round begins 
-    blackjackPanelOpen = true;
-
-    (void)chessTurn;
+    //blackjackPanelOpen = true;
 }
 
-void blackjackUpdate(void)
+void blackjackUpdate(int isThereExtraPlayer, bool *isBlackjackPanelOpen)
 {
     // Retrieve the current window size and the mouse position
-    float width = (float)CP_System_GetWindowWidth();
-    float height = (float)CP_System_GetWindowHeight();
+    float width = isThereExtraPlayer ? 500.0f : CP_System_GetWindowWidth();
+    float height = isThereExtraPlayer ? 500.0f : CP_System_GetWindowHeight();
     float mouseX = CP_Input_GetMouseX();
     float mouseY = CP_Input_GetMouseY();
 
     // Clicking it calls the function that will either close the blackjack panel or open it
     if (CP_Input_MouseTriggered(MOUSE_BUTTON_1) && mouseX >= width - 140.0f && mouseX <= width - 20.0f && mouseY >= 20.0f && mouseY <= 70.0f)
-        if (!blackjackActive)
-            blackjackStart(0);
-        else
-            blackjackTogglePanel();
+            *isBlackjackPanelOpen = !*isBlackjackPanelOpen;
 
 
     //If either blackjack is not active or the panel is not open nothing happen
-    if (!blackjackActive || !blackjackPanelOpen)
+    if (!*isBlackjackPanelOpen)
         return;
 
     // Buttons will be near the bottom of the screen
-    float buttonY = height - 70.0f;
+    float buttonY = CP_System_GetWindowHeight() - 70.0f;
 
     // Only when round ends blackjack is finished 
     if (blackjackFinished)
     {
+        // Try again
         if (CP_Input_MouseTriggered(MOUSE_BUTTON_1) &&
             mouseX >= width - 260.0f && mouseX <= width - 120.0f &&
             mouseY >= buttonY - 25.0f && mouseY <= buttonY + 25.0f)
         {
-            blackjackStart(0);
+            blackjackStart(isThereExtraPlayer);
         }
 
         return;
@@ -139,11 +136,11 @@ void blackjackUpdate(void)
     }
 }
 
-void blackjackDraw(void)
+void blackjackDraw(int isThereExtraPlayer, bool *isBlackjackPanelOpen)
 {
     // Retrieve the current window dimensions
-    float width = (float)CP_System_GetWindowWidth();
-    float height = (float)CP_System_GetWindowHeight();
+    float width = isThereExtraPlayer ? 500.0f : CP_System_GetWindowWidth();
+    float height = isThereExtraPlayer ? 500.0f : CP_System_GetWindowHeight();
     
 
 
@@ -156,7 +153,7 @@ void blackjackDraw(void)
     CP_Font_DrawText("BLACKJACK", width - 80.0f, 45.0f);
 
     //If blackjack panel is not open function ends here 
-    if (!blackjackPanelOpen) return;
+    if (!*isBlackjackPanelOpen) return;
 
     
 
@@ -164,7 +161,7 @@ void blackjackDraw(void)
     // Create big blackjack tab 
     CP_Settings_RectMode(CP_POSITION_CORNER);
     CP_Settings_Fill(CP_Color_Create(190, 200, 210, 255));
-    CP_Graphics_DrawRect(width - 360.0f, 75.0f, 340.0f, height - 95.0f);
+    CP_Graphics_DrawRect(width - 360.0f, 75.0f, 340.0f, CP_System_GetWindowHeight() - 95.0f);
     CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
     CP_Settings_TextSize(22.0f);
     CP_Font_DrawText("OPPONENT CARDS", width - 190.0f, 120.0f);
@@ -194,7 +191,7 @@ void blackjackDraw(void)
     CP_Font_DrawText(text, width - 190.0f, 600.0f);
 
     // Print the number of coins you have
-    sprintf_s(text, 32, "COINS: %d", coins);
+    sprintf_s(text, 32, "COINS: %d", isThereExtraPlayer ? player1coins : player2coins);
     CP_Font_DrawText(text, width - 190.0f, 630.0f);
 
     // If blackjack is finished
@@ -205,33 +202,33 @@ void blackjackDraw(void)
 
         //Show the results 
         if (blackjackResult == BLACKJACK_PLAYER_WIN)
-            CP_Font_DrawText("YOU WIN", width - 190.0f, height - 120.0f);
+            CP_Font_DrawText("YOU WIN", width - 190.0f, CP_System_GetWindowHeight() - 120.0f);
         else if (blackjackResult == BLACKJACK_DEALER_WIN)
-            CP_Font_DrawText("YOU LOSE", width - 190.0f, height - 120.0f);
+            CP_Font_DrawText("YOU LOSE", width - 190.0f, CP_System_GetWindowHeight() - 120.0f);
         else
-            CP_Font_DrawText("DRAW", width - 190.0f, height - 120.0f);
+            CP_Font_DrawText("DRAW", width - 190.0f, CP_System_GetWindowHeight() - 120.0f);
 
         CP_Settings_Fill(CP_Color_Create(70, 100, 170, 255));
-        CP_Graphics_DrawRect(width - 190.0f, height - 70.0f, 140.0f, 50.0f);
+        CP_Graphics_DrawRect(width - 190.0f, CP_System_GetWindowHeight() - 70.0f, 140.0f, 50.0f);
 
         //Show play again 
         CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
         CP_Settings_TextSize(18.0f);
-        CP_Font_DrawText("PLAY AGAIN", width - 190.0f, height - 70.0f);
+        CP_Font_DrawText("PLAY AGAIN", width - 190.0f, CP_System_GetWindowHeight() - 70.0f);
     }
 
     // If blackjack not finished , show hit and stand 
-    else if (blackjackActive)
+    else
     {
         CP_Settings_Fill(CP_Color_Create(70, 150, 70, 255));
-        CP_Graphics_DrawRect(width - 260.0f, height - 70.0f, 140.0f, 50.0f);
+        CP_Graphics_DrawRect(width - 260.0f, CP_System_GetWindowHeight() - 70.0f, 140.0f, 50.0f);
         CP_Settings_Fill(CP_Color_Create(170, 70, 70, 255));
-        CP_Graphics_DrawRect(width - 110.0f, height - 70.0f, 140.0f, 50.0f);
+        CP_Graphics_DrawRect(width - 110.0f, CP_System_GetWindowHeight() - 70.0f, 140.0f, 50.0f);
 
         CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
         CP_Settings_TextSize(20.0f);
-        CP_Font_DrawText("HIT", width - 260.0f, height - 70.0f);
-        CP_Font_DrawText("STAND", width - 110.0f, height - 70.0f);
+        CP_Font_DrawText("HIT", width - 260.0f, CP_System_GetWindowHeight() - 70.0f);
+        CP_Font_DrawText("STAND", width - 110.0f, CP_System_GetWindowHeight() - 70.0f);
     }
 }
 
@@ -267,16 +264,10 @@ int blackjackGetDealerTotal(void)
 {
     return dealerTotal;
 }
-
-int blackjackGetCoins(void)
-{
-    return coins;
-}
-
 //Add coin if blackjackAddCoin is called 
-void blackjackAddCoin(void)
+void blackjackAddCoin(int isThereExtraPlayer)
 {
-    coins++;
+   isThereExtraPlayer ? player1coins++ : player2coins++;
 }
 
 

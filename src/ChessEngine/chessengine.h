@@ -48,21 +48,22 @@ extern char turn_label[32];
 extern int isWhiteKingEaten;
 extern int isBlackKingEaten;
 
-char** InitBoard(void);
+char** InitBoard(char board[GRID][GRID]);
 void DrawChessBoard(Board_Settings boardSettings);
-void DrawPiece(CP_Image pieceTextureAtlas, PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign);
+void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign);
 int MouseToBoardPosition(Board_Settings boardSettings, float mousePosX, float mousePosY);
 PIECE_TYPE GetPieceType(char piece);
 PIECE_TYPE GetPieceTypeFromBoardPosition(int boardPos, char** boardData);
 char** UpdateBoardPosition(char** boardData, int fromPos, int toPos);
-void DrawAllPositions(CP_Image chessPieceAtlas, char** boardData, Board_Settings boardSettings, int ignoreDrawPosition);
+void DrawAllPositions(char** boardData, Board_Settings boardSettings, int ignoreDrawPosition);
 char* InitChessBoard(void);
 int CheckIfValidMove(int piecePos, int moveToPos, char** board);
 void DrawValidChessMoves(Board_Settings boardSettings, int piecePos, char** board);
 void DrawKingCheckWarning(Board_Settings boardSettings, char** board);
+void AddPieceToBoard(PIECE_TYPE ptype, int boardPos);;
 
 void NewTurn();
 
-void chessEngine_init(void);
-void chessEngine_update(void);
+void chessEngine_init(char** gameBoard);
+void chessEngine_update(Board_Settings boardSettings);
 void chessEngine_exit(void);

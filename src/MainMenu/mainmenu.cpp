@@ -3,6 +3,7 @@
 #include "../Settings/settings.h"
 #include "../Utils/utils.h"
 #include "../Game/game.h"
+#include "../Game/vsplayergame.h"
 #include <cstdio>
 
 
@@ -29,7 +30,7 @@ void main_menu_init(void)
     float startY = (float)CP_System_GetWindowHeight() / 3.0f;
     float spacing = 100.0f;
     
-    const char* labels[NUM_BUTTONS] = {"Start Game", "Continue", "Settings", "Exit"};
+    const char* labels[NUM_BUTTONS] = {"Start Game(WIP)", "Vs Player", "Settings", "Exit"};
     CP_Color hoverColors[NUM_BUTTONS] = {
         CP_Color_Create(100, 200, 100, 255),
         CP_Color_Create(100, 150, 200, 255),
@@ -88,6 +89,7 @@ void main_menu_update(void)
                 else if (i == 1)
                 {
                     printf("Continue Game.\n");
+                    CP_Engine_SetNextGameState(vsplayergame_init, vsplayergame_update, vsplayergame_exit);
                 }
                 else if (i == 2)
                 {

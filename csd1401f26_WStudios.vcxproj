@@ -115,6 +115,7 @@
     <ClCompile Include="src\bot\bot_ai.cpp" />
     <ClCompile Include="src\CardLogic\cardlogic.cpp" />
     <ClCompile Include="src\CardLogic\cardlogic_util.cpp" />
+    <ClCompile Include="src\Game\vsplayergame.cpp" />
     <ClCompile Include="src\main.cpp">
       <RuntimeLibrary>MultiThreadedDebugDll</RuntimeLibrary>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -295,6 +296,7 @@
     <ClInclude Include="src\Game\game.h" />
     <ClInclude Include="src\CardLogic\cardlogic.h" />
     <ClInclude Include="src\CardLogic\cardlogic_util.h" />
+    <ClInclude Include="src\Game\vsplayergame.h" />
     <ClInclude Include="src\MainMenu\mainmenu.h" />
     <ClInclude Include="src\Settings\settings.h" />
     <ClInclude Include="src\Utils\utils.h" />

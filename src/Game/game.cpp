@@ -17,6 +17,17 @@ CP_Color backgroundColor;
 
 char** board = NULL;
 
+char gameBoard[GRID][GRID] = {
+					{ 'R' , 'N' , 'B' , 'K' , 'Q' , 'B' , 'N' , 'R' },
+					{ 'F' , 'F' , 'F' , 'F' , 'F' , 'F' , 'F' , 'F' },
+					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
+					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
+					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
+					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
+					{ 'f' , 'f' , 'f' , 'f' , 'f' , 'f' , 'f' , 'f' },
+					{ 'r' , 'n' , 'b' , 'k' , 'q' , 'b' , 'n' , 'r' }
+};
+
 //Boolean for Blackjack
 bool blackjackActive = false;
 
@@ -39,44 +50,6 @@ float paddingY = 20.0f;
 float mouseX;
 float mouseY;
 
-void basicFrameRateCounter()
-{
-	char buffer[256] = { 0 };
-	float currentFrameRate = CP_System_GetFrameRate();
-	sprintf_s(buffer, 256, "%.1f FPS", currentFrameRate);
-	CP_System_SetWindowTitle(buffer);
-}
-
-void DrawHeart(float size, float posX, float posY)
-{
-	CP_Graphics_BeginShape();
-	CP_Graphics_AddVertex((0 * size) + posX, (0 * size) + posY);
-	CP_Graphics_AddVertex((-1 * size) + posX, (-1 * size) + posY);
-	CP_Graphics_AddVertex((-2 * size) + posX, (-2 * size) + posY);
-	CP_Graphics_AddVertex((-3 * size) + posX, (-3 * size) + posY);
-	CP_Graphics_AddVertex((-3 * size) + posX, (-4 * size) + posY);
-	CP_Graphics_AddVertex((-2 * size) + posX, (-5 * size) + posY);
-	CP_Graphics_AddVertex((-1 * size) + posX, (-5 * size) + posY);
-	CP_Graphics_AddVertex((0 * size) + posX, (-4 * size) + posY);
-	CP_Graphics_AddVertex((1 * size) + posX, (-5 * size) + posY);
-	CP_Graphics_AddVertex((2 * size) + posX, (-5 * size) + posY);
-	CP_Graphics_AddVertex((3 * size) + posX, (-4 * size) + posY);
-	CP_Graphics_AddVertex((3 * size) + posX, (-3 * size) + posY);
-	CP_Graphics_AddVertex((2 * size) + posX, (-2 * size) + posY);
-	CP_Graphics_AddVertex((1 * size) + posX, (-1 * size) + posY);
-	CP_Graphics_AddVertex((0 * size) + posX, (0 * size) + posY);
-	CP_Graphics_EndShape();
-}
-
-void DrawHealth(int health, int posX, int posY)
-{
-	CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 255));
-	for (int i = 0; i < 3; i++)
-	{
-		i < health ? CP_Settings_Fill(CP_Color_Create(255, 0, 0, 255)) : CP_Settings_NoFill();
-		DrawHeart(15.0f, posX + (i * 100.0f), posY);
-	}
-}
 
 void DrawEnemyProfile()
 {
@@ -84,7 +57,7 @@ void DrawEnemyProfile()
 	float height = 420.0f;
 
 	CP_Settings_NoStroke();
-	CP_Settings_Fill(CP_Color_Create(100, 100, 100, 255));
+	CP_Settings_Fill(CP_Color_Create(13, 6, 6, 255));
 	CP_Settings_RectMode(CP_POSITION_CORNER);
 	CP_Graphics_DrawRect(windowWidth / 2 + boardSettings.squareSize, 180.0f + paddingY, width, height);
 
@@ -98,42 +71,48 @@ void DrawGameHistory()
 }
 
 // Next turn Button control
-void DrawNextTurnButton()
-{
-	TurnButton.x = windowWidth - 20.0f - (TurnButton.width / 2);
-	TurnButton.y = windowHeight / 2;
-
-	if (IsMouseOverButton(mouseX, mouseY, TurnButton))
-	{
-		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT))
-		{
-			NewTurn();
-		}
-
-		CP_Settings_Fill(TurnButton.hoverColor);
-	}
-	else
-	{
-		CP_Settings_Fill(TurnButton.baseColor);
-	}
-
-	CP_Settings_RectMode(CP_POSITION_CENTER);
-	CP_Graphics_DrawRect(TurnButton.x, TurnButton.y, TurnButton.width, TurnButton.height);
-
-	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-	CP_Settings_TextSize(50.0f);
-	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? turn_labels[0] : turn_labels[1], TurnButton.x, TurnButton.y);
-}
+//void DrawNextTurnButton(button TurnButton)
+//{
+//	TurnButton.x = windowWidth - 20.0f - (TurnButton.width / 2);
+//	TurnButton.y = windowHeight / 2;
+//
+//	if (IsMouseOverButton(mouseX, mouseY, TurnButton))
+//	{
+//		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT))
+//		{
+//			NewTurn(board);
+//		}
+//
+//		CP_Settings_Fill(TurnButton.hoverColor);
+//	}
+//	else
+//	{
+//		CP_Settings_Fill(TurnButton.baseColor);
+//	}
+//
+//	CP_Settings_RectMode(CP_POSITION_CENTER);
+//	CP_Graphics_DrawRect(TurnButton.x, TurnButton.y, TurnButton.width, TurnButton.height);
+//
+//	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
+//	CP_Settings_TextSize(50.0f);
+//	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? turn_labels[0] : turn_labels[1], TurnButton.x, TurnButton.y);
+//}
 
 void game_init()
 {
 	windowWidth = CP_System_GetWindowWidth();
 	windowHeight = CP_System_GetWindowHeight();
 
-	backgroundColor = CP_Color_Create(200, 200, 200, 255);
-	chessEngine_init();
+	backgroundColor = CP_Color_Create(43, 23, 23, 255);
 
-	board = InitBoard();
+	boardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;
+	boardSettings.positionY = CP_System_GetWindowHeight() / 2.0f;
+	boardSettings.positionX = 20.0f + (boardSettings.squareSize * 4.0f);
+	
+
+	board = InitBoard(gameBoard);
+	chessEngine_init(board);
+
 	gameTurnState = TURN_PLAYER;
 
 
@@ -172,12 +151,12 @@ void game_update()
 
 	CP_Graphics_ClearBackground(backgroundColor);
 
-	DrawChessBoard(boardSettings);
+	//DrawChessBoard(boardSettings);
 
-	if (CP_Input_MouseDown(MOUSE_BUTTON_1))
+	//if (CP_Input_MouseDown(MOUSE_BUTTON_1))
 	// RUNS CHESS SYSTEM
-	chessEngine_update();
-	card_logic_update();
+	chessEngine_update(boardSettings);
+	card_logic_update(boardSettings);
 
 	if (isWhiteKingEaten)
 	{
@@ -208,7 +187,8 @@ void game_update()
 
 	// Player health
 	DrawHealth(playerLife, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f);
-
+	
+	/*
 	if (CP_Input_MouseTriggered(MOUSE_BUTTON_1) && !isPieceSelected)
 	{
 		if (gameTurnState == TURN_OPPONENT)
@@ -286,17 +266,39 @@ void game_update()
 
 	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
 	CP_Font_DrawText(turn_label, 200.0f, 70.0f);
-
+	*/
 
 	//When the Blackjack tab is clicked the functions will activate and draw the blackjack game 
-	blackjackUpdate();
-	blackjackDraw();
-	blackjackActive = blackjackIsActive();
+	blackjackUpdate(0, &blackjackActive);
+	blackjackDraw(0, &blackjackActive);
+
 	// Enemy profile
 	DrawEnemyProfile();
 	
 	// Next turn button
-	DrawNextTurnButton();
+	TurnButton.x = windowWidth - 20.0f - (TurnButton.width / 2);
+	TurnButton.y = windowHeight / 2;
+
+	if (IsMouseOverButton(mouseX, mouseY, TurnButton))
+	{
+		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT))
+		{
+			NewTurn();
+		}
+
+		CP_Settings_Fill(TurnButton.hoverColor);
+	}
+	else
+	{
+		CP_Settings_Fill(TurnButton.baseColor);
+	}
+
+	CP_Settings_RectMode(CP_POSITION_CENTER);
+	CP_Graphics_DrawRect(TurnButton.x, TurnButton.y, TurnButton.width, TurnButton.height);
+
+	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
+	CP_Settings_TextSize(50.0f);
+	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? turn_labels[0] : turn_labels[1], TurnButton.x, TurnButton.y);
 }
 
 void game_exit()

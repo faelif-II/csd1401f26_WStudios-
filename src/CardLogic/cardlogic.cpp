@@ -1,11 +1,12 @@
 #include "cprocessing.h"
 #include "cardlogic.h"
 #include "cardlogic_util.h"
+#include "../ChessEngine/chessengine.h"
 #include <stdio.h>
 #include <math.h>
 #include <stdbool.h>
 
-#define deck_size 5 // total deck size, number of cards present
+#define deck_size 9 // total deck size, number of cards present
 #define initial_handsize 3 // starting hand size
 #define max_handsize 5 // maximum hand size
 #define cardwidth 200.0f // standard card size is 635 x 889
@@ -32,6 +33,7 @@ enum abilityID // assign each card a unique enum to label their ability name
 {
 	ability_summonrook,
 	ability_summonbishop,
+	ability_summonpawn,
 	ability_summonknight,
 	ability_summonqueen,
 	ability_fireball
@@ -50,14 +52,18 @@ Card deck[deck_size]; // defines array deck as type "card", it contains values u
 
 
 static const char* card_files[deck_size] = { // list of card locations, to be called upon
-	"../../Assets/Cards/rook.png",
+	"../../Assets/Cards/Card_Summon_Rook_Placeholder.png",
+	"../../Assets/Cards/Card_Summon_Queen_Placeholder.png",
+	"../../Assets/Cards/Card_Summon_Pawn_Placeholder.png",
+	"../../Assets/Cards/Card_Summon_Knight_Placeholder.png",
+	"../../Assets/Cards/Card_Summon_Bishop_Placeholder.png",
 	"../../Assets/Cards/placeholder1.png",
 	"../../Assets/Cards/placeholder2.png",
 	"../../Assets/Cards/placeholder3.png",
 	"../../Assets/Cards/placeholder4.png"
 };
-static const char* card_names[deck_size] = { "rook", "placeholder1", "placeholder2", "placeholder3", "placeholder4"}; // list of card names to be given
-static const abilityID card_ability[deck_size] = { ability_summonrook, ability_summonbishop, ability_summonknight, ability_summonqueen, ability_fireball };
+static const char* card_names[deck_size] = { "rook", "queen", "pawn", "knight", "bishop", "placeholder1", "placeholder2", "placeholder3", "placeholder4"}; // list of card names to be given
+static const abilityID card_ability[deck_size] = { ability_summonrook, ability_summonqueen, ability_summonpawn, ability_summonknight, ability_summonbishop, ability_fireball, ability_fireball, ability_fireball, ability_fireball };
 
 
 void shuffle_deck(void) // fisher-yates shuffle, i had to ask claude
@@ -70,21 +76,26 @@ void shuffle_deck(void) // fisher-yates shuffle, i had to ask claude
 	}
 }
 
-void ability_use(abilityID id)
+void ability_use(abilityID id, int boardPos)
 {
 	switch (id) {
 	case ability_summonrook:
-		summonrook();
+		AddPieceToBoard(B_ROOK, boardPos);
 		break;
 	case ability_summonbishop:
 		printf("bishop");
+		AddPieceToBoard(B_BISHOP, boardPos);
 		break;
 	case ability_summonknight:
 		printf("knight");
+		AddPieceToBoard(B_KNIGHT, boardPos);
 		break;
 	case ability_summonqueen:
 		printf("queen");
+		AddPieceToBoard(B_QUEEN, boardPos);
 		break;
+	case ability_summonpawn:
+		AddPieceToBoard(B_PAWN, boardPos);
 	case ability_fireball:
 		printf("fireball");
 		break;
@@ -128,7 +139,7 @@ void card_logic_init(void)
 }
 
 
-void card_logic_update(void)
+void card_logic_update(Board_Settings boardSettings)
 {
 	float dt = CP_System_GetDt(); // delta time
 
@@ -147,8 +158,9 @@ void card_logic_update(void)
 	float step = hand_movement * dt;
 
 	// card usage
-	if (card_play((playarea.x + (width * 0.25f)), mouse_x) && held != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
-		ability_use(deck[held].ability);
+	int boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
+	if (boardPos && held != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
+		ability_use(deck[held].ability, boardPos);
 	}
 
 	// calculate where each card is supposed to be in initial draw
@@ -213,7 +225,39 @@ void card_logic_update(void)
 
 	// draw card image onto mouse
 	if (held != -1) {
-		CP_Image_Draw(deck[held].image, mouse_x, mouse_y, cardwidth, cardheight, 255);
+		int boardPos;
+		if (boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y))
+		{
+			if (deck[held].ability <= 4)
+			{
+				PIECE_TYPE ptype;
+				switch (deck[held].ability)
+				{
+				case ability_summonrook:
+					ptype = B_ROOK;
+					break;
+				case ability_summonbishop:
+					ptype = B_BISHOP;
+					break;
+				case ability_summonknight:
+					ptype = B_KNIGHT;
+					break;
+				case ability_summonpawn:
+					ptype = B_PAWN;
+					break;
+				case ability_summonqueen:
+					ptype = B_QUEEN;
+					break;
+				}
+				DrawPiece(ptype, boardSettings.squareSize, mouse_x, mouse_y, 0);
+			}
+			
+		}
+		else
+		{
+			CP_Image_Draw(deck[held].image, mouse_x, mouse_y, cardwidth, cardheight, 255);
+		}
+		
 	}
 	
 	// drawing from deck mechanic
@@ -225,10 +269,6 @@ void card_logic_update(void)
 
 	// need implement a card play area
 	// need implement updating handsize when playing/drawing cards
-
-	if (CP_Input_KeyTriggered(KEY_Q)) { // temporary quit key
-		CP_Engine_Terminate();
-	}
 }
 
 void card_logic_exit(void)
