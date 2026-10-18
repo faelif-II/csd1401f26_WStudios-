@@ -71,7 +71,7 @@
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
     </ClCompile>
     <Link>
-      <SubSystem>Windows</SubSystem>
+      <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies);CProcessingd.lib</AdditionalDependencies>
       <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
@@ -113,6 +113,8 @@
     <ClCompile Include="src\ChessEngine\chessengine.cpp" />
     <ClCompile Include="src\Game\game.cpp" />
     <ClCompile Include="src\bot\bot_ai.cpp" />
+    <ClCompile Include="src\CardLogic\cardlogic.cpp" />
+    <ClCompile Include="src\CardLogic\cardlogic_util.cpp" />
     <ClCompile Include="src\main.cpp">
       <RuntimeLibrary>MultiThreadedDebugDll</RuntimeLibrary>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -266,6 +268,7 @@
       <LinkCompiled>true</LinkCompiled>
     </ClCompile>
     <ClCompile Include="src\Settings\settings.cpp" />
+    <ClCompile Include="src\Utils\utils.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Assets\DigiPen_Singapore_WEB_RED.png" />
@@ -288,8 +291,13 @@
     <ClInclude Include="Extern\CProcessing\inc\cprocessing.h" />
     <ClInclude Include="Extern\CProcessing\inc\cprocessing_common.h" />
     <ClInclude Include="src\bot\bot_ai.h" />
+    <ClInclude Include="src\ChessEngine\chessengine.h" />
+    <ClInclude Include="src\Game\game.h" />
+    <ClInclude Include="src\CardLogic\cardlogic.h" />
+    <ClInclude Include="src\CardLogic\cardlogic_util.h" />
     <ClInclude Include="src\MainMenu\mainmenu.h" />
     <ClInclude Include="src\Settings\settings.h" />
+    <ClInclude Include="src\Utils\utils.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

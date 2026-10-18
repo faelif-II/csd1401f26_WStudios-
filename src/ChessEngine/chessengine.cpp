@@ -782,3 +782,131 @@ void DrawAllPositions(CP_Image chessPieceAtlas, char** boardData, Board_Settings
         }
     }
 }
+
+int isKingEaten(char** board, char kingType)
+{
+    int foundRow;
+    int foundColumn;
+
+    return LinearSearch2D(board, kingType, &foundRow, &foundColumn) ? 0 : 1;
+}
+
+// Chess engine behaviour while in game
+// ======================================================================================================================================
+
+CP_Image chessPiecesAtlas;
+
+Board_Settings boardSettings = {
+    130.0f,
+    0.0f,
+    0.0f
+};
+
+char** gameBoard = NULL;
+
+TURN_STATE gameTurnState;
+PIECE_TYPE selectedPiece = EMPTY;
+
+// Piece Selection
+int selectedPosition = 0;
+int moveToPosition = 0;
+int isPieceSelected = 0;
+
+float mousePosX;
+float mousePosY;
+
+char turn_label[32];
+
+int isWhiteKingEaten = 0;
+int isBlackKingEaten = 0;
+
+void NewTurn()
+{
+    isWhiteKingEaten = isKingEaten(gameBoard, 'K');
+    isBlackKingEaten = isKingEaten(gameBoard, 'k');
+    gameTurnState = gameTurnState == TURN_PLAYER ? TURN_OPPONENT : TURN_PLAYER;
+}
+
+void chessEngine_init(void)
+{
+    chessPiecesAtlas = CP_Image_Load("Assets/Chess_Pieces_Sprite.png");
+    boardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;
+    boardSettings.positionY = CP_System_GetWindowHeight() / 2.0f;
+    boardSettings.positionX = 20.0f + (boardSettings.squareSize * 4.0f);
+
+    gameBoard = InitBoard();
+    isWhiteKingEaten = 0;
+    isBlackKingEaten = 0;
+    gameTurnState = TURN_PLAYER;
+}
+
+void chessEngine_update(void)
+{
+    mousePosX = CP_Input_GetMouseX();
+    mousePosY = CP_Input_GetMouseY();
+
+
+
+    DrawChessBoard(boardSettings);
+    if (CP_Input_MouseDown(MOUSE_BUTTON_1))
+    {
+        if (GetPieceTypeFromBoardPosition(selectedPosition, gameBoard) != EMPTY)
+        {
+            DrawValidChessMoves(boardSettings, selectedPosition, gameBoard);
+        }
+    }
+
+    DrawKingCheckWarning(boardSettings, gameBoard);
+
+    if (CP_Input_MouseTriggered(MOUSE_BUTTON_1) && !isPieceSelected)
+    {
+        if (gameTurnState == TURN_OPPONENT)
+        {
+            if (GetPieceTypeFromBoardPosition(MouseToBoardPosition(boardSettings, mousePosX, mousePosY), gameBoard) >= 10)
+            {
+                selectedPosition = MouseToBoardPosition(boardSettings, mousePosX, mousePosY);
+                selectedPiece = GetPieceTypeFromBoardPosition(selectedPosition, gameBoard);
+                isPieceSelected = 1;
+            }
+        }
+        else
+        {
+            if (GetPieceTypeFromBoardPosition(MouseToBoardPosition(boardSettings, mousePosX, mousePosY), gameBoard) >= 0 &&
+                GetPieceTypeFromBoardPosition(MouseToBoardPosition(boardSettings, mousePosX, mousePosY), gameBoard) < 10)
+            {
+                selectedPosition = MouseToBoardPosition(boardSettings, mousePosX, mousePosY);
+                selectedPiece = GetPieceTypeFromBoardPosition(selectedPosition, gameBoard);
+                isPieceSelected = 1;
+            }
+        }
+
+    }
+
+    if (CP_Input_MouseReleased(MOUSE_BUTTON_1) && isPieceSelected)
+    {
+        moveToPosition = MouseToBoardPosition(boardSettings, mousePosX, mousePosY);
+        if (GetPieceTypeFromBoardPosition(selectedPosition, gameBoard) != EMPTY && CheckIfValidMove(selectedPosition, moveToPosition, gameBoard))
+        {
+            gameBoard = UpdateBoardPosition(gameBoard, selectedPosition, moveToPosition);
+        }
+
+        selectedPosition = 0;
+        selectedPiece = EMPTY;
+        isPieceSelected = 0;
+    }
+
+    DrawAllPositions(chessPiecesAtlas, gameBoard, boardSettings, selectedPosition);
+
+    if (CP_Input_MouseDown(MOUSE_BUTTON_1) && isPieceSelected)
+    {
+        DrawPiece(chessPiecesAtlas, selectedPiece,
+            boardSettings.squareSize, mousePosX, mousePosY, 0);
+    }
+}
+
+void chessEngine_exit(void)
+{
+    CP_Image_Free(chessPiecesAtlas);
+}
+
+// ================================================================================================================================================================

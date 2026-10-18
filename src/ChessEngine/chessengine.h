@@ -28,6 +28,18 @@ struct Board_Settings
     float positionY;
 };
 
+enum TURN_STATE
+{
+    TURN_PLAYER,
+    TURN_OPPONENT
+};
+
+extern Board_Settings boardSettings;
+extern TURN_STATE gameTurnState;
+
+extern int isWhiteKingEaten;
+extern int isBlackKingEaten;
+
 char** InitBoard(void);
 void DrawChessBoard(Board_Settings boardSettings);
 void DrawPiece(CP_Image pieceTextureAtlas, PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign);
@@ -40,3 +52,9 @@ char* InitChessBoard(void);
 int CheckIfValidMove(int piecePos, int moveToPos, char** board);
 void DrawValidChessMoves(Board_Settings boardSettings, int piecePos, char** board);
 void DrawKingCheckWarning(Board_Settings boardSettings, char** board);
+
+void NewTurn();
+
+void chessEngine_init(void);
+void chessEngine_update(void);
+void chessEngine_exit(void);
