@@ -1,6 +1,5 @@
 <Solution>
   <Configurations>
-    <Platform Name="Win32" />
     <Platform Name="x64" />
   </Configurations>
   <Project Path="csd1401f26_WStudios.vcxproj" Id="a7e88d52-91ff-48fe-8439-39ab0c426bcc" />
