@@ -114,7 +114,6 @@
     <ClCompile Include="src\Game\game.cpp" />
     <ClCompile Include="src\bot\bot_ai.cpp" />
     <ClCompile Include="src\CardLogic\cardlogic.cpp" />
-    <ClCompile Include="src\CardLogic\cardlogic_util.cpp" />
     <ClCompile Include="src\Game\vsplayergame.cpp" />
     <ClCompile Include="src\main.cpp">
       <RuntimeLibrary>MultiThreadedDebugDll</RuntimeLibrary>
@@ -295,7 +294,6 @@
     <ClInclude Include="src\ChessEngine\chessengine.h" />
     <ClInclude Include="src\Game\game.h" />
     <ClInclude Include="src\CardLogic\cardlogic.h" />
-    <ClInclude Include="src\CardLogic\cardlogic_util.h" />
     <ClInclude Include="src\Game\vsplayergame.h" />
     <ClInclude Include="src\MainMenu\mainmenu.h" />
     <ClInclude Include="src\Settings\settings.h" />

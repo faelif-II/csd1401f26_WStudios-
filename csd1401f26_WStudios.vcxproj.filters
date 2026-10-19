@@ -33,9 +33,6 @@
     <ClCompile Include="src\CardLogic\cardlogic.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\CardLogic\cardlogic_util.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="blackjackengine.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -69,9 +66,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\CardLogic\cardlogic.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="src\CardLogic\cardlogic_util.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="blackjackengine.h">
