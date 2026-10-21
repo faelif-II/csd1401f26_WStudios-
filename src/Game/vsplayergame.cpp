@@ -5,6 +5,7 @@
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"
 #include <stdbool.h>
+#include <stdlib.h>
 
 
 char** vsPlayerBoard = NULL;
@@ -110,6 +111,7 @@ void vsplayergame_update()
 
 void vsplayergame_exit()
 {
+	free(vsPlayerBoard);
 	chessEngine_exit();
 	card_logic_exit();
 }

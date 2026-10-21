@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <math.h>
 #include <stdbool.h>
+#include <list>
 
 #define deck_size 9 // total deck size, number of cards present
 #define initial_handsize 3 // starting hand size
@@ -78,6 +79,8 @@ void shuffle_deck(void) // fisher-yates shuffle, i had to ask claude
 
 void ability_use(abilityID id, int boardPos)
 {
+	std::list<int> boardPosList = GetNeighbourTiles(boardPos, 1);
+
 	switch (id) {
 	case ability_summonrook:
 		AddPieceToBoard(B_ROOK, boardPos);
@@ -96,8 +99,12 @@ void ability_use(abilityID id, int boardPos)
 		break;
 	case ability_summonpawn:
 		AddPieceToBoard(B_PAWN, boardPos);
+		break;
 	case ability_fireball:
-		printf("fireball");
+		for (int boardPos : boardPosList)
+		{
+			RemovePieceFromBoard(boardPos);
+		}
 		break;
 	default:
 		printf("error");
@@ -251,13 +258,26 @@ void card_logic_update(Board_Settings boardSettings)
 				}
 				DrawPiece(ptype, boardSettings.squareSize, mouse_x, mouse_y, 0);
 			}
+			else
+			{
+				switch (deck[held].ability)
+				{
+					case ability_fireball:
+						isAOEActive = true;
+				}
+			}
 			
 		}
 		else
 		{
+			isAOEActive = false;
 			CP_Image_Draw(deck[held].image, mouse_x, mouse_y, cardwidth, cardheight, 255);
 		}
 		
+	}
+	else
+	{
+		isAOEActive = false;
 	}
 	
 	// drawing from deck mechanic

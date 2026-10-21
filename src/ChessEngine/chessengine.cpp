@@ -4,7 +4,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-
+#include <list>
 
 
 // Uppercase represent white / Lowercase represent black
@@ -18,6 +18,8 @@
 
 CP_Image chessPiecesAtlas;
 char** universalGameBoard = NULL;
+
+int isAOEActive = 0;
 
 char** InitBoard(char board[GRID][GRID])
 {
@@ -517,6 +519,22 @@ void DrawChessBoard(Board_Settings boardSettings)
         CP_Graphics_DrawRect(boardSettings.positionX + ((mousePosRow - (GRID / 2)) * boardSettings.squareSize), boardSettings.positionY + ((mousePosColumn - (GRID / 2)) * boardSettings.squareSize),
             boardSettings.squareSize, boardSettings.squareSize);
     }
+
+    // Draw AOE
+    if (mousePos && isAOEActive)
+    {
+        std::list<int> areaOfEffect;
+        areaOfEffect = GetNeighbourTiles(mousePos, 1);
+        CP_Settings_Fill(CP_Color_Create(82, 82, 255, 100));
+        for (int area : areaOfEffect)
+        {
+            int areaRow = area % 10 - 1;
+            int areaColumn = area / 10 - 1;
+
+            CP_Graphics_DrawRect(boardSettings.positionX + ((areaRow - (GRID / 2)) * boardSettings.squareSize), boardSettings.positionY + ((areaColumn - (GRID / 2)) * boardSettings.squareSize),
+                boardSettings.squareSize, boardSettings.squareSize);
+        }
+    }
 }
 
 void DrawValidChessMoves(Board_Settings boardSettings, int piecePos, char** board)
@@ -711,72 +729,31 @@ void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCo
    
 }
 
-// assume fromPos always contains a Piece
-// @TODO: REMOVE FOR LOOP (OUTDATED)
-char** UpdateBoardPosition(char** boardData, int fromPos, int toPos)
+void UpdateBoardPosition(int fromPos, int toPos)
 {
-    char** newBoardPosition = (char**)malloc(GRID * sizeof(char*));
-    if (newBoardPosition == NULL)
-    {
-        return NULL;
-    }
-
-    for (int i = 0; i < GRID; i++)
-    {
-        newBoardPosition[i] = (char*)malloc(GRID * sizeof(char));
-
-        if (newBoardPosition[i] == NULL)
-        {
-            for (int j = 0; j < i; j++)
-            {
-                free(newBoardPosition[j]);
-            }
-            free(newBoardPosition);
-            return NULL;
-        }
-    }
-
     int rowOld = fromPos / 10 - 1;
     int columnOld = fromPos % 10 - 1;
     char piece;
 
-    piece = boardData[rowOld][columnOld];
+    piece = universalGameBoard[rowOld][columnOld];
 
     int rowNew = toPos / 10 - 1;
     int columnNew = toPos % 10 - 1;
 
-    for (int i = 0; i < GRID; i++)
+    if (GetPieceType(piece) != EMPTY)
     {
-        for (int j = 0; j < GRID; j++)
+        if (GetPieceType(piece) == W_FIRSTPAWN)
         {
-            if (i == rowOld && j == columnOld && !(rowOld == rowNew && columnOld == columnNew))
-            {
-                newBoardPosition[i][j] = ' ';
-            }
-            else if (i == rowNew && j == columnNew)
-            {
-                if (GetPieceType(piece) == W_FIRSTPAWN)
-                {
-                    newBoardPosition[i][j] = 'P';
-                }
-                else if (GetPieceType(piece) == B_FIRSTPAWN)
-                {
-                    newBoardPosition[i][j] = 'p';
-                }
-                else
-                {
-                    newBoardPosition[i][j] = piece;
-                }
-            }
-            else 
-            {
-                newBoardPosition[i][j] = boardData[i][j];            
-            }   
+            piece = 'P';
         }
+        else if (GetPieceType(piece) == B_FIRSTPAWN)
+        {
+            piece = 'p';
+        }
+
+        universalGameBoard[rowOld][columnOld] = ' ';
+        universalGameBoard[rowNew][columnNew] = piece;
     }
-
-    return newBoardPosition;
-
 }
 
 void AddPieceToBoard(PIECE_TYPE ptype, int boardPos)
@@ -785,6 +762,16 @@ void AddPieceToBoard(PIECE_TYPE ptype, int boardPos)
     int column = boardPos % 10 - 1;
 
     universalGameBoard[row][column] = GetCharPiece(ptype);
+}
+
+// NO REMOVING KING
+void RemovePieceFromBoard(int boardPos)
+{
+    int row = boardPos / 10 - 1;
+    int column = boardPos % 10 - 1;
+
+    if (GetPieceType(universalGameBoard[row][column]) != B_KING && GetPieceType(universalGameBoard[row][column]) != W_KING)
+    universalGameBoard[row][column] = ' ';
 }
 
 void DrawAllPositions(char** boardData, Board_Settings boardSettings, int ignoreDrawPosition)
@@ -806,6 +793,23 @@ void DrawAllPositions(char** boardData, Board_Settings boardSettings, int ignore
             }
         }
     }
+}
+
+std::list<int> GetNeighbourTiles(int boardPos, int size)
+{
+    std::list<int> tiles;
+    
+    int row = boardPos / 10;
+    int column = boardPos % 10;
+    for (int i = row <= size ? 1 : row - size; i <= row + size && i <= GRID; i++)
+    {
+        for (int j = column <= size ? 1 : column - size; j <= column + size && j <= GRID; j++)
+        {
+            tiles.push_back(i * 10 + j);
+        }
+    }
+
+    return tiles;
 }
 
 int isKingEaten(char** board, char kingType)
@@ -920,7 +924,7 @@ void chessEngine_update(Board_Settings boardSettings)
         moveToPosition = MouseToBoardPosition(boardSettings, mousePosX, mousePosY);
         if (GetPieceTypeFromBoardPosition(selectedPosition, universalGameBoard) != EMPTY && CheckIfValidMove(selectedPosition, moveToPosition, universalGameBoard))
         {
-            universalGameBoard = UpdateBoardPosition(universalGameBoard, selectedPosition, moveToPosition);
+            UpdateBoardPosition(selectedPosition, moveToPosition);
         }
 
         selectedPosition = 0;
