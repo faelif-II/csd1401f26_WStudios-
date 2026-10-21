@@ -11,19 +11,33 @@
 #define cardwidth 200.0f // standard card size is 635 x 889
 #define cardheight 280.0f // 200 x 280 is equivilant ratio
 
-CP_Vector userhand; // define the area of where the user will hold their cards
+CP_Vector primaryuser; // define the area of where the player 1 will hold their cards
+CP_Vector secondaryuser; // define the area of where player 2 will hold their cards
+
 
 float hand_width = 940.0f; // users hand width and height
 float hand_height = 252.0f;
 
 int width, height; // window width and height
 float hand_movement = 500.0f; // card hover speed
-float card_ymovement[max_handsize]; // individual card movement based on hover
 float card_gap = -80.0f; // dist between each card in the hand
+
+unsigned int drawn = 0; // drawn card from deck
+unsigned int weight = 0; // weight for card rarity
+
+
+// primary player hand
+float card_ymovement[max_handsize]; // individual card movement based on hover
+int current_handsize = 0; // adjustable handsize
 int held = -1; // define what card is being held, -1 means no card, 0 1 2 etc means have card
 int hovered = -1; // define what card is hovered over, -1 means no card, 0 1 2 etc means have card
-int current_handsize = 0; // adjustable handsize
-unsigned int drawn = 0; // 
+
+
+// secondary player hand
+float card_ymovement_secondary[max_handsize]; // individual card movement based on hover
+int current_handsize_secondary = 0; // adjustable handsize
+int held_secondary = -1; // define what card is being held, -1 means no card, 0 1 2 etc means have card
+int hovered_secondary = -1; // define what card is hovered over, -1 means no card, 0 1 2 etc means have card
 
 
 enum abilityID // assign each card a unique enum to label their ability name
@@ -48,9 +62,10 @@ typedef struct // create type named "card"
 Card deck[deck_size]; // defines array deck as type "card", it contains values up to the number of cards to be input (defined by deck_size)
 // each deck[i] will contain exactly 1 image and a corresponding name
 
-Card playerhand[max_handsize]; // player 1 hand
-// Card playerhand2[max_handsize]; // for player 2
+Card primaryhand[max_handsize]; // player 1 hand
+Card secondaryhand[max_handsize]; // for player 2
 
+//Cards have to be ordered from lowest rarity to highest rarity
 static const char* card_files[deck_size] = { // list of card locations, to be called upon
 	"../../Assets/Cards/Card_Summon_Rook_Placeholder.png",
 	"../../Assets/Cards/Card_Summon_Queen_Placeholder.png",
@@ -94,12 +109,45 @@ void ability_use(abilityID id, int boardPos)
 }
 
 
-void draw_deck_hand() // function for the drawing of cards
+void Card_Weight()
+{
+	weight = CP_Random_RangeInt(1, 5); // 
+	switch (weight) {
+	case 1:
+	case 2:
+	case 3:
+		drawn = CP_Random_RangeInt(0, 2);
+		break;
+	case 4:
+		drawn = CP_Random_RangeInt(3, 4);
+		break;
+	case 5:
+		drawn = 5;
+		break;
+	default:
+		printf("weightage error");
+	}
+}
+
+
+// function for the drawing of cards to player 1 hand
+void Player_Primary_Hand()
 {
 	if (current_handsize != max_handsize) {
-		drawn = CP_Random_RangeInt(0, deck_size - 1); // gets a random card from deck
-		playerhand[current_handsize] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
+		Card_Weight();
+		primaryhand[current_handsize] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
 		current_handsize++;
+	}
+}
+
+
+// function for the drawing of cards to player 2 hand
+void Player_Secondary_Hand()
+{
+	if (current_handsize_secondary != max_handsize) {
+		Card_Weight();
+		secondaryhand[current_handsize_secondary] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
+		current_handsize_secondary++;
 	}
 }
 
@@ -108,7 +156,7 @@ void draw_deck_hand() // function for the drawing of cards
 void Layout(float x[])
 {
 	float row_width = (current_handsize * cardwidth) + ((current_handsize - 1) * card_gap); // calculate how wide row is based on number of cards in hand
-	float first_card = (userhand.x - (row_width / 2.0f)) + (cardwidth / 2.0f); // calculate where first card will be placed
+	float first_card = (primaryuser.x - (row_width / 2.0f)) + (cardwidth / 2.0f); // calculate where first card will be placed
 	// calculate where each card is supposed to be in initial draw
 	for (int i = 0; i < current_handsize; i++) {
 		x[i] = first_card + (i * (cardwidth + card_gap)); // x axis placement for each card
@@ -158,16 +206,11 @@ void Hand_Animate(float dt)
 
 
 // grabbing a card using the mouse
-void Mouse_Grab(float x[], float mouse_x, float mouse_y)
+void Mouse_Grab(void)
 {
 	// pick up the card that mouse clicked on
-	if (held == -1 && CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT)) {
-		for (int i = current_handsize - 1; i >= 0; i--) {
-			if (card_selection(x[i], card_ymovement[i], cardwidth, cardheight, mouse_x, mouse_y)) {
-				held = i; // grab the assigned card and put it in hand
-				break;
-			}
-		}
+	if (hovered != -1 && held == -1 && CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT)) {
+		held = hovered;
 	}
 
 	// drop the card when mouse released
@@ -175,6 +218,76 @@ void Mouse_Grab(float x[], float mouse_x, float mouse_y)
 		held = -1;
 	}
 }
+
+
+// measurements to draw cards onto hand
+void Layout_Secondary(float x_secondary[])
+{
+	float row_width = (current_handsize_secondary * cardwidth) + ((current_handsize_secondary - 1) * card_gap); // calculate how wide row is based on number of cards in hand
+	float first_card = (secondaryuser.x - (row_width / 2.0f)) + (cardwidth / 2.0f); // calculate where first card will be placed
+	// calculate where each card is supposed to be in initial draw
+	for (int i = 0; i < current_handsize_secondary; i++) {
+		x_secondary[i] = first_card + (i * (cardwidth + card_gap)); // x axis placement for each card
+	}
+}
+
+
+// checks whether mouse cursor is hovering over a certain card
+void Hand_Update_Hover_Secondary(float x_secondary[], float mouse_x, float mouse_y)
+{
+	if (hovered_secondary >= current_handsize_secondary ||
+		(hovered_secondary != -1 && !hand_hover(x_secondary[hovered_secondary], card_ymovement[hovered_secondary], cardwidth, cardheight, mouse_x, mouse_y))) {
+		hovered_secondary = -1;
+	}
+	if (hovered_secondary == -1) {
+		for (int i = current_handsize_secondary - 1; i >= 0; i--) {
+			if (hand_hover(x_secondary[i], card_ymovement[i], cardwidth, cardheight, mouse_x, mouse_y)) {
+				hovered_secondary = i;
+				break;
+			}
+		}
+	}
+	if (held_secondary != -1) {
+		hovered_secondary = -1;
+	}
+}
+
+
+// animates the hovered over card to rise up
+void Hand_Animate_Secondary(float dt)
+{
+	float rest_y_sec = height;
+	float top_y_sec = height - cardheight / 2.0f;
+	float step_sec = hand_movement * dt;
+
+	for (int i = 0; i < current_handsize_secondary; i++) {
+		if (i == hovered_secondary) {
+			card_ymovement_secondary[i] -= step_sec;
+			if (card_ymovement_secondary[i] < top_y_sec) card_ymovement_secondary[i] = top_y_sec;
+		}
+		else {
+			card_ymovement_secondary[i] += step_sec;
+			if (card_ymovement_secondary[i] > rest_y_sec) card_ymovement_secondary[i] = rest_y_sec;
+		}
+	}
+}
+
+
+// grabbing a card using the mouse
+void Mouse_Grab_Secondary(void)
+{
+	// pick up the card that mouse clicked on
+	if (hovered_secondary != -1 && held_secondary == -1 && CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT)) {
+		held_secondary = hovered_secondary;
+	}
+
+	// drop the card when mouse released
+	if (CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) {
+		held_secondary = -1;
+	}
+}
+
+
 
 
 void card_logic_init(void)
@@ -186,8 +299,8 @@ void card_logic_init(void)
 
 
 	// everything else
-	userhand = CP_Vector_Set(width * 0.8f, height);
-	// userhand2 = CP_Vector_Set(width * 0.2f, height);
+	primaryuser = CP_Vector_Set(width * 0.8f, height);
+	secondaryuser = CP_Vector_Set(width * 0.2f, height);
 	//playarea = CP_Vector_Set(width * 0.25f, height * 0.5f); // implement when doing single player
 	
 	// loading up all images and naming each of them
@@ -204,17 +317,30 @@ void card_logic_init(void)
 	for (int i = 0; i < max_handsize; i++) { // assign y axis to each indiv card
 		card_ymovement[i] = height;
 	}
+
+	for (int i = 0; i < max_handsize; i++) { // assign y axis to each indiv card
+		card_ymovement_secondary[i] = height;
+	}
 	
 	// need have save state
-	draw_deck_hand(); // build up player handsize, on iniit will be 3 cards
-	draw_deck_hand();
-	draw_deck_hand();
+	Player_Primary_Hand(); // build up player handsize, on iniit will be 3 cards
+	Player_Primary_Hand();
+	Player_Primary_Hand();
+
+
+	Player_Secondary_Hand();
+	Player_Secondary_Hand();
+	Player_Secondary_Hand();
 
 }
 
 
 void card_logic_update(Board_Settings boardSettings)
 {
+	if (gameTurnState != TURN_PLAYER) {
+		return;
+	}
+
 	float dt = CP_System_GetDt(); // delta time
 	float mouse_x = CP_Input_GetMouseX(); // mouse x location
 	float mouse_y = CP_Input_GetMouseY(); // mouse y location
@@ -225,9 +351,9 @@ void card_logic_update(Board_Settings boardSettings)
 	// card usage
 	int boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
 	if (boardPos && held != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
-		ability_use(playerhand[held].ability, boardPos);
+		ability_use(primaryhand[held].ability, boardPos);
 		for (int i = held; i < max_handsize; i++) {
-			playerhand[i] = playerhand[i + 1];
+			primaryhand[i] = primaryhand[i + 1];
 		}
 		current_handsize--;
 	}
@@ -243,7 +369,7 @@ void card_logic_update(Board_Settings boardSettings)
 
 
 	// click and drag cards
-	Mouse_Grab(x, mouse_x, mouse_y);
+	Mouse_Grab();
 
 
 	// draw card image onto mouse
@@ -251,10 +377,10 @@ void card_logic_update(Board_Settings boardSettings)
 		int boardPos;
 		if (boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y))
 		{
-			if (playerhand[held].ability <= 4)
+			if (primaryhand[held].ability <= 4)
 			{
 				PIECE_TYPE ptype;
-				switch (playerhand[held].ability)
+				switch (primaryhand[held].ability)
 				{
 				case ability_summonrook:
 					ptype = B_ROOK;
@@ -278,7 +404,7 @@ void card_logic_update(Board_Settings boardSettings)
 		}
 		else
 		{
-			CP_Image_Draw(playerhand[held].image, mouse_x, mouse_y, cardwidth, cardheight, 255);
+			CP_Image_Draw(primaryhand[held].image, mouse_x, mouse_y, cardwidth, cardheight, 255);
 		}
 		
 	}
@@ -286,30 +412,112 @@ void card_logic_update(Board_Settings boardSettings)
 
 	// drawing from deck mechanic
 	if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize != max_handsize) { // put blackjack win mechanic here
-		draw_deck_hand();
+		Player_Primary_Hand();
 	}
 
 
 	// draw the card images to hand
 	for (int i = 0; i < current_handsize; i++) {
 		if (i != held && i != hovered) { // draw cards while none are hovered upon
-			CP_Image_Draw(playerhand[i].image, x[i], card_ymovement[i], cardwidth, cardheight, 255);
+			CP_Image_Draw(primaryhand[i].image, x[i], card_ymovement[i], cardwidth, cardheight, 255);
 		}
 		if (hovered != -1 && hovered != held) { // draw a card that is hovered upon
-			CP_Image_Draw(playerhand[hovered].image, x[hovered], card_ymovement[hovered], cardwidth, cardheight, 255);
+			CP_Image_Draw(primaryhand[hovered].image, x[hovered], card_ymovement[hovered], cardwidth, cardheight, 255);
 		}
+	}
+}
+
+void card_logic_update_player2(Board_Settings boardSettings)
+{
+	if (gameTurnState != TURN_OPPONENT) {
+		return;
+	}
+
+	float dt = CP_System_GetDt(); // delta time
+	float mouse_x = CP_Input_GetMouseX(); // mouse x location
+	float mouse_y = CP_Input_GetMouseY(); // mouse y location
+
+	float x_secondary[max_handsize] = { 0 }; // store each cards x position
+
+
+	// card usage
+	int boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
+	if (boardPos && held_secondary != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
+		ability_use(secondaryhand[held].ability, boardPos);
+		for (int i = held_secondary; i < max_handsize; i++) {
+			secondaryhand[i] = secondaryhand[i + 1];
+		}
+		current_handsize_secondary--;
 	}
 
 
-	// assign weights to each ability card
-	// player vs player need 2nd hand
-	// 2nd player can just duplicate card_logic_update and call it a second time during vsplayergame.cpp
-}
+	// layout of cards on the x axis
+	Layout_Secondary(x_secondary);
 
-//void card_logic_update_player2(void)
-//{
-//
-//}
+
+	// hand hover animations
+	Hand_Update_Hover_Secondary(x_secondary, mouse_x, mouse_y);
+	Hand_Animate_Secondary(dt);
+
+
+	// click and drag cards
+	Mouse_Grab_Secondary();
+
+
+	// draw card image onto mouse
+	if (held_secondary != -1) {
+		int boardPos;
+		if (boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y))
+		{
+			if (secondaryhand[held_secondary].ability <= 4)
+			{
+				PIECE_TYPE ptype;
+				switch (secondaryhand[held_secondary].ability)
+				{
+				case ability_summonrook:
+					ptype = W_ROOK;
+					break;
+				case ability_summonbishop:
+					ptype = W_BISHOP;
+					break;
+				case ability_summonknight:
+					ptype = W_KNIGHT;
+					break;
+				case ability_summonpawn:
+					ptype = W_PAWN;
+					break;
+				case ability_summonqueen:
+					ptype = W_QUEEN;
+					break;
+				}
+				DrawPiece(ptype, boardSettings.squareSize, mouse_x, mouse_y, 0);
+			}
+
+		}
+		else
+		{
+			CP_Image_Draw(secondaryhand[held_secondary].image, mouse_x, mouse_y, cardwidth, cardheight, 255);
+		}
+
+	}
+
+
+	// drawing from deck mechanic
+	if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize_secondary != max_handsize) { // put blackjack win mechanic here
+		Player_Secondary_Hand();
+	}
+
+
+	// draw the card images to hand
+	for (int i = 0; i < current_handsize_secondary; i++) {
+		if (i != held_secondary && i != hovered_secondary) { // draw cards while none are hovered upon
+			CP_Image_Draw(secondaryhand[i].image, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
+		}
+		if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
+			CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
+		}
+	}
+}
 
 void card_logic_exit(void)
 {
