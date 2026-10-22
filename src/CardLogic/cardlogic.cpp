@@ -64,6 +64,23 @@ static const char* card_files[deck_size] = { // list of card locations, to be ca
 static const char* card_names[deck_size] = { "rook", "queen", "pawn", "knight", "bishop", "placeholder1" }; // list of card names to be given
 static const abilityID card_ability[deck_size] = { ability_summonrook, ability_summonqueen, ability_summonpawn, ability_summonknight, ability_summonbishop, ability_fireball };
 
+PIECE_TYPE GetPieceByAbilityID(abilityID id)
+{
+	switch (id) {
+	case ability_summonrook:
+		return B_ROOK;
+	case ability_summonbishop:
+		return B_BISHOP;
+	case ability_summonknight:
+		return B_KNIGHT;
+	case ability_summonqueen:
+		return B_QUEEN;
+	case ability_summonpawn:
+		return B_PAWN;
+	default:
+		return EMPTY;
+	}
+}
 
 // list of abilities that cards will do
 void ability_use(abilityID id, int boardPos)
@@ -75,15 +92,12 @@ void ability_use(abilityID id, int boardPos)
 		AddPieceToBoard(B_ROOK, boardPos);
 		break;
 	case ability_summonbishop:
-		printf("bishop");
 		AddPieceToBoard(B_BISHOP, boardPos);
 		break;
 	case ability_summonknight:
-		printf("knight");
 		AddPieceToBoard(B_KNIGHT, boardPos);
 		break;
 	case ability_summonqueen:
-		printf("queen");
 		AddPieceToBoard(B_QUEEN, boardPos);
 		break;
 	case ability_summonpawn:
@@ -233,11 +247,23 @@ void card_logic_update(Board_Settings boardSettings)
 	// card usage
 	int boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
 	if (boardPos && held != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
-		ability_use(playerhand[held].ability, boardPos);
-		for (int i = held; i < max_handsize; i++) {
-			playerhand[i] = playerhand[i + 1];
+
+		if (playerhand[held].ability <= 4 && GetPieceTypeFromBoardPosition(boardPos) == EMPTY && isSummonOnValidPosition(boardPos, GetPieceByAbilityID(playerhand[held].ability)))
+		{
+			ability_use(playerhand[held].ability, boardPos);
+			for (int i = held; i < max_handsize; i++) {
+				playerhand[i] = playerhand[i + 1];
+			}
+			current_handsize--;
 		}
-		current_handsize--;
+		else if (playerhand[held].ability > 4)
+		{
+			ability_use(playerhand[held].ability, boardPos);
+			for (int i = held; i < max_handsize; i++) {
+				playerhand[i] = playerhand[i + 1];
+			}
+			current_handsize--;
+		}
 	}
 
 
@@ -281,10 +307,11 @@ void card_logic_update(Board_Settings boardSettings)
 					break;
 				}
 				DrawPiece(ptype, boardSettings.squareSize, mouse_x, mouse_y, 0);
+				DrawValidSummonArea(boardSettings, ptype);
 			}
 			else
 			{
-				switch (deck[held].ability)
+				switch (playerhand[held].ability)
 				{
 					case ability_fireball:
 						isAOEActive = true;
