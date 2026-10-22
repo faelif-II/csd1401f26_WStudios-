@@ -85,15 +85,15 @@ PIECE_TYPE GetPieceByAbilityID(abilityID id)
 {
 	switch (id) {
 	case ability_summonrook:
-		return B_ROOK;
+		return (gameTurnState == TURN_PLAYER) ? B_ROOK : W_ROOK;
 	case ability_summonbishop:
-		return B_BISHOP;
+		return (gameTurnState == TURN_PLAYER) ? B_BISHOP : W_BISHOP;
 	case ability_summonknight:
-		return B_KNIGHT;
+		return (gameTurnState == TURN_PLAYER) ? B_KNIGHT : W_KNIGHT;
 	case ability_summonqueen:
-		return B_QUEEN;
+		return (gameTurnState == TURN_PLAYER) ? B_QUEEN : W_QUEEN;
 	case ability_summonpawn:
-		return B_PAWN;
+		return (gameTurnState == TURN_PLAYER) ? B_FIRSTPAWN : W_FIRSTPAWN;
 	default:
 		return EMPTY;
 	}
@@ -102,23 +102,41 @@ PIECE_TYPE GetPieceByAbilityID(abilityID id)
 // list of abilities that cards will do
 void ability_use(abilityID id, int boardPos)
 {
+	if (gameTurnState == TURN_PLAYER)
+	{
+		for (int i = held; i < max_handsize; i++) {
+			primaryhand[i] = primaryhand[i + 1];
+		}
+		current_handsize--;
+	}
+	else
+	{
+		for (int i = held_secondary; i < max_handsize; i++) {
+			secondaryhand[i] = secondaryhand[i + 1];
+		}
+		current_handsize_secondary--;
+	}
+	
+
+	
+
 	std::list<int> boardPosList = GetNeighbourTiles(boardPos, 1);
 
 	switch (id) {
 	case ability_summonrook:
-		AddPieceToBoard(B_ROOK, boardPos);
+		AddPieceToBoard(GetPieceByAbilityID(ability_summonrook), boardPos);
 		break;
 	case ability_summonbishop:
-		AddPieceToBoard(B_BISHOP, boardPos);
+		AddPieceToBoard(GetPieceByAbilityID(ability_summonbishop), boardPos);
 		break;
 	case ability_summonknight:
-		AddPieceToBoard(B_KNIGHT, boardPos);
+		AddPieceToBoard(GetPieceByAbilityID(ability_summonknight), boardPos);
 		break;
 	case ability_summonqueen:
-		AddPieceToBoard(B_QUEEN, boardPos);
+		AddPieceToBoard(GetPieceByAbilityID(ability_summonqueen), boardPos);
 		break;
 	case ability_summonpawn:
-		AddPieceToBoard(B_PAWN, boardPos);
+		AddPieceToBoard(GetPieceByAbilityID(ability_summonpawn), boardPos);
 		break;
 	case ability_fireball:
 		for (int boardPos : boardPosList)
@@ -381,27 +399,16 @@ void card_logic_update(Board_Settings boardSettings)
 	// card usage
 	int boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
 	if (boardPos && held != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
-		ability_use(primaryhand[held].ability, boardPos);
-		for (int i = held; i < max_handsize; i++) {
-			primaryhand[i] = primaryhand[i + 1];
-  
-		if (playerhand[held].ability <= 4 && GetPieceTypeFromBoardPosition(boardPos) == EMPTY && isSummonOnValidPosition(boardPos, GetPieceByAbilityID(playerhand[held].ability)))
+		if (primaryhand[held].ability <= 4)
 		{
-			ability_use(playerhand[held].ability, boardPos);
-			for (int i = held; i < max_handsize; i++) {
-				playerhand[i] = playerhand[i + 1];
-			}
-			current_handsize--;
+			if (GetPieceTypeFromBoardPosition(boardPos) == EMPTY && isSummonOnValidPosition(boardPos, GetPieceByAbilityID(primaryhand[held].ability)))
+				ability_use(primaryhand[held].ability, boardPos);
 		}
-		else if (playerhand[held].ability > 4)
+		else if (primaryhand[held].ability > 4)
 		{
-			ability_use(playerhand[held].ability, boardPos);
-			for (int i = held; i < max_handsize; i++) {
-				playerhand[i] = playerhand[i + 1];
-			}
-			current_handsize--;
+			ability_use(primaryhand[held].ability, boardPos);
 		}
-		current_handsize--;
+
 	}
 
 
@@ -430,31 +437,12 @@ void card_logic_update(Board_Settings boardSettings)
 		{
 			if (primaryhand[held].ability <= 4)
 			{
-				PIECE_TYPE ptype;
-				switch (primaryhand[held].ability)
-				{
-				case ability_summonrook:
-					ptype = B_ROOK;
-					break;
-				case ability_summonbishop:
-					ptype = B_BISHOP;
-					break;
-				case ability_summonknight:
-					ptype = B_KNIGHT;
-					break;
-				case ability_summonpawn:
-					ptype = B_PAWN;
-					break;
-				case ability_summonqueen:
-					ptype = B_QUEEN;
-					break;
-				}
-				DrawPiece(ptype, boardSettings.squareSize, mouse_x, mouse_y, 0);
-				DrawValidSummonArea(boardSettings, ptype);
+				DrawPiece(GetPieceByAbilityID(primaryhand[held].ability), boardSettings.squareSize, mouse_x, mouse_y, 0);
+				DrawValidSummonArea(boardSettings, GetPieceByAbilityID(primaryhand[held].ability));
 			}
 			else
 			{
-				switch (playerhand[held].ability)
+				switch (primaryhand[held].ability)
 				{
 					case ability_fireball:
 						isAOEActive = true;
@@ -467,6 +455,10 @@ void card_logic_update(Board_Settings boardSettings)
 			CP_Image_Draw(primaryhand[held].image, mouse_x, mouse_y, cardwidth, cardheight, 255);
 		}
 		
+	}
+	else
+	{
+		isAOEActive = false;
 	}
 
 
@@ -481,6 +473,7 @@ void card_logic_update(Board_Settings boardSettings)
 	}
 }
 
+// Second Player
 void card_logic_update_player2(Board_Settings boardSettings)
 {
 	float x_secondary[max_handsize] = { 0 }; // store each cards x position
@@ -502,11 +495,15 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	// card usage
 	int boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
 	if (boardPos && held_secondary != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
-		ability_use(secondaryhand[held].ability, boardPos);
-		for (int i = held_secondary; i < max_handsize; i++) {
-			secondaryhand[i] = secondaryhand[i + 1];
+		if (secondaryhand[held_secondary].ability <= 4)
+		{
+			if (GetPieceTypeFromBoardPosition(boardPos) == EMPTY && isSummonOnValidPosition(boardPos, GetPieceByAbilityID(secondaryhand[held_secondary].ability)))
+				ability_use(secondaryhand[held_secondary].ability, boardPos);
 		}
-		current_handsize_secondary--;
+		else if (secondaryhand[held_secondary].ability > 4)
+		{
+			ability_use(secondaryhand[held_secondary].ability, boardPos);
+		}
 	}
 
 
@@ -531,51 +528,43 @@ void card_logic_update_player2(Board_Settings boardSettings)
 
 	// draw card image onto mouse
 	if (held_secondary != -1) {
-		int boardPos;
+	int boardPos;
 		if (boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y))
 		{
 			if (secondaryhand[held_secondary].ability <= 4)
 			{
-				PIECE_TYPE ptype;
+				DrawPiece(GetPieceByAbilityID(secondaryhand[held_secondary].ability), boardSettings.squareSize, mouse_x, mouse_y, 0);
+				DrawValidSummonArea(boardSettings, GetPieceByAbilityID(secondaryhand[held].ability));
+			}
+			else
+			{
 				switch (secondaryhand[held_secondary].ability)
 				{
-				case ability_summonrook:
-					ptype = W_ROOK;
-					break;
-				case ability_summonbishop:
-					ptype = W_BISHOP;
-					break;
-				case ability_summonknight:
-					ptype = W_KNIGHT;
-					break;
-				case ability_summonpawn:
-					ptype = W_PAWN;
-					break;
-				case ability_summonqueen:
-					ptype = W_QUEEN;
-					break;
+				case ability_fireball:
+					isAOEActive = true;
 				}
-				DrawPiece(ptype, boardSettings.squareSize, mouse_x, mouse_y, 0);
 			}
-
 		}
 		else
 		{
 			CP_Image_Draw(secondaryhand[held_secondary].image, mouse_x, mouse_y, cardwidth, cardheight, 255);
 		}
-
+	}
+	else
+	{
+		isAOEActive = false;
 	}
 
 
-	// draw the card images to hand
-	for (int i = 0; i < current_handsize_secondary; i++) {
-		if (i != held_secondary && i != hovered_secondary) { // draw cards while none are hovered upon
-			CP_Image_Draw(secondaryhand[i].image, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
-		}
-		if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
-			CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
-		}
+// draw the card images to hand
+for (int i = 0; i < current_handsize_secondary; i++) {
+	if (i != held_secondary && i != hovered_secondary) { // draw cards while none are hovered upon
+		CP_Image_Draw(secondaryhand[i].image, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
 	}
+	if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
+		CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
+	}
+}
 }
 
 //void card_logic_update_player2(void)
