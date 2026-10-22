@@ -927,7 +927,9 @@ Board_Settings boardSettings = {
     0.0f
 };
 
-TURN_STATE gameTurnState;
+
+
+TURN_STATE gameTurnState = TURN_PLAYER;
 PIECE_TYPE selectedPiece = EMPTY;
 
 // Piece Selection

@@ -136,8 +136,8 @@ void vsplayergame_update()
 
 	// CARD LOGIC ===================================================================================
 	card_logic_update(vsPlayerBoardSettings);
-	//card_logic_update_player2(vsPlayerBoardSettings);
-	// CARD LOGIC END ===============================================================================
+	card_logic_update_player2(vsPlayerBoardSettings);
+	// CARD LOGIC ===============================================================================
 
 
 	// BLACKJACK LOGIC ==========================================================================
