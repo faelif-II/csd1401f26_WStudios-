@@ -24,9 +24,6 @@ void blackjackTogglePanel(void);
 // Returns true when the side panel is currently open.
 bool blackjackIsPanelOpen(void);
 
-// Returns true while the current Blackjack round is still being displayed.
-bool blackjackIsActive(void);
-
 // Returns the result of the most recently completed round.
 BLACKJACK_RESULT blackjackGetResult(void);
 
