@@ -27,9 +27,6 @@ Board_Settings vsPlayerBoardSettings = {
 	0.0f
 };
 
-bool isPlayer1BlackjackActive = FALSE;
-bool isPlayer2BlackjackActive = FALSE;
-
 CP_Color vsPlayerBackgroundColor;
 
 button vsPlayerTurnButton;
@@ -60,7 +57,11 @@ void vsplayergame_init()
 	vsPlayerTurnButton.x = CP_System_GetWindowWidth() / 2;
 	vsPlayerTurnButton.y = CP_System_GetWindowHeight() - 100.0f;
 
+	//Set up the shared ability hand for Blackjack rewards
 	card_logic_init();
+	//True creates two separate Blackjack games on the left and right
+	//Each player starts with one coin and their panel closed
+	blackjackInit(true);
 }
 
 void vsplayergame_update()
@@ -145,18 +146,18 @@ void vsplayergame_update()
 
 
 	// BLACKJACK LOGIC ==========================================================================
-	//When the Blackjack tab is clicked the functions will activate and draw the blackjack game 
-	blackjackUpdate(0, &isPlayer1BlackjackActive);
-	blackjackDraw(0, &isPlayer1BlackjackActive);
-
-	blackjackUpdate(1, &isPlayer2BlackjackActive);
-	blackjackDraw(1, &isPlayer2BlackjackActive);
-	// BLACKJACK LOGIC END ==========================================================================
+	//Update and draw both players' Blackjack games
+	//Use the board centre and square size to place the panels beside the board
+	blackjackUpdate(vsPlayerBoardSettings.positionX, vsPlayerBoardSettings.squareSize);
+	// BLACKJACK LOGIC ==========================================================================
 }
 
 void vsplayergame_exit()
 {
 	free(vsPlayerBoard);
 	chessEngine_exit();
+	//Free the shared ability card images
 	card_logic_exit();
+	//Free the Blackjack images and clear both games
+	blackjackExit();
 }

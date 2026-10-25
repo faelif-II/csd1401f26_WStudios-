@@ -43,6 +43,9 @@ int current_handsize_secondary = 0; // adjustable handsize
 int held_secondary = -1; // define what card is being held, -1 means no card, 0 1 2 etc means have card
 int hovered_secondary = -1; // define what card is hovered over, -1 means no card, 0 1 2 etc means have card
 
+//Both Blackjack games give cards to the same ability hand for now
+int pending_blackjack_draws = 0;
+
 
 enum abilityID // assign each card a unique enum to label their ability name
 {
@@ -249,6 +252,12 @@ void Player_Secondary_Hand(int lowerLimit = 0, int upperLimit = deck_size - 1)
 	}
 }
 
+//Save one ability card reward when the player wins Blackjack
+void card_logic_award_blackjack_win(void)
+{
+	pending_blackjack_draws++; //Increase the amount of cards waiting to be drawn
+}
+
 
 // measurements to draw cards onto hand
 void Layout(float x[])
@@ -390,6 +399,11 @@ void Mouse_Grab_Secondary(void)
 
 void card_logic_init(void)
 {
+	current_handsize = 0;
+	//Clear the waiting Blackjack rewards when starting a new chess game
+	pending_blackjack_draws = 0;
+	held = -1;
+	hovered = -1;
 	// necessary stuff
 	width = (float)CP_System_GetWindowWidth();
 	height = (float)CP_System_GetWindowHeight();
@@ -471,6 +485,12 @@ void card_logic_update(Board_Settings boardSettings)
 			ability_use(primaryhand[held].ability, boardPos);
 		}
 
+	}
+
+	//Draw a Blackjack reward card if one is waiting and the hand has space
+	if (pending_blackjack_draws > 0 && current_handsize < max_handsize) {
+		draw_deck_hand();           //Add one random ability card
+		pending_blackjack_draws--; //One less reward waiting to be drawn
 	}
 
 
