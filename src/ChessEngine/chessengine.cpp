@@ -853,13 +853,14 @@ void NewTurn()
     isBlackKingEaten = isKingEaten(universalGameBoard, 'k');
     gameTurnState = gameTurnState == TURN_PLAYER ? TURN_OPPONENT : TURN_PLAYER;
 
-    // Award a coin only when the turn changes back to the player.
+    //Give the primary player a Blackjack coin when their turn starts
     if (gameTurnState == TURN_PLAYER)
     {
         blackjackAddCoin(0);
     }
     else if (gameTurnState == TURN_OPPONENT)
     {
+        //Only give the second player a coin in two player mode
         blackjackAddCoin(1);
     }
 }

@@ -26,6 +26,9 @@ int held = -1; // define what card is being held, -1 means no card, 0 1 2 etc me
 int hovered = -1; // define what card is hovered over, -1 means no card, 0 1 2 etc means have card
 int current_handsize = 0; // adjustable handsize
 unsigned int drawn = 0; // 
+//Amount of Blackjack wins waiting to give an ability card
+//Both Blackjack games give cards to the same ability hand for now
+int pending_blackjack_draws = 0;
 
 
 enum abilityID // assign each card a unique enum to label their ability name
@@ -111,6 +114,12 @@ void draw_deck_hand() // function for the drawing of cards
 	}
 }
 
+//Save one ability card reward when the player wins Blackjack
+void card_logic_award_blackjack_win(void)
+{
+	pending_blackjack_draws++; //Increase the amount of cards waiting to be drawn
+}
+
 
 // measurements to draw cards onto hand
 void Layout(float x[])
@@ -187,6 +196,11 @@ void Mouse_Grab(float x[], float mouse_x, float mouse_y)
 
 void card_logic_init(void)
 {
+	current_handsize = 0;
+	//Clear the waiting Blackjack rewards when starting a new chess game
+	pending_blackjack_draws = 0;
+	held = -1;
+	hovered = -1;
 	// necessary stuff
 	width = CP_System_GetWindowWidth();
 	height = CP_System_GetWindowHeight();
@@ -234,10 +248,18 @@ void card_logic_update(Board_Settings boardSettings)
 	int boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
 	if (boardPos && held != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
 		ability_use(playerhand[held].ability, boardPos);
-		for (int i = held; i < max_handsize; i++) {
+		//Move the remaining cards left after using one
+		//Stop before the last card because i + 1 reads the next card
+		for (int i = held; i < current_handsize - 1; i++) {
 			playerhand[i] = playerhand[i + 1];
 		}
 		current_handsize--;
+	}
+
+	//Draw a Blackjack reward card if one is waiting and the hand has space
+	if (pending_blackjack_draws > 0 && current_handsize < max_handsize) {
+		draw_deck_hand();           //Add one random ability card
+		pending_blackjack_draws--; //One less reward waiting to be drawn
 	}
 
 
@@ -306,7 +328,8 @@ void card_logic_update(Board_Settings boardSettings)
 	
 
 	// drawing from deck mechanic
-	if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize != max_handsize) { // put blackjack win mechanic here
+	//Space can still draw a card without a Blackjack win
+	if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize != max_handsize) {
 		draw_deck_hand();
 	}
 
