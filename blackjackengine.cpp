@@ -24,6 +24,7 @@ struct blackjackGame
     int nextCard;                //Position of the next card to draw
     int playerCardCount;         //Player hand size
     int dealerCardCount;         //Dealer hand size
+    int id;                      // Game ID For Reference
     BLACKJACK_RESULT result;     //Current Blackjack result
     button tab;                  //Button that opens or closes the panel
     button hitButton;            //Button that draws another card
@@ -330,7 +331,7 @@ static void finishRound(blackjackGame& game)
     //Winning either Blackjack game gives a card to the shared ability hand
     //Wait for an empty slot if the ability hand is full
     if (game.result == BLACKJACK_PLAYER_WIN)
-        card_logic_award_blackjack_win();
+        card_logic_award_blackjack_win(game.id);
 
     //Stop Hit and Stand , the result stays on screen
     game.active = false;
@@ -630,6 +631,8 @@ void blackjackInit(bool versusMode)
     blackjackSecondary = {};
     blackjackPrimary.coins = 1;   //Each player starts with one coin
     blackjackSecondary.coins = 1;
+    blackjackPrimary.id = 0;
+    blackjackSecondary.id = 1;
     //Use the current time to start the random number sequence
     srand((unsigned int)time(NULL));
 }

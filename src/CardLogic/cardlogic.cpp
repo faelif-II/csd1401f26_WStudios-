@@ -45,6 +45,7 @@ int hovered_secondary = -1; // define what card is hovered over, -1 means no car
 
 //Both Blackjack games give cards to the same ability hand for now
 int pending_blackjack_draws = 0;
+int pending_blackjack_draws_secondary = 0;
 
 
 enum abilityID // assign each card a unique enum to label their ability name
@@ -253,9 +254,9 @@ void Player_Secondary_Hand(int lowerLimit = 0, int upperLimit = deck_size - 1)
 }
 
 //Save one ability card reward when the player wins Blackjack
-void card_logic_award_blackjack_win(void)
+void card_logic_award_blackjack_win(int id)
 {
-	pending_blackjack_draws++; //Increase the amount of cards waiting to be drawn
+	id ? pending_blackjack_draws++ : pending_blackjack_draws_secondary++; //Increase the amount of cards waiting to be drawn
 }
 
 
@@ -436,12 +437,12 @@ void card_logic_init(void)
 	}
 	
 	// TODO save state
-	Player_Primary_Hand(); // build up player handsize, on iniit will be 3 cards
+	Player_Primary_Hand(0,4); // build up player handsize, on iniit will be 3 cards
 	Player_Primary_Hand();
 	Player_Primary_Hand();
 
 
-	Player_Secondary_Hand(); // build up secondary handsize
+	Player_Secondary_Hand(0,4); // build up secondary handsize
 	Player_Secondary_Hand();
 	Player_Secondary_Hand();
 
@@ -489,15 +490,14 @@ void card_logic_update(Board_Settings boardSettings)
 
 	//Draw a Blackjack reward card if one is waiting and the hand has space
 	if (pending_blackjack_draws > 0 && current_handsize < max_handsize) {
-		draw_deck_hand();           //Add one random ability card
+		Player_Primary_Hand();//Add one random ability card
 		pending_blackjack_draws--; //One less reward waiting to be drawn
 	}
 
-
-	// drawing from deck mechanic
-	if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize != max_handsize) { // put blackjack win mechanic here
-		Player_Primary_Hand();
-	}
+	//// drawing from deck mechanic
+	//if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize != max_handsize) { // put blackjack win mechanic here
+	//	Player_Primary_Hand();
+	//}
 
 	// layout of cards on the x axis
 	Layout(x);
@@ -646,14 +646,22 @@ void card_logic_update_player2(Board_Settings boardSettings)
 
 
 // draw the card images to hand
-for (int i = 0; i < current_handsize_secondary; i++) {
-	if (i != held_secondary && i != hovered_secondary) { // draw cards while none are hovered upon
-		CP_Image_Draw(secondaryhand[i].image, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
+	for (int i = 0; i < current_handsize_secondary; i++) {
+		if (i != held_secondary && i != hovered_secondary) { // draw cards while none are hovered upon
+			CP_Image_Draw(secondaryhand[i].image, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
+		}
+		if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
+			CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
+		}
+
+
 	}
-	if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
-		CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
+
+	if (pending_blackjack_draws_secondary > 0 && current_handsize_secondary < max_handsize) {
+		Player_Secondary_Hand();//Add one random ability card
+		pending_blackjack_draws_secondary--; //One less reward waiting to be drawn
 	}
-}
+
 }
 
 //void card_logic_update_player2(void)
