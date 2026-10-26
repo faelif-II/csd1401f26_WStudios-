@@ -2,6 +2,8 @@
 #include "utils.h"
 #include <stdio.h>
 
+float frameTimeElapsed = 0;
+
 int settings_is_mouse_over(float mouse_x, float mouse_y, button button)
 {
     float half_w = button.width / 2.0f;
@@ -47,12 +49,22 @@ void DrawHealth(int health, int posX, int posY)
 	}
 }
 
+
+
 void basicFrameRateCounter()
 {
-	char buffer[256] = { 0 };
-	float currentFrameRate = CP_System_GetFrameRate();
-	sprintf_s(buffer, 256, "%.1f FPS", currentFrameRate);
-	CP_System_SetWindowTitle(buffer);
+	if (frameTimeElapsed <= 1)
+	{
+		frameTimeElapsed += CP_System_GetDt();
+	}
+	else
+	{
+		char buffer[256] = { 0 };
+		float currentFrameRate = CP_System_GetFrameRate();
+		sprintf_s(buffer, 256, "%.1f FPS", currentFrameRate);
+		CP_System_SetWindowTitle(buffer);
+		frameTimeElapsed = 0;
+	}
 }
 
 int hand_hover(float hand_x, float hand_y, float hand_w, float hand_h, float mouse_x, float mouse_y)
