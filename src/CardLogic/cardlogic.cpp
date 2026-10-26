@@ -7,7 +7,7 @@
 #include <stdbool.h>
 #include <list>
 
-#define deck_size 6 // total deck size, number of cards present
+
 #define initial_handsize 3 // starting hand size
 #define max_handsize 5 // maximum hand size
 #define cardwidth 200.0f // standard card size is 635 x 889
@@ -51,7 +51,14 @@ enum abilityID // assign each card a unique enum to label their ability name
 	ability_summonpawn,
 	ability_summonknight,
 	ability_summonqueen,
-	ability_fireball
+	ability_fireball,
+	ability_swap,
+	ability_extraturn,
+	ability_promotepawn,
+	ability_promoterook,
+	ability_promotebishop,
+	ability_promoteknight,
+	ability_promotequeen
 };
 
 typedef struct // create type named "card"
@@ -76,24 +83,71 @@ static const char* card_files[deck_size] = { // list of card locations, to be ca
 	"../../Assets/Cards/Card_Summon_Pawn_Placeholder.png",
 	"../../Assets/Cards/Card_Summon_Knight_Placeholder.png",
 	"../../Assets/Cards/Card_Summon_Bishop_Placeholder.png",
-	"../../Assets/Cards/placeholder1.png"
+	"../../Assets/Cards/placeholder1.png",
+	"../../Assets/Cards/Card_Ability_Swap_Placeholder.png",
+	"../../Assets/Cards/Card_Ability_ExtraTurn_Placeholder.png",
+	"../../Assets/Cards/Card_Ability_PromotePawn_Placeholder.png",
+	"../../Assets/Cards/Card_Ability_PromoteRook_Placeholder.png",
+	"../../Assets/Cards/Card_Ability_PromoteBishop_Placeholder.png",
+	"../../Assets/Cards/Card_Ability_PromoteKnight_Placeholder.png",
+	"../../Assets/Cards/Card_Ability_PromoteQueen_Placeholder.png"
 };
-static const char* card_names[deck_size] = { "rook", "queen", "pawn", "knight", "bishop", "placeholder1" }; // list of card names to be given
-static const abilityID card_ability[deck_size] = { ability_summonrook, ability_summonqueen, ability_summonpawn, ability_summonknight, ability_summonbishop, ability_fireball };
+static const char* card_names[deck_size] = { 
+	"rook",
+	"queen",
+	"pawn",
+	"knight",
+	"bishop",
+	"placeholder1",
+	"swap",
+	"extraturn",
+	"promotepawn",
+	"promoterook",
+	"promotebishop",
+	"promoteknight",
+	"promotequeen"
+}; // list of card names to be given
+static const abilityID card_ability[deck_size] = { 
+	ability_summonrook, 
+	ability_summonqueen, 
+	ability_summonpawn, 
+	ability_summonknight, 
+	ability_summonbishop, 
+	ability_fireball,
+	ability_swap,
+	ability_extraturn,
+	ability_promotepawn,
+	ability_promoterook,
+	ability_promotebishop,
+	ability_promoteknight,
+	ability_promotequeen
 
-PIECE_TYPE GetPieceByAbilityID(abilityID id)
+};
+
+PIECE_TYPE GetPieceByAbilityID(abilityID id, PIECE_TYPE ptype = EMPTY)
 {
+
 	switch (id) {
 	case ability_summonrook:
 		return (gameTurnState == TURN_PLAYER) ? B_ROOK : W_ROOK;
+	case ability_promoterook:
+		return (ptype >= 10) ? W_ROOK : B_ROOK;
 	case ability_summonbishop:
 		return (gameTurnState == TURN_PLAYER) ? B_BISHOP : W_BISHOP;
+	case ability_promotebishop:
+		return (ptype >= 10) ? W_BISHOP : B_BISHOP;
 	case ability_summonknight:
 		return (gameTurnState == TURN_PLAYER) ? B_KNIGHT : W_KNIGHT;
+	case ability_promoteknight:
+		return (ptype >= 10) ? W_KNIGHT : B_KNIGHT;
 	case ability_summonqueen:
 		return (gameTurnState == TURN_PLAYER) ? B_QUEEN : W_QUEEN;
+	case ability_promotequeen:
+		return (ptype >= 10) ? W_QUEEN : B_QUEEN;
 	case ability_summonpawn:
 		return (gameTurnState == TURN_PLAYER) ? B_FIRSTPAWN : W_FIRSTPAWN;
+	case ability_promotepawn:
+		return (ptype >= 10) ? W_FIRSTPAWN : B_FIRSTPAWN;
 	default:
 		return EMPTY;
 	}
@@ -117,32 +171,34 @@ void ability_use(abilityID id, int boardPos)
 		current_handsize_secondary--;
 	}
 	
+	std::list<int> boardPosList = GetNeighbourTiles(boardPos, 1);
 
 	
 
-	std::list<int> boardPosList = GetNeighbourTiles(boardPos, 1);
-
 	switch (id) {
 	case ability_summonrook:
-		AddPieceToBoard(GetPieceByAbilityID(ability_summonrook), boardPos);
-		break;
+	case ability_promoterook:
 	case ability_summonbishop:
-		AddPieceToBoard(GetPieceByAbilityID(ability_summonbishop), boardPos);
-		break;
+	case ability_promotebishop:
 	case ability_summonknight:
-		AddPieceToBoard(GetPieceByAbilityID(ability_summonknight), boardPos);
-		break;
+	case ability_promoteknight:
 	case ability_summonqueen:
-		AddPieceToBoard(GetPieceByAbilityID(ability_summonqueen), boardPos);
-		break;
+	case ability_promotequeen:
 	case ability_summonpawn:
-		AddPieceToBoard(GetPieceByAbilityID(ability_summonpawn), boardPos);
+	case ability_promotepawn:
+		AddPieceToBoard(GetPieceByAbilityID(id, GetPieceTypeFromBoardPosition(boardPos)), boardPos);
 		break;
 	case ability_fireball:
 		for (int boardPos : boardPosList)
 		{
 			RemovePieceFromBoard(boardPos);
 		}
+		break;
+	case ability_swap:
+		StartSwap(boardPos);
+		break;
+	case ability_extraturn:
+		moves++;
 		break;
 	// add more ability types
 	default:
@@ -151,32 +207,32 @@ void ability_use(abilityID id, int boardPos)
 }
 
 // free to assign card weights
-void Card_Weight()
+void Card_Weight(int lowerLimit = 0, int upperLimit = deck_size - 1)
 {
-	weight = CP_Random_RangeInt(1, 5); // 
-	switch (weight) {
-	case 1:
-	case 2:
-	case 3:
-		drawn = CP_Random_RangeInt(0, 2);
-		break;
-	case 4:
-		drawn = CP_Random_RangeInt(3, 4);
-		break;
-	case 5:
-		drawn = 5;
-		break;
-	default:
-		printf("weightage error");
-	}
+	drawn = CP_Random_RangeInt(lowerLimit, upperLimit); // 
+	//switch (weight) {
+	//case 1:
+	//case 2:
+	//case 3:
+	//	drawn = CP_Random_RangeInt(0, 2);
+	//	break;
+	//case 4:
+	//	drawn = CP_Random_RangeInt(3, 4);
+	//	break;
+	//case 5:
+	//	drawn = 5;
+	//	break;
+	//default:
+	//	printf("weightage error");
+	//}
 }
 
 
 // function for the drawing of cards to player 1 hand
-void Player_Primary_Hand()
+void Player_Primary_Hand(int lowerLimit = 0, int upperLimit = deck_size - 1)
 {
 	if (current_handsize != max_handsize) {
-		Card_Weight();
+		Card_Weight(lowerLimit, upperLimit);
 		primaryhand[current_handsize] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
 		++current_handsize;
 	}
@@ -184,10 +240,10 @@ void Player_Primary_Hand()
 
 
 // function for the drawing of cards to player 2 hand
-void Player_Secondary_Hand()
+void Player_Secondary_Hand(int lowerLimit = 0, int upperLimit = deck_size - 1)
 {
 	if (current_handsize_secondary != max_handsize) {
-		Card_Weight();
+		Card_Weight(lowerLimit, upperLimit);
 		secondaryhand[current_handsize_secondary] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
 		++current_handsize_secondary;
 	}
@@ -404,7 +460,13 @@ void card_logic_update(Board_Settings boardSettings)
 			if (GetPieceTypeFromBoardPosition(boardPos) == EMPTY && isSummonOnValidPosition(boardPos, GetPieceByAbilityID(primaryhand[held].ability)))
 				ability_use(primaryhand[held].ability, boardPos);
 		}
-		else if (primaryhand[held].ability > 4)
+		else if(primaryhand[held].ability >= 8 || primaryhand[held].ability == ability_swap)
+		{
+			if (GetPieceTypeFromBoardPosition(boardPos) != EMPTY && GetPieceTypeFromBoardPosition(boardPos) % 10 != 6 
+				&& GetPieceTypeFromBoardPosition(boardPos) != GetPieceByAbilityID(primaryhand[held].ability, GetPieceTypeFromBoardPosition(boardPos)))
+			ability_use(primaryhand[held].ability, boardPos);
+		}
+		else
 		{
 			ability_use(primaryhand[held].ability, boardPos);
 		}
@@ -446,6 +508,7 @@ void card_logic_update(Board_Settings boardSettings)
 				{
 					case ability_fireball:
 						isAOEActive = true;
+						break;
 				}
 			}
 			
@@ -500,7 +563,13 @@ void card_logic_update_player2(Board_Settings boardSettings)
 			if (GetPieceTypeFromBoardPosition(boardPos) == EMPTY && isSummonOnValidPosition(boardPos, GetPieceByAbilityID(secondaryhand[held_secondary].ability)))
 				ability_use(secondaryhand[held_secondary].ability, boardPos);
 		}
-		else if (secondaryhand[held_secondary].ability > 4)
+		else if (secondaryhand[held_secondary].ability >= 8 || secondaryhand[held_secondary].ability == ability_swap)
+		{
+			if (GetPieceTypeFromBoardPosition(boardPos) != EMPTY && GetPieceTypeFromBoardPosition(boardPos) % 10 != 6
+				&& GetPieceTypeFromBoardPosition(boardPos) != GetPieceByAbilityID(secondaryhand[held_secondary].ability, GetPieceTypeFromBoardPosition(boardPos)))
+				ability_use(secondaryhand[held_secondary].ability, boardPos);
+		}
+		else
 		{
 			ability_use(secondaryhand[held_secondary].ability, boardPos);
 		}

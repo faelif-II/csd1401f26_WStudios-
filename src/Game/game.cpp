@@ -25,7 +25,6 @@ char gameBoard[GRID][GRID] = {
 //Boolean for Blackjack
 bool blackjackActive = false;
 
-float frameTimeElapsed = 0;
 int playerLife = 3;
 int enemyLife = 3;
 EVENT_WINSTATE gameWinState;
@@ -128,15 +127,7 @@ void game_update()
 	mouseX = CP_Input_GetMouseX();
 	mouseY = CP_Input_GetMouseY();
 
-	if (frameTimeElapsed <= 1)
-	{
-		frameTimeElapsed += CP_System_GetDt();
-	}
-	else
-	{
-		basicFrameRateCounter();
-		frameTimeElapsed = 0;
-	}
+	basicFrameRateCounter();
 
 	if (CP_Input_KeyDown(KEY_Q))
 	{

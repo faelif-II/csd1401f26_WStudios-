@@ -39,6 +39,8 @@ EVENT_WINSTATE vsPlayerGameWinState;
 int player1Life = 3;
 int player2Life = 3;
 
+int frameTimeElapsedVsPlayer;
+
 void vsplayergame_init()
 {
 	vsPlayerBackgroundColor = CP_Color_Create(43, 23, 23, 255);
@@ -63,6 +65,8 @@ void vsplayergame_init()
 
 void vsplayergame_update()
 {
+	basicFrameRateCounter();
+
 	if (CP_Input_KeyDown(KEY_Q))
 	{
 		CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);

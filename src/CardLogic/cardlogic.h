@@ -1,7 +1,13 @@
 #pragma once
 #include "../ChessEngine/chessengine.h"
 
+#define deck_size 13 // total deck size, number of cards present
+
 void card_logic_init(void);
 void card_logic_update(Board_Settings boardSettings);
 void card_logic_update_player2(Board_Settings boardSettings);
 void card_logic_exit(void);
+
+
+void Player_Primary_Hand(int lowerLimit, int upperLimit);
+void Player_Secondary_Hand(int weightLimit, int upperLimit);
