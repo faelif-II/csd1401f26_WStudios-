@@ -4,9 +4,6 @@
 #include <cstdlib>
 #include <ctime>
 
-// Boolean value that will be true if blackjack is active
-static bool blackjackActive = false;
-
 //  Scores for the player and dealer.
 static int playerTotal = 0;
 static int dealerTotal = 0;
@@ -62,8 +59,7 @@ void blackjackStart(int isThereExtraPlayer)
     // Starting a round costs one coin.
     isThereExtraPlayer ? player1coins-- : player2coins--;
 
-    // Reset the state from the previous round.
-    blackjackActive = true;
+    // Reset the state from the previous round.;
     blackjackResult = BLACKJACK_ACTIVE;
     blackjackFinished = false;
 
@@ -245,11 +241,6 @@ bool blackjackIsPanelOpen(void)
     return blackjackPanelOpen;
 }
 
-bool blackjackIsActive(void)
-{
-    return blackjackActive;
-}
-
 BLACKJACK_RESULT blackjackGetResult(void)
 {
     return blackjackResult;
@@ -274,12 +265,6 @@ void blackjackAddCoin(int isThereExtraPlayer)
 //Do note when you click hit , Dealer will only draw 1 card .
 void blackjackHit(void)
 {
-    // If blackjack is not happening nothing will happen
-    if (!blackjackActive)
-    {
-        return;
-    }
-
     //Prevent from hitting if player has more than 5 cards 
     if (playerCardCount >= 5)
     {
@@ -318,12 +303,6 @@ void blackjackHit(void)
 //Dealer will keep drawing until it hits the limit 
 void blackjackStand(void)
 {
-    // If blackjack is not happening nothing will happen.
-    if (!blackjackActive)
-    {
-        return;
-    }
-
     // If you stand the dealer will draw until his total is minimally 17 and then it will compare the scores 
     // Card hand limit set at 5 due to blackjack rules 
     while (dealerTotal < 17 && dealerCardCount < 5)

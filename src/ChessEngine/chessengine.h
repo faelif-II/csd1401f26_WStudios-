@@ -1,5 +1,7 @@
 #pragma once
 
+#include <list>
+
 #define GRID 8
 
 enum PIECE_TYPE
@@ -34,6 +36,19 @@ enum TURN_STATE
     TURN_OPPONENT
 };
 
+// Event listener to check if player have won/lost in Chess
+typedef enum EVENT_WINSTATE {
+    EVENT_WIN,
+    EVENT_LOSE,
+    EVENT_INPROGRESS
+} EVENT_WINSTATE;
+
+typedef struct PieceCooldown
+{
+    int boardPosition;
+    int cooldownCount;
+};
+
 extern Board_Settings boardSettings;
 extern TURN_STATE gameTurnState;
 extern CP_Image chessPiecesAtlas;
@@ -41,26 +56,31 @@ extern PIECE_TYPE selectedPiece;
 extern int selectedPosition;
 extern int moveToPosition;
 extern int isPieceSelected;
-extern float mousePosX;
-extern float mousePosY;
 extern char turn_label[32];
+extern int turnCount;
 
 extern int isWhiteKingEaten;
 extern int isBlackKingEaten;
+extern int isAOEActive;
 
 char** InitBoard(char board[GRID][GRID]);
 void DrawChessBoard(Board_Settings boardSettings);
 void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign);
 int MouseToBoardPosition(Board_Settings boardSettings, float mousePosX, float mousePosY);
 PIECE_TYPE GetPieceType(char piece);
-PIECE_TYPE GetPieceTypeFromBoardPosition(int boardPos, char** boardData);
-char** UpdateBoardPosition(char** boardData, int fromPos, int toPos);
-void DrawAllPositions(char** boardData, Board_Settings boardSettings, int ignoreDrawPosition);
+PIECE_TYPE GetPieceTypeFromBoardPosition(int boardPos);
+//char** UpdateBoardPosition(char** boardData, int fromPos, int toPos);
+void UpdateBoardPosition(int fromPos, int toPos);
+void DrawAllPositions(Board_Settings boardSettings, int ignoreDrawPosition);
 char* InitChessBoard(void);
-int CheckIfValidMove(int piecePos, int moveToPos, char** board);
-void DrawValidChessMoves(Board_Settings boardSettings, int piecePos, char** board);
-void DrawKingCheckWarning(Board_Settings boardSettings, char** board);
-void AddPieceToBoard(PIECE_TYPE ptype, int boardPos);;
+int CheckIfValidMove(int piecePos, int moveToPos);
+void DrawValidChessMoves(Board_Settings boardSettings, int piecePos);
+void DrawKingCheckWarning(Board_Settings boardSettings);
+void AddPieceToBoard(PIECE_TYPE ptype, int boardPos);
+std::list<int> GetNeighbourTiles(int boardPos, int size);
+void RemovePieceFromBoard(int boardPos);
+void DrawValidSummonArea(Board_Settings boardSettings, PIECE_TYPE pType);
+int isSummonOnValidPosition(int boardPos, PIECE_TYPE pType);
 
 void NewTurn();
 

@@ -6,12 +6,6 @@
 #include "../CardLogic/cardlogic.h"
 #include <stdio.h>
 
-// Event listener to check if player have won/lost in Chess
-typedef enum EVENT_WINSTATE {
-	EVENT_WIN,
-	EVENT_LOSE,
-	EVENT_INPROGRESS
-} EVENT_WINSTATE;
 
 CP_Color backgroundColor;
 
@@ -187,88 +181,8 @@ void game_update()
 
 	// Player health
 	DrawHealth(playerLife, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f);
-	
-	/*
-	if (CP_Input_MouseTriggered(MOUSE_BUTTON_1) && !isPieceSelected)
-	{
-		if (gameTurnState == TURN_OPPONENT)
-		{
-			if (GetPieceTypeFromBoardPosition(
-				MouseToBoardPosition(boardSettings, mousePosX, mousePosY), board) >= 10)
-			{
-				selectedPosition = MouseToBoardPosition(
-					boardSettings, mousePosX, mousePosY);
 
-				selectedPiece = GetPieceTypeFromBoardPosition(
-					selectedPosition, board);
 
-				isPieceSelected = 1;
-			}
-		}
-		else
-		{
-			if (GetPieceTypeFromBoardPosition(
-				MouseToBoardPosition(boardSettings, mousePosX, mousePosY), board) >= 0 &&
-				GetPieceTypeFromBoardPosition(
-					MouseToBoardPosition(boardSettings, mousePosX, mousePosY), board) < 10)
-			{
-				selectedPosition = MouseToBoardPosition(
-					boardSettings, mousePosX, mousePosY);
-
-				selectedPiece = GetPieceTypeFromBoardPosition(
-					selectedPosition, board);
-
-				isPieceSelected = 1;
-			}
-		}
-	}
-
-	if (CP_Input_MouseReleased(MOUSE_BUTTON_1) && isPieceSelected)
-	{
-		moveToPosition = MouseToBoardPosition(
-			boardSettings, mousePosX, mousePosY);
-
-		if (GetPieceTypeFromBoardPosition(selectedPosition, board) != EMPTY &&
-			CheckIfValidMove(selectedPosition, moveToPosition, board))
-		{
-			board = UpdateBoardPosition(
-				board, selectedPosition, moveToPosition);
-
-			NewTurn();
-		}
-
-		selectedPosition = 0;
-		selectedPiece = EMPTY;
-		isPieceSelected = 0;
-	}
-
-	DrawAllPositions(
-		chessPiecesAtlas, board, boardSettings, selectedPosition);
-
-	if (CP_Input_MouseDown(MOUSE_BUTTON_1) && isPieceSelected)
-	{
-		DrawPiece(
-			chessPiecesAtlas,
-			selectedPiece,
-			boardSettings.squareSize,
-			mousePosX,
-			mousePosY,
-			0
-		);
-	}
-
-	CP_Settings_TextSize(60.0f);
-	sprintf_s(
-		turn_label,
-		"Turn: %s",
-		gameTurnState == TURN_PLAYER ? "PLAYER" : "OPPONENT"
-	);
-
-	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-	CP_Font_DrawText(turn_label, 200.0f, 70.0f);
-	*/
-
-	//When the Blackjack tab is clicked the functions will activate and draw the blackjack game 
 	blackjackUpdate(0, &blackjackActive);
 	blackjackDraw(0, &blackjackActive);
 
