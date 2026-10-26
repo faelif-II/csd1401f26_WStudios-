@@ -19,16 +19,10 @@ void bot_init(int difficulty_level)
 
 void bot_place_king(int king_top_side)
 {
-    // TODO: King Pos Random column
+    // TODO: King Pos always starts at black side so in a random column in the two rows of the black side
+    
+    
 
-    if (king_top_side)
-    {
-        // Black side
-    }
-    else
-    {
-        // White side
-    }
     
     // TODO: Chess Board System to place king at the king position
 }
