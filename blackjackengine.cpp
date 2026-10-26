@@ -466,6 +466,24 @@ static void drawHand(const int cards[maxHandSize], int cardCount, const blackjac
     }
 }
 
+//Draw a box around a card title and hand
+static void drawHandBox(const blackjackLayout& layout, float titleY, float cardsY)
+{
+    float boxX = layout.left + layout.width * 0.03f; //Leave space at the panel sides
+    float boxY = titleY - layout.height * 0.02f; //Leave space above the title
+    float boxWidth = layout.width * 0.94f;
+    float boxBottom = cardsY + layout.cardWidth * 0.7f + 2.0f * layout.textScale;
+    float boxHeight = boxBottom - boxY;
+
+    //NoFill draws only the outline , so the cards stay visible
+    CP_Settings_RectMode(CP_POSITION_CORNER);
+    CP_Settings_NoFill();
+    CP_Settings_Stroke(CP_Color_Create(45, 55, 65, 255));
+    CP_Settings_StrokeWeight(2.0f * layout.textScale);
+    CP_Graphics_DrawRect(boxX, boxY, boxWidth, boxHeight);
+    CP_Settings_NoStroke();
+}
+
 //Draw this player's Blackjack tab and panel
 static void drawGame(blackjackGame& game, const blackjackLayout& layout, float mouseX, float mouseY)
 {
@@ -478,6 +496,11 @@ static void drawGame(blackjackGame& game, const blackjackLayout& layout, float m
     CP_Settings_RectMode(CP_POSITION_CORNER);
     CP_Settings_Fill(CP_Color_Create(190, 200, 210, 255));
     CP_Graphics_DrawRect(layout.left, layout.top, layout.width, layout.height);
+
+    //Draw one box for the dealer and one for the player
+    drawHandBox(layout, layout.dealerTitleY, layout.dealerCardsY);
+    drawHandBox(layout, layout.playerTitleY, layout.playerCardsY);
+
     //Draw the titles above each hand
     CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
     CP_Settings_TextSize(22.0f * layout.textScale);
@@ -516,7 +539,7 @@ static void drawGame(blackjackGame& game, const blackjackLayout& layout, float m
 
     }
         sprintf_s(text, 32, "COINS: %d", game.coins);
-        CP_Font_DrawText(text, layout.center, layout.coinsY);
+        CP_Font_DrawText(text, layout.center, layout.height/2 - 25 );
 
 
     //Show Start Blackjack or the result when a round is not active
