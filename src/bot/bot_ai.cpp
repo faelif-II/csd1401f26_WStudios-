@@ -17,7 +17,7 @@ void bot_init(int difficulty_level)
     bot.actions_left = 0;
 }
 
-void bot_place_king(int king_top_side)
+void bot_place_king(void)
 {
     // TODO: King Pos always starts at black side so in a random column in the two rows of the black side
     
