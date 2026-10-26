@@ -393,6 +393,7 @@ static void hit(blackjackGame& game)
     }
 
     //Dealer draws once if their total is below 17 and their hand has space
+    /*
     if (game.dealerTotal < 17 && game.dealerCardCount < maxHandSize)
         dealerDrawCard(game);
 
@@ -400,6 +401,7 @@ static void hit(blackjackGame& game)
     //Otherwise the player can keep hitting or click Stand
     if (game.dealerTotal > 21)
         finishRound(game);
+        */
 }
 
 //Finish drawing dealer cards when the player clicks Stand
@@ -501,14 +503,21 @@ static void drawGame(blackjackGame& game, const blackjackLayout& layout, float m
     char text[32];
     //sprintf_s stores the score message in text , %d is replaced by the number
     //While the first dealer card is hidden , only count the revealed cards
-    if (game.active)
-        sprintf_s(text, 32, "You: %d  Dealer shown: %d", game.playerTotal, calculateShownDealerTotal(game));
-    else
-        sprintf_s(text, 32, "You: %d  Dealer: %d", game.playerTotal, game.dealerTotal);
-    CP_Font_DrawText(text, layout.center, layout.totalsY); //Draw the score message
-    //Use text again to show this player's coins
-    sprintf_s(text, 32, "COINS: %d", game.coins);
-    CP_Font_DrawText(text, layout.center, layout.coinsY);
+
+  
+
+    if (game.active) {
+
+        sprintf_s(text, 32, ": %d ", game.playerTotal);
+        CP_Font_DrawText(text, layout.center + 90, layout.playerTitleY); //Draw the score message
+
+        sprintf_s(text, 32, ": %d", calculateShownDealerTotal(game));
+        CP_Font_DrawText(text, layout.center + 90, layout.dealerTitleY); //Draw the score message
+
+    }
+        sprintf_s(text, 32, "COINS: %d", game.coins);
+        CP_Font_DrawText(text, layout.center, layout.coinsY);
+
 
     //Show Start Blackjack or the result when a round is not active
     if (!game.active)
@@ -531,12 +540,17 @@ static void drawGame(blackjackGame& game, const blackjackLayout& layout, float m
 
             CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
             CP_Settings_TextSize(30.0f * layout.textScale);
+
             if (game.result == BLACKJACK_PLAYER_WIN)
                 CP_Font_DrawText("YOU WIN", layout.center, layout.resultY);
             else if (game.result == BLACKJACK_DEALER_WIN)
                 CP_Font_DrawText("YOU LOSE", layout.center, layout.resultY);
             else if (game.result == BLACKJACK_DRAW)
                 CP_Font_DrawText("DRAW", layout.center, layout.resultY);
+
+
+
+
         }
         //Draw Start Blackjack before the first round or Play Again after a result
         drawButton(game.playAgainButton, mouseX, mouseY);
