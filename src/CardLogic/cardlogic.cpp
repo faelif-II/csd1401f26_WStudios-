@@ -8,11 +8,6 @@
 #include <stdbool.h>
 #include <list>
 
-#define deck_size 6 // total deck size, number of cards present
-#define initial_handsize 3 // starting hand size
-#define max_handsize 5 // maximum hand size
-#define cardwidth 200.0f // standard card size is 635 x 889
-#define cardheight 280.0f // 200 x 280 is equivilant ratio
 
 CP_Vector primaryuser; // define the area of where the player 1 will hold their cards
 CP_Vector secondaryuser; // define the area of where player 2 will hold their cards
@@ -30,13 +25,14 @@ float card_gap = -80.0f; // dist between each card in the hand
 
 unsigned int drawn = 0; // drawn card from deck
 unsigned int weight = 0; // weight for card rarity
+int animation_finish = 0;
 
 
-static int drawing = 0; // state of whether a card is being drawn, 0 means no, 1 means in process
-static float fly_x, fly_y; // X and Y movement for drawn card
-int animation_stage = 0; // animation counter
-float cardwidth_change = cardwidth; // width and height movement for drawn card
-float cardheight_change = cardheight; // used for flip and hover effect
+//static int drawing = 0; // state of whether a card is being drawn, 0 means no, 1 means in process
+//static float fly_x, fly_y; // X and Y movement for drawn card
+//int animation_stage = 0; // animation counter
+//float cardwidth_change = cardwidth; // width and height movement for drawn card
+//float cardheight_change = cardheight; // used for flip and hover effect
 
 
 // primary player hand
@@ -51,25 +47,6 @@ float card_ymovement_secondary[max_handsize]; // individual card movement based 
 int current_handsize_secondary = 0; // adjustable handsize
 int held_secondary = -1; // define what card is being held, -1 means no card, 0 1 2 etc means have card
 int hovered_secondary = -1; // define what card is hovered over, -1 means no card, 0 1 2 etc means have card
-
-
-enum abilityID // assign each card a unique enum to label their ability name
-{
-	ability_summonrook,
-	ability_summonbishop,
-	ability_summonpawn,
-	ability_summonknight,
-	ability_summonqueen,
-	ability_fireball
-};
-
-typedef struct // create type named "card"
-{
-	CP_Image image;
-	const char* name;
-	int numID;
-	abilityID ability;
-} Card;
 
 
 Card deck[deck_size]; // defines array deck as type "card", it contains values up to the number of cards to be input (defined by deck_size)
@@ -164,132 +141,153 @@ void Card_Weight()
 }
 
 
-void Start_Draw()
+//void Start_Draw()
+//{
+//	if (!drawing && current_handsize != max_handsize && gameTurnState == TURN_PLAYER) {
+//		Card_Weight();
+//		fly_x = width / 2.0f;
+//		fly_y = height;
+//		animation_stage = 0;
+//		drawing = 1;
+//		cardwidth_change = cardwidth;
+//		cardheight_change = cardheight;
+//	}
+//	if (!drawing && current_handsize_secondary != max_handsize && gameTurnState == TURN_OPPONENT) {
+//		Card_Weight();
+//		fly_x = width / 2.0f;
+//		fly_y = height;
+//		animation_stage = 0;
+//		drawing = 1;
+//		cardwidth_change = cardwidth;
+//		cardheight_change = cardheight;
+//	}
+//}
+//
+//
+//// full animation of card drawing
+//int Drawing_Anim(float* x, float* y, float resting_x, float resting_y, float dt, float* change_w, float* change_h)
+//{
+//	float movespeed = 800.0f * dt; // movement speed of card
+//	float flipspeed = 500.0f * dt; // flipping speed of card
+//	float increase = 10.0f * dt; // hover expand speed
+//
+//	float target_x = resting_x;
+//	float target_y = resting_y;
+//
+//	if (animation_stage == 1) { // step 1 is the back card flipping over
+//		*change_w -= flipspeed;
+//		if (*change_w <= 0.0f) {
+//			*change_w = 0.0f; // limit the back card
+//			animation_stage = 2; // transition to step 2
+//		}
+//	}
+//
+//	if (animation_stage == 2) { // step 2 is the front card freezing in center of screen
+//		if (*change_w < cardwidth) { // expands the front card until it is the standard size
+//			*change_w += flipspeed;
+//			if (*change_w >= cardwidth) {
+//				*change_w = cardwidth; // limit the front card
+//			}
+//		}
+//		else { // once front card is standard size, freezes it in place
+//			float target_w = cardwidth;
+//			float target_h = cardheight;
+//
+//			if (card_selection(width / 2.0f, height / 2.5f, *change_w, *change_h, CP_Input_GetMouseX(), CP_Input_GetMouseY())) { // hover effect
+//				target_w = 400.0f;
+//				target_h = 560.0f;
+//			}
+//			*change_w += (target_w - *change_w) * increase;
+//			*change_h += (target_h - *change_h) * increase;
+//
+//			if (*change_w > 400.0f) *change_w = 400.0f; // limit how big the card can become
+//			if (*change_w < cardwidth)  *change_w = cardwidth;
+//			if (*change_h > 560.0f) *change_h = 560.0f;
+//			if (*change_h < cardheight) *change_h = cardheight;
+//
+//			if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT)) { // click on the card to add it to hand
+//				animation_stage = 3; // transition to step 3
+//			}
+//		}
+//	}
+//
+//	if (animation_stage == 0) { // step 0 is the initial drawing of back card from bottom of screen to middle
+//		target_x = width / 2.0f;
+//		target_y = height * 0.4f;
+//	}
+//
+//	if (animation_stage == 3) { // step 3 is the front card moving from center of screen to hand
+//		*change_w += (cardwidth - *change_w) * increase;
+//		*change_h += (cardheight - *change_h) * increase;
+//	}
+//
+//	float dx = target_x - *x; // objects distance from final point on X axis
+//	float dy = target_y - *y; // objects distance from final point on Y axis
+//	float dist = sqrtf(dx * dx + dy * dy); // straight line dist between 2 points	
+//
+//	if (dist <= movespeed) { // hard define desired X, Y, width, and height once card is close enough to hand
+//		*x = target_x;
+//		*y = target_y;
+//		if (animation_stage == 0) { // starts the animation
+//			animation_stage = 1;
+//			return 0;
+//		}
+//		*change_w = cardwidth;
+//		*change_h = cardheight;
+//		animation_stage = 0;
+//		return 1;
+//	}
+//
+//	if (animation_stage == 0 || animation_stage == 3) { // store the X Y movement of the card as it transitions between stages
+//		*x += dx / dist * movespeed;
+//		*y += dy / dist * movespeed;
+//	}
+//	return 0;
+//}
+
+
+//// function for the drawing of cards to player 1 hand
+//void Player_Primary_Hand()
+//{
+//	if (current_handsize != max_handsize) {
+//		Card_Weight();
+//		primaryhand[current_handsize] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
+//
+//		++current_handsize;
+//	}
+//}
+//
+//
+//// function for the drawing of cards to player 2 hand
+//void Player_Secondary_Hand()
+//{
+//	if (current_handsize_secondary != max_handsize) {
+//		Card_Weight();
+//		secondaryhand[current_handsize_secondary] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
+//
+//		++current_handsize_secondary;
+//	}
+//}
+
+
+void Draw_To_Hand(int* handsize, Card userhand[], float x[]) // change primaryuser.x and y to be universal
 {
-	if (!drawing && current_handsize != max_handsize && gameTurnState == TURN_PLAYER) {
+	if (*handsize != max_handsize) {
 		Card_Weight();
-		fly_x = width / 2.0f;
-		fly_y = height;
-		animation_stage = 0;
-		drawing = 1;
-		cardwidth_change = cardwidth;
-		cardheight_change = cardheight;
-	}
-	if (!drawing && current_handsize_secondary != max_handsize && gameTurnState == TURN_OPPONENT) {
-		Card_Weight();
-		fly_x = width / 2.0f;
-		fly_y = height;
-		animation_stage = 0;
-		drawing = 1;
-		cardwidth_change = cardwidth;
-		cardheight_change = cardheight;
+
+		Layout(x, *handsize + 1, primaryuser.x);
+		float target_x = x[*handsize]; // initialise where on the hand the card needs to land at
+		float target_y = primaryuser.y;
+		Start_Draw(handsize, target_x, target_y, deck[drawn]);
+		animation_finish = 0;
 	}
 }
 
 
-// full animation of card drawing
-int Drawing_Anim(float* x, float* y, float resting_x, float resting_y, float dt, float* change_w, float* change_h)
+void Add_Card_Deck(int* handsize, Card userhand[])
 {
-	float movespeed = 800.0f * dt; // movement speed of card
-	float flipspeed = 500.0f * dt; // flipping speed of card
-	float increase = 10.0f * dt; // hover expand speed
-
-	float target_x = resting_x;
-	float target_y = resting_y;
-
-	if (animation_stage == 1) { // step 1 is the back card flipping over
-		*change_w -= flipspeed;
-		if (*change_w <= 0.0f) {
-			*change_w = 0.0f; // limit the back card
-			animation_stage = 2; // transition to step 2
-		}
-	}
-
-	if (animation_stage == 2) { // step 2 is the front card freezing in center of screen
-		if (*change_w < cardwidth) { // expands the front card until it is the standard size
-			*change_w += flipspeed;
-			if (*change_w >= cardwidth) {
-				*change_w = cardwidth; // limit the front card
-			}
-		}
-		else { // once front card is standard size, freezes it in place
-			float target_w = cardwidth;
-			float target_h = cardheight;
-
-			if (card_selection(width / 2.0f, height / 2.5f, *change_w, *change_h, CP_Input_GetMouseX(), CP_Input_GetMouseY())) { // hover effect
-				target_w = 400.0f;
-				target_h = 560.0f;
-			}
-			*change_w += (target_w - *change_w) * increase;
-			*change_h += (target_h - *change_h) * increase;
-
-			if (*change_w > 400.0f) *change_w = 400.0f; // limit how big the card can become
-			if (*change_w < cardwidth)  *change_w = cardwidth;
-			if (*change_h > 560.0f) *change_h = 560.0f;
-			if (*change_h < cardheight) *change_h = cardheight;
-
-			if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT)) { // click on the card to add it to hand
-				animation_stage = 3; // transition to step 3
-			}
-		}
-	}
-
-	if (animation_stage == 0) { // step 0 is the initial drawing of back card from bottom of screen to middle
-		target_x = width / 2.0f;
-		target_y = height * 0.4f;
-	}
-
-	if (animation_stage == 3) { // step 3 is the front card moving from center of screen to hand
-		*change_w += (cardwidth - *change_w) * increase;
-		*change_h += (cardheight - *change_h) * increase;
-	}
-
-	float dx = target_x - *x; // objects distance from final point on X axis
-	float dy = target_y - *y; // objects distance from final point on Y axis
-	float dist = sqrtf(dx * dx + dy * dy); // straight line dist between 2 points	
-
-	if (dist <= movespeed) { // hard define desired X, Y, width, and height once card is close enough to hand
-		*x = target_x;
-		*y = target_y;
-		if (animation_stage == 0) { // starts the animation
-			animation_stage = 1;
-			return 0;
-		}
-		*change_w = cardwidth;
-		*change_h = cardheight;
-		animation_stage = 0;
-		return 1;
-	}
-
-	if (animation_stage == 0 || animation_stage == 3) { // store the X Y movement of the card as it transitions between stages
-		*x += dx / dist * movespeed;
-		*y += dy / dist * movespeed;
-	}
-	return 0;
-}
-
-
-// function for the drawing of cards to player 1 hand
-void Player_Primary_Hand()
-{
-	if (current_handsize != max_handsize) {
-		Card_Weight();
-		primaryhand[current_handsize] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
-
-		++current_handsize;
-	}
-}
-
-
-// function for the drawing of cards to player 2 hand
-void Player_Secondary_Hand()
-{
-	if (current_handsize_secondary != max_handsize) {
-		Card_Weight();
-		secondaryhand[current_handsize_secondary] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
-
-		++current_handsize_secondary;
-	}
+	userhand[*handsize] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
+	++*handsize;
 }
 
 
@@ -306,23 +304,23 @@ void Layout(float x[], int count, float centerx)
 
 
 // drawing of card from deck to hand
-void Update_Drawing(float dt)
-{
-	if (!drawing) {
-		return;
-	}
-
-	float next_x[max_handsize] = { 0 };
-	Layout(next_x, current_handsize + 1, primaryuser.x);
-	float target_x = next_x[current_handsize]; // initialise where on the hand the card needs to land at
-	float target_y = primaryuser.y;
-
-	if (Drawing_Anim(&fly_x, &fly_y, target_x, target_y, dt, &cardwidth_change, &cardheight_change)) { // call animation function
-		primaryhand[current_handsize] = deck[drawn]; // after animation returns add drawn card into hand
-		++current_handsize;
-		drawing = 0;
-	}
-}
+//void Update_Drawing(float dt)
+//{
+//	if (!drawing) {
+//		return;
+//	}
+//
+//	float next_x[max_handsize] = { 0 };
+//	Layout(next_x, current_handsize + 1, primaryuser.x);
+//	float target_x = next_x[current_handsize]; // initialise where on the hand the card needs to land at
+//	float target_y = primaryuser.y;
+//
+//	if (Drawing_Anim(&fly_x, &fly_y, target_x, target_y, dt, &cardwidth_change, &cardheight_change)) { // call animation function
+//		primaryhand[current_handsize] = deck[drawn]; // after animation returns add drawn card into hand
+//		++current_handsize;
+//		drawing = 0;
+//	}
+//}
 
 
 // checks whether mouse cursor is hovering over a certain card
@@ -382,23 +380,23 @@ void Mouse_Grab(void)
 
 
 // drawing of card from deck to hand
-void Update_Drawing_Secondary(float dt)
-{
-	if (!drawing) {
-		return;
-	}
-
-	float next_x[max_handsize] = { 0 };
-	Layout(next_x, current_handsize_secondary + 1, secondaryuser.x);
-	float target_x = next_x[current_handsize_secondary]; // initialise where on the hand the card needs to land at
-	float target_y = secondaryuser.y;
-
-	if (Drawing_Anim(&fly_x, &fly_y, target_x, target_y, dt, &cardwidth_change, &cardheight_change)) { // call animation function
-		secondaryhand[current_handsize_secondary] = deck[drawn]; // after animation returns add drawn card into hand
-		++current_handsize_secondary;
-		drawing = 0;
-	}
-}
+//void Update_Drawing_Secondary(float dt)
+//{
+//	if (!drawing) {
+//		return;
+//	}
+//
+//	float next_x[max_handsize] = { 0 };
+//	Layout(next_x, current_handsize_secondary + 1, secondaryuser.x);
+//	float target_x = next_x[current_handsize_secondary]; // initialise where on the hand the card needs to land at
+//	float target_y = secondaryuser.y;
+//
+//	if (Drawing_Anim(&fly_x, &fly_y, target_x, target_y, dt, &cardwidth_change, &cardheight_change)) { // call animation function
+//		secondaryhand[current_handsize_secondary] = deck[drawn]; // after animation returns add drawn card into hand
+//		++current_handsize_secondary;
+//		drawing = 0;
+//	}
+//}
 
 
 // checks whether mouse cursor is hovering over a certain card
@@ -471,7 +469,6 @@ void card_logic_init(void)
 	back = CP_Image_Load("../../Assets/Cards/back.png");
 	primaryuser = CP_Vector_Set(width * 0.8f, height);
 	secondaryuser = CP_Vector_Set(width * 0.2f, height);
-	//playarea = CP_Vector_Set(width * 0.25f, height * 0.5f); // implement when doing single player
 	
 	// loading up all images and naming each of them
 	for (int i = 0; i < deck_size; i++) {
@@ -492,16 +489,14 @@ void card_logic_init(void)
 		card_ymovement_secondary[i] = height;
 	}
 	
-	// TODO save state
-	Player_Primary_Hand(); // build up player handsize, on iniit will be 3 cards
-	Player_Primary_Hand();
-	Player_Primary_Hand();
 
+	//Draw_To_Hand(&current_handsize, primaryhand); // build up player handsize, on iniit will be 3 cards
+	//Draw_To_Hand(&current_handsize, primaryhand);
+	//Draw_To_Hand(&current_handsize, primaryhand);
 
-	Player_Secondary_Hand(); // build up secondary handsize
-	Player_Secondary_Hand();
-	Player_Secondary_Hand();
-
+	//Draw_To_Hand(&current_handsize_secondary, secondaryhand); // build up secondary handsize
+	//Draw_To_Hand(&current_handsize_secondary, secondaryhand);
+	//Draw_To_Hand(&current_handsize_secondary, secondaryhand);
 }
 
 
@@ -553,9 +548,9 @@ void card_logic_update(Board_Settings boardSettings)
 
 	// drawing from deck mechanic
 	if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize != max_handsize) { // put blackjack win mechanic here
-		Start_Draw();
+		Draw_To_Hand(&current_handsize, primaryhand, x);
 	}
-	Update_Drawing(dt);
+	//Update_Drawing(dt);
 
 
 	// layout of cards on the x axis
@@ -627,12 +622,10 @@ void card_logic_update(Board_Settings boardSettings)
 			CP_Image_Draw(primaryhand[hovered].image, x[hovered], card_ymovement[hovered], cardwidth, cardheight, 255);
 		}
 	}
-
-	// drawing of card based on animation stage
-	if (drawing && animation_stage == 0) CP_Image_Draw(back, fly_x, fly_y, cardwidth, cardheight, 255);
-	if (drawing && animation_stage == 1) CP_Image_Draw(back, width / 2.0f, height * 0.4f, cardwidth_change, cardheight, 255);
-	if (drawing && animation_stage == 2) CP_Image_Draw(deck[drawn].image, width / 2.0f, height * 0.4f, cardwidth_change, cardheight_change, 255);
-	if (drawing && animation_stage == 3) CP_Image_Draw(deck[drawn].image, fly_x, fly_y, cardwidth_change, cardheight_change, 255);
+	if (animation_finish == 1) {
+		Add_Card_Deck(&current_handsize, primaryhand);
+		animation_finish = 0;
+	}
 }
 
 
@@ -669,9 +662,9 @@ void card_logic_update_player2(Board_Settings boardSettings)
 
 	// drawing from deck mechanic
 	if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize_secondary != max_handsize) { // put blackjack win mechanic here
-		Start_Draw();
+		Draw_To_Hand(&current_handsize_secondary, secondaryhand, x_secondary);
 	}
-	Update_Drawing_Secondary(dt);
+	// Update_Drawing_Secondary(dt);
 
 
 	// layout of cards on the x axis
@@ -734,13 +727,6 @@ void card_logic_update_player2(Board_Settings boardSettings)
 			CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
 		}
 	}
-
-
-	// drawing of card based on animation stage
-	if (drawing && animation_stage == 0) CP_Image_Draw(back, fly_x, fly_y, cardwidth, cardheight, 255);
-	if (drawing && animation_stage == 1) CP_Image_Draw(back, width / 2.0f, height * 0.4f, cardwidth_change, cardheight, 255);
-	if (drawing && animation_stage == 2) CP_Image_Draw(deck[drawn].image, width / 2.0f, height * 0.4f, cardwidth_change, cardheight_change, 255);
-	if (drawing && animation_stage == 3) CP_Image_Draw(deck[drawn].image, fly_x, fly_y, cardwidth_change, cardheight_change, 255);
 }
 
 //void card_logic_update_player2(void)
