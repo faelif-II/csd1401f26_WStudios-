@@ -16,6 +16,7 @@ struct blackjackGame
     bool active;                 //True while a round is active
     bool panelOpen;              //True while the Blackjack panel is open
     int coins;                   //Amount of coins this player has
+    int cardLogicPlayerId;       //Chooses which player's ability hand gets a win reward
     int playerTotal;             //Total score of the player cards
     int dealerTotal;             //Total score of all dealer cards , including the hidden card
     int playerCards[maxHandSize]; //Player card hand ( max 5 )
@@ -327,10 +328,10 @@ static void finishRound(blackjackGame& game)
     else
         game.result = BLACKJACK_DRAW;
 
-    //Winning either Blackjack game gives a card to the shared ability hand
-    //Wait for an empty slot if the ability hand is full
+    //Give the win reward to the ability hand belonging to this player
+    //Wait for an empty slot if that ability hand is full
     if (game.result == BLACKJACK_PLAYER_WIN)
-        card_logic_award_blackjack_win();
+        card_logic_award_blackjack_win(game.cardLogicPlayerId);
 
     //Stop Hit and Stand , the result stays on screen
     game.active = false;
@@ -653,6 +654,8 @@ void blackjackInit(bool versusMode)
     blackjackSecondary = {};
     blackjackPrimary.coins = 1;   //Each player starts with one coin
     blackjackSecondary.coins = 1;
+    blackjackPrimary.cardLogicPlayerId = 1;   //Primary Blackjack rewards the primary ability hand
+    blackjackSecondary.cardLogicPlayerId = 0; //Secondary Blackjack rewards the secondary ability hand
     //Use the current time to start the random number sequence
     srand((unsigned int)time(NULL));
 }

@@ -6,13 +6,6 @@
 #include "../CardLogic/cardlogic.h"
 #include <stdio.h>
 
-// Event listener to check if player have won/lost in Chess
-typedef enum EVENT_WINSTATE {
-	EVENT_WIN,
-	EVENT_LOSE,
-	EVENT_INPROGRESS
-} EVENT_WINSTATE;
-
 CP_Color backgroundColor;
 
 char** board = NULL;
@@ -28,7 +21,6 @@ char gameBoard[GRID][GRID] = {
 					{ 'r' , 'n' , 'b' , 'k' , 'q' , 'b' , 'n' , 'r' }
 };
 
-float frameTimeElapsed = 0;
 int playerLife = 3;
 int enemyLife = 3;
 EVENT_WINSTATE gameWinState;
@@ -136,15 +128,7 @@ void game_update()
 	mouseX = CP_Input_GetMouseX();
 	mouseY = CP_Input_GetMouseY();
 
-	if (frameTimeElapsed <= 1)
-	{
-		frameTimeElapsed += CP_System_GetDt();
-	}
-	else
-	{
-		basicFrameRateCounter();
-		frameTimeElapsed = 0;
-	}
+	basicFrameRateCounter();
 
 	if (CP_Input_KeyDown(KEY_Q))
 	{
