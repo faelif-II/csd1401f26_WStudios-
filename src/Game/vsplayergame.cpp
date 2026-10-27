@@ -1,6 +1,7 @@
 #include "cprocessing.h"
 #include "../ChessEngine/chessEngine.h"
 #include "../CardLogic/cardlogic.h"
+#include "../Animation/animation.h"
 #include "../../blackjackengine.h"
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"
@@ -142,6 +143,7 @@ void vsplayergame_update()
 	// CARD LOGIC ===================================================================================
 	card_logic_update(vsPlayerBoardSettings);
 	card_logic_update_player2(vsPlayerBoardSettings);
+	Update_Draw();
 	// CARD LOGIC ===============================================================================
 
 
