@@ -2,32 +2,37 @@
 #include "cardlogic.h"
 #include "../Utils/utils.h"
 #include "../ChessEngine/chessengine.h"
+#include "../Animation/animation.h"
 #include <stdio.h>
 #include <math.h>
 #include <stdbool.h>
 #include <list>
 
 
-#define initial_handsize 3 // starting hand size
-#define max_handsize 5 // maximum hand size
-#define cardwidth 200.0f // standard card size is 635 x 889
-#define cardheight 280.0f // 200 x 280 is equivilant ratio
-
 CP_Vector primaryuser; // define the area of where the player 1 will hold their cards
 CP_Vector secondaryuser; // define the area of where player 2 will hold their cards
-
 CP_Image back = NULL;
+
 
 float hand_width = 940.0f; // users hand width and height
 float hand_height = 252.0f;
+
 
 float width, height; // window width and height
 float hand_movement = 500.0f; // card hover speed
 float card_gap = -80.0f; // dist between each card in the hand
 
+
 unsigned int drawn = 0; // drawn card from deck
 unsigned int weight = 0; // weight for card rarity
+int animation_finish = 0;
 
+
+//static int drawing = 0; // state of whether a card is being drawn, 0 means no, 1 means in process
+//static float fly_x, fly_y; // X and Y movement for drawn card
+//int animation_stage = 0; // animation counter
+//float cardwidth_change = cardwidth; // width and height movement for drawn card
+//float cardheight_change = cardheight; // used for flip and hover effect
 
 
 // primary player hand
@@ -46,32 +51,6 @@ int hovered_secondary = -1; // define what card is hovered over, -1 means no car
 //Both Blackjack games give cards to the same ability hand for now
 int pending_blackjack_draws = 0;
 int pending_blackjack_draws_secondary = 0;
-
-
-enum abilityID // assign each card a unique enum to label their ability name
-{
-	ability_summonrook,
-	ability_summonbishop,
-	ability_summonpawn,
-	ability_summonknight,
-	ability_summonqueen,
-	ability_fireball,
-	ability_swap,
-	ability_extraturn,
-	ability_promotepawn,
-	ability_promoterook,
-	ability_promotebishop,
-	ability_promoteknight,
-	ability_promotequeen
-};
-
-typedef struct // create type named "card"
-{
-	CP_Image image;
-	const char* name;
-	int numID;
-	abilityID ability;
-} Card;
 
 
 Card deck[deck_size]; // defines array deck as type "card", it contains values up to the number of cards to be input (defined by deck_size)
@@ -210,6 +189,7 @@ void ability_use(abilityID id, int boardPos)
 	}
 }
 
+
 // free to assign card weights
 void Card_Weight(int lowerLimit = 0, int upperLimit = deck_size - 1)
 {
@@ -232,25 +212,24 @@ void Card_Weight(int lowerLimit = 0, int upperLimit = deck_size - 1)
 }
 
 
-// function for the drawing of cards to player 1 hand
-void Player_Primary_Hand(int lowerLimit = 0, int upperLimit = deck_size - 1)
+void Draw_To_Hand(int* handsize, Card userhand[], float x[]) // change primaryuser.x and y to be universal
 {
-	if (current_handsize != max_handsize) {
-		Card_Weight(lowerLimit, upperLimit);
-		primaryhand[current_handsize] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
-		++current_handsize;
+	if (*handsize != max_handsize) {
+		Card_Weight(0, 16);
+
+		Layout(x, *handsize + 1, primaryuser.x);
+		float target_x = x[*handsize]; // initialise where on the hand the card needs to land at
+		float target_y = primaryuser.y;
+		Start_Draw(handsize, target_x, target_y, deck[drawn]);
+		animation_finish = 0;
 	}
 }
 
 
-// function for the drawing of cards to player 2 hand
-void Player_Secondary_Hand(int lowerLimit = 0, int upperLimit = deck_size - 1)
+void Add_Card_Deck(int* handsize, Card userhand[])
 {
-	if (current_handsize_secondary != max_handsize) {
-		Card_Weight(lowerLimit, upperLimit);
-		secondaryhand[current_handsize_secondary] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
-		++current_handsize_secondary;
-	}
+	userhand[*handsize] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
+	++*handsize;
 }
 
 //Save one ability card reward when the player wins Blackjack
@@ -261,15 +240,35 @@ void card_logic_award_blackjack_win(int id)
 
 
 // measurements to draw cards onto hand
-void Layout(float x[])
+void Layout(float x[], int count, float centerx)
 {
-	float row_width = (current_handsize * cardwidth) + ((current_handsize - 1) * card_gap); // calculate how wide row is based on number of cards in hand
-	float first_card = (primaryuser.x - (row_width / 2.0f)) + (cardwidth / 2.0f); // calculate where first card will be placed
-	// calculate where each card is supposed to be in initial draw
-	for (int i = 0; i < current_handsize; i++) {
+	float row_width = (count * cardwidth) + ((count - 1) * card_gap); // calculate how wide row is based on number of cards in hand
+	float first_card = (centerx - (row_width / 2.0f)) + (cardwidth / 2.0f); // calculate where first card will be placed
+
+	for (int i = 0; i < count; i++) { // calculate where each card is supposed to be in initial draw
 		x[i] = first_card + (i * (cardwidth + card_gap)); // x axis placement for each card
 	}
 }
+
+
+// drawing of card from deck to hand
+//void Update_Drawing(float dt)
+//{
+//	if (!drawing) {
+//		return;
+//	}
+//
+//	float next_x[max_handsize] = { 0 };
+//	Layout(next_x, current_handsize + 1, primaryuser.x);
+//	float target_x = next_x[current_handsize]; // initialise where on the hand the card needs to land at
+//	float target_y = primaryuser.y;
+//
+//	if (Drawing_Anim(&fly_x, &fly_y, target_x, target_y, dt, &cardwidth_change, &cardheight_change)) { // call animation function
+//		primaryhand[current_handsize] = deck[drawn]; // after animation returns add drawn card into hand
+//		++current_handsize;
+//		drawing = 0;
+//	}
+//}
 
 
 // checks whether mouse cursor is hovering over a certain card
@@ -328,16 +327,24 @@ void Mouse_Grab(void)
 }
 
 
-// measurements to draw cards onto hand
-void Layout_Secondary(float x_secondary[])
-{
-	float row_width = (current_handsize_secondary * cardwidth) + ((current_handsize_secondary - 1) * card_gap); // calculate how wide row is based on number of cards in hand
-	float first_card = (secondaryuser.x - (row_width / 2.0f)) + (cardwidth / 2.0f); // calculate where first card will be placed
-	// calculate where each card is supposed to be in initial draw
-	for (int i = 0; i < current_handsize_secondary; i++) {
-		x_secondary[i] = first_card + (i * (cardwidth + card_gap)); // x axis placement for each card
-	}
-}
+// drawing of card from deck to hand
+//void Update_Drawing_Secondary(float dt)
+//{
+//	if (!drawing) {
+//		return;
+//	}
+//
+//	float next_x[max_handsize] = { 0 };
+//	Layout(next_x, current_handsize_secondary + 1, secondaryuser.x);
+//	float target_x = next_x[current_handsize_secondary]; // initialise where on the hand the card needs to land at
+//	float target_y = secondaryuser.y;
+//
+//	if (Drawing_Anim(&fly_x, &fly_y, target_x, target_y, dt, &cardwidth_change, &cardheight_change)) { // call animation function
+//		secondaryhand[current_handsize_secondary] = deck[drawn]; // after animation returns add drawn card into hand
+//		++current_handsize_secondary;
+//		drawing = 0;
+//	}
+//}
 
 
 // checks whether mouse cursor is hovering over a certain card
@@ -415,7 +422,6 @@ void card_logic_init(void)
 	back = CP_Image_Load("../../Assets/Cards/back.png");
 	primaryuser = CP_Vector_Set(width * 0.8f, height);
 	secondaryuser = CP_Vector_Set(width * 0.2f, height);
-	//playarea = CP_Vector_Set(width * 0.25f, height * 0.5f); // implement when doing single player
 	
 	// loading up all images and naming each of them
 	for (int i = 0; i < deck_size; i++) {
@@ -436,25 +442,24 @@ void card_logic_init(void)
 		card_ymovement_secondary[i] = height;
 	}
 	
-	// TODO save state
-	Player_Primary_Hand(0,4); // build up player handsize, on iniit will be 3 cards
-	Player_Primary_Hand();
-	Player_Primary_Hand();
 
+	//Draw_To_Hand(&current_handsize, primaryhand); // build up player handsize, on iniit will be 3 cards
+	//Draw_To_Hand(&current_handsize, primaryhand);
+	//Draw_To_Hand(&current_handsize, primaryhand);
 
-	Player_Secondary_Hand(0,4); // build up secondary handsize
-	Player_Secondary_Hand();
-	Player_Secondary_Hand();
-
+	//Draw_To_Hand(&current_handsize_secondary, secondaryhand); // build up secondary handsize
+	//Draw_To_Hand(&current_handsize_secondary, secondaryhand);
+	//Draw_To_Hand(&current_handsize_secondary, secondaryhand);
 }
 
 
+// player 1
 void card_logic_update(Board_Settings boardSettings)
 {
 	float x[max_handsize] = { 0 }; // store each cards x position
 
-	if (gameTurnState != TURN_PLAYER) {
-		Layout(x);
+	if (gameTurnState != TURN_PLAYER) { // player turn logic
+		Layout(x, current_handsize, primaryuser.x);
 		for (int i = 0; i < current_handsize; i++) {
 			CP_Image_Draw(back, x[i], card_ymovement[i], cardwidth, cardheight, 255);
 		}
@@ -490,9 +495,11 @@ void card_logic_update(Board_Settings boardSettings)
 
 	//Draw a Blackjack reward card if one is waiting and the hand has space
 	if (pending_blackjack_draws > 0 && current_handsize < max_handsize) {
-		Player_Primary_Hand();//Add one random ability card
+		Draw_To_Hand(&current_handsize, primaryhand, x);//Add one random ability card
 		pending_blackjack_draws--; //One less reward waiting to be drawn
 	}
+	//Update_Drawing(dt);
+
 
 	//// drawing from deck mechanic
 	//if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize != max_handsize) { // put blackjack win mechanic here
@@ -500,7 +507,7 @@ void card_logic_update(Board_Settings boardSettings)
 	//}
 
 	// layout of cards on the x axis
-	Layout(x);
+	Layout(x, current_handsize, primaryuser.x);
 
 
 	// hand hover animations
@@ -554,15 +561,20 @@ void card_logic_update(Board_Settings boardSettings)
 			CP_Image_Draw(primaryhand[hovered].image, x[hovered], card_ymovement[hovered], cardwidth, cardheight, 255);
 		}
 	}
+	if (animation_finish == 1) {
+		Add_Card_Deck(&current_handsize, primaryhand);
+		animation_finish = 0;
+	}
 }
 
-// Second Player
+
+// player 2
 void card_logic_update_player2(Board_Settings boardSettings)
 {
 	float x_secondary[max_handsize] = { 0 }; // store each cards x position
 
-	if (gameTurnState != TURN_OPPONENT) {
-		Layout_Secondary(x_secondary);
+	if (gameTurnState != TURN_OPPONENT) {  // player turn logic
+		Layout(x_secondary, current_handsize_secondary, secondaryuser.x);
 		for (int i = 0; i < current_handsize_secondary; i++) {
 			CP_Image_Draw(back, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
 		}
@@ -574,6 +586,7 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	float dt = CP_System_GetDt(); // delta time
 	float mouse_x = CP_Input_GetMouseX(); // mouse x location
 	float mouse_y = CP_Input_GetMouseY(); // mouse y location
+
 
 	// card usage
 	int boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
@@ -598,12 +611,13 @@ void card_logic_update_player2(Board_Settings boardSettings)
 
 	// drawing from deck mechanic
 	if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize_secondary != max_handsize) { // put blackjack win mechanic here
-		Player_Secondary_Hand();
+		Draw_To_Hand(&current_handsize_secondary, secondaryhand, x_secondary);
 	}
+	// Update_Drawing_Secondary(dt);
 
 
 	// layout of cards on the x axis
-	Layout_Secondary(x_secondary);
+	Layout(x_secondary, current_handsize_secondary, secondaryuser.x);
 
 
 	// hand hover animations

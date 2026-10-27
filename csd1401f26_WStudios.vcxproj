@@ -110,6 +110,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="blackjackengine.cpp" />
+    <ClCompile Include="src\Animation\animation.cpp" />
     <ClCompile Include="src\ChessEngine\chessengine.cpp" />
     <ClCompile Include="src\Game\game.cpp" />
     <ClCompile Include="src\bot\bot_ai.cpp" />
@@ -290,6 +291,7 @@
     <ClInclude Include="blackjackengine.h" />
     <ClInclude Include="Extern\CProcessing\inc\cprocessing.h" />
     <ClInclude Include="Extern\CProcessing\inc\cprocessing_common.h" />
+    <ClInclude Include="src\Animation\animation.h" />
     <ClInclude Include="src\bot\bot_ai.h" />
     <ClInclude Include="src\ChessEngine\chessengine.h" />
     <ClInclude Include="src\Game\game.h" />
