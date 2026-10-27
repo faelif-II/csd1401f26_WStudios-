@@ -25,7 +25,6 @@ char gameBoard[GRID][GRID] = {
 //Boolean for Blackjack
 bool blackjackActive = false;
 
-float frameTimeElapsed = 0;
 int playerLife = 3;
 int enemyLife = 3;
 EVENT_WINSTATE gameWinState;
@@ -106,6 +105,11 @@ void game_init()
 
 	board = InitBoard(gameBoard);
 	chessEngine_init(board);
+	//Set up the ability hand so Blackjack wins can give it a card
+	card_logic_init();
+	//False creates one Blackjack game on the right
+	//Start with one coin and the panel closed
+	blackjackInit(false);
 
 	gameTurnState = TURN_PLAYER;
 
@@ -128,15 +132,7 @@ void game_update()
 	mouseX = CP_Input_GetMouseX();
 	mouseY = CP_Input_GetMouseY();
 
-	if (frameTimeElapsed <= 1)
-	{
-		frameTimeElapsed += CP_System_GetDt();
-	}
-	else
-	{
-		basicFrameRateCounter();
-		frameTimeElapsed = 0;
-	}
+	basicFrameRateCounter();
 
 	if (CP_Input_KeyDown(KEY_Q))
 	{
@@ -150,6 +146,7 @@ void game_update()
 	//if (CP_Input_MouseDown(MOUSE_BUTTON_1))
 	// RUNS CHESS SYSTEM
 	chessEngine_update(boardSettings);
+	//Update the ability hand and draw any waiting Blackjack reward
 	card_logic_update(boardSettings);
 
 	if (isWhiteKingEaten)
@@ -183,9 +180,6 @@ void game_update()
 	DrawHealth(playerLife, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f);
 
 
-	blackjackUpdate(0, &blackjackActive);
-	blackjackDraw(0, &blackjackActive);
-
 	// Enemy profile
 	DrawEnemyProfile();
 	
@@ -213,9 +207,18 @@ void game_update()
 	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
 	CP_Settings_TextSize(50.0f);
 	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? turn_labels[0] : turn_labels[1], TurnButton.x, TurnButton.y);
+
+	//Check Blackjack clicks and draw the panel every frame
+	//Use the board centre and square size to place it beside the chess board
+	//Draw Blackjack last so it stays above the other game drawings
+	blackjackUpdate(boardSettings.positionX, boardSettings.squareSize);
 }
 
 void game_exit()
 {
 	chessEngine_exit();
+	//Free the ability card images
+	card_logic_exit();
+	//Free the Blackjack images and clear the game
+	blackjackExit();
 }

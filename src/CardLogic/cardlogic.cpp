@@ -48,6 +48,10 @@ int current_handsize_secondary = 0; // adjustable handsize
 int held_secondary = -1; // define what card is being held, -1 means no card, 0 1 2 etc means have card
 int hovered_secondary = -1; // define what card is hovered over, -1 means no card, 0 1 2 etc means have card
 
+//Both Blackjack games give cards to the same ability hand for now
+int pending_blackjack_draws = 0;
+int pending_blackjack_draws_secondary = 0;
+
 
 Card deck[deck_size]; // defines array deck as type "card", it contains values up to the number of cards to be input (defined by deck_size)
 // each deck[i] will contain exactly 1 image and a corresponding name
@@ -62,24 +66,71 @@ static const char* card_files[deck_size] = { // list of card locations, to be ca
 	"../../Assets/Cards/Card_Summon_Pawn_Placeholder.png",
 	"../../Assets/Cards/Card_Summon_Knight_Placeholder.png",
 	"../../Assets/Cards/Card_Summon_Bishop_Placeholder.png",
-	"../../Assets/Cards/placeholder1.png"
+	"../../Assets/Cards/placeholder1.png",
+	"../../Assets/Cards/Card_Ability_Swap_Placeholder.png",
+	"../../Assets/Cards/Card_Ability_ExtraTurn_Placeholder.png",
+	"../../Assets/Cards/Card_Ability_PromotePawn_Placeholder.png",
+	"../../Assets/Cards/Card_Ability_PromoteRook_Placeholder.png",
+	"../../Assets/Cards/Card_Ability_PromoteBishop_Placeholder.png",
+	"../../Assets/Cards/Card_Ability_PromoteKnight_Placeholder.png",
+	"../../Assets/Cards/Card_Ability_PromoteQueen_Placeholder.png"
 };
-static const char* card_names[deck_size] = { "rook", "queen", "pawn", "knight", "bishop", "placeholder1" }; // list of card names to be given
-static const abilityID card_ability[deck_size] = { ability_summonrook, ability_summonqueen, ability_summonpawn, ability_summonknight, ability_summonbishop, ability_fireball };
+static const char* card_names[deck_size] = { 
+	"rook",
+	"queen",
+	"pawn",
+	"knight",
+	"bishop",
+	"placeholder1",
+	"swap",
+	"extraturn",
+	"promotepawn",
+	"promoterook",
+	"promotebishop",
+	"promoteknight",
+	"promotequeen"
+}; // list of card names to be given
+static const abilityID card_ability[deck_size] = { 
+	ability_summonrook, 
+	ability_summonqueen, 
+	ability_summonpawn, 
+	ability_summonknight, 
+	ability_summonbishop, 
+	ability_fireball,
+	ability_swap,
+	ability_extraturn,
+	ability_promotepawn,
+	ability_promoterook,
+	ability_promotebishop,
+	ability_promoteknight,
+	ability_promotequeen
 
-PIECE_TYPE GetPieceByAbilityID(abilityID id)
+};
+
+PIECE_TYPE GetPieceByAbilityID(abilityID id, PIECE_TYPE ptype = EMPTY)
 {
+
 	switch (id) {
 	case ability_summonrook:
-		return B_ROOK;
+		return (gameTurnState == TURN_PLAYER) ? B_ROOK : W_ROOK;
+	case ability_promoterook:
+		return (ptype >= 10) ? W_ROOK : B_ROOK;
 	case ability_summonbishop:
-		return B_BISHOP;
+		return (gameTurnState == TURN_PLAYER) ? B_BISHOP : W_BISHOP;
+	case ability_promotebishop:
+		return (ptype >= 10) ? W_BISHOP : B_BISHOP;
 	case ability_summonknight:
-		return B_KNIGHT;
+		return (gameTurnState == TURN_PLAYER) ? B_KNIGHT : W_KNIGHT;
+	case ability_promoteknight:
+		return (ptype >= 10) ? W_KNIGHT : B_KNIGHT;
 	case ability_summonqueen:
-		return B_QUEEN;
+		return (gameTurnState == TURN_PLAYER) ? B_QUEEN : W_QUEEN;
+	case ability_promotequeen:
+		return (ptype >= 10) ? W_QUEEN : B_QUEEN;
 	case ability_summonpawn:
-		return B_PAWN;
+		return (gameTurnState == TURN_PLAYER) ? B_FIRSTPAWN : W_FIRSTPAWN;
+	case ability_promotepawn:
+		return (ptype >= 10) ? W_FIRSTPAWN : B_FIRSTPAWN;
 	default:
 		return EMPTY;
 	}
@@ -88,29 +139,49 @@ PIECE_TYPE GetPieceByAbilityID(abilityID id)
 // list of abilities that cards will do
 void ability_use(abilityID id, int boardPos)
 {
+	if (gameTurnState == TURN_PLAYER)
+	{
+		for (int i = held; i < max_handsize; i++) {
+			primaryhand[i] = primaryhand[i + 1];
+		}
+		current_handsize--;
+	}
+	else
+	{
+		for (int i = held_secondary; i < max_handsize; i++) {
+			secondaryhand[i] = secondaryhand[i + 1];
+		}
+		current_handsize_secondary--;
+	}
+	
 	std::list<int> boardPosList = GetNeighbourTiles(boardPos, 1);
+
+	
 
 	switch (id) {
 	case ability_summonrook:
-		AddPieceToBoard(B_ROOK, boardPos);
-		break;
+	case ability_promoterook:
 	case ability_summonbishop:
-		AddPieceToBoard(B_BISHOP, boardPos);
-		break;
+	case ability_promotebishop:
 	case ability_summonknight:
-		AddPieceToBoard(B_KNIGHT, boardPos);
-		break;
+	case ability_promoteknight:
 	case ability_summonqueen:
-		AddPieceToBoard(B_QUEEN, boardPos);
-		break;
+	case ability_promotequeen:
 	case ability_summonpawn:
-		AddPieceToBoard(B_PAWN, boardPos);
+	case ability_promotepawn:
+		AddPieceToBoard(GetPieceByAbilityID(id, GetPieceTypeFromBoardPosition(boardPos)), boardPos);
 		break;
 	case ability_fireball:
 		for (int boardPos : boardPosList)
 		{
 			RemovePieceFromBoard(boardPos);
 		}
+		break;
+	case ability_swap:
+		StartSwap(boardPos);
+		break;
+	case ability_extraturn:
+		moves++;
 		break;
 	// add more ability types
 	default:
@@ -120,160 +191,31 @@ void ability_use(abilityID id, int boardPos)
 
 
 // free to assign card weights
-void Card_Weight()
+void Card_Weight(int lowerLimit = 0, int upperLimit = deck_size - 1)
 {
-	weight = CP_Random_RangeInt(1, 5); // 
-	switch (weight) {
-	case 1:
-	case 2:
-	case 3:
-		drawn = CP_Random_RangeInt(0, 2);
-		break;
-	case 4:
-		drawn = CP_Random_RangeInt(3, 4);
-		break;
-	case 5:
-		drawn = 5;
-		break;
-	default:
-		printf("weightage error");
-	}
+	drawn = CP_Random_RangeInt(lowerLimit, upperLimit); // 
+	//switch (weight) {
+	//case 1:
+	//case 2:
+	//case 3:
+	//	drawn = CP_Random_RangeInt(0, 2);
+	//	break;
+	//case 4:
+	//	drawn = CP_Random_RangeInt(3, 4);
+	//	break;
+	//case 5:
+	//	drawn = 5;
+	//	break;
+	//default:
+	//	printf("weightage error");
+	//}
 }
-
-
-//void Start_Draw()
-//{
-//	if (!drawing && current_handsize != max_handsize && gameTurnState == TURN_PLAYER) {
-//		Card_Weight();
-//		fly_x = width / 2.0f;
-//		fly_y = height;
-//		animation_stage = 0;
-//		drawing = 1;
-//		cardwidth_change = cardwidth;
-//		cardheight_change = cardheight;
-//	}
-//	if (!drawing && current_handsize_secondary != max_handsize && gameTurnState == TURN_OPPONENT) {
-//		Card_Weight();
-//		fly_x = width / 2.0f;
-//		fly_y = height;
-//		animation_stage = 0;
-//		drawing = 1;
-//		cardwidth_change = cardwidth;
-//		cardheight_change = cardheight;
-//	}
-//}
-//
-//
-//// full animation of card drawing
-//int Drawing_Anim(float* x, float* y, float resting_x, float resting_y, float dt, float* change_w, float* change_h)
-//{
-//	float movespeed = 800.0f * dt; // movement speed of card
-//	float flipspeed = 500.0f * dt; // flipping speed of card
-//	float increase = 10.0f * dt; // hover expand speed
-//
-//	float target_x = resting_x;
-//	float target_y = resting_y;
-//
-//	if (animation_stage == 1) { // step 1 is the back card flipping over
-//		*change_w -= flipspeed;
-//		if (*change_w <= 0.0f) {
-//			*change_w = 0.0f; // limit the back card
-//			animation_stage = 2; // transition to step 2
-//		}
-//	}
-//
-//	if (animation_stage == 2) { // step 2 is the front card freezing in center of screen
-//		if (*change_w < cardwidth) { // expands the front card until it is the standard size
-//			*change_w += flipspeed;
-//			if (*change_w >= cardwidth) {
-//				*change_w = cardwidth; // limit the front card
-//			}
-//		}
-//		else { // once front card is standard size, freezes it in place
-//			float target_w = cardwidth;
-//			float target_h = cardheight;
-//
-//			if (card_selection(width / 2.0f, height / 2.5f, *change_w, *change_h, CP_Input_GetMouseX(), CP_Input_GetMouseY())) { // hover effect
-//				target_w = 400.0f;
-//				target_h = 560.0f;
-//			}
-//			*change_w += (target_w - *change_w) * increase;
-//			*change_h += (target_h - *change_h) * increase;
-//
-//			if (*change_w > 400.0f) *change_w = 400.0f; // limit how big the card can become
-//			if (*change_w < cardwidth)  *change_w = cardwidth;
-//			if (*change_h > 560.0f) *change_h = 560.0f;
-//			if (*change_h < cardheight) *change_h = cardheight;
-//
-//			if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT)) { // click on the card to add it to hand
-//				animation_stage = 3; // transition to step 3
-//			}
-//		}
-//	}
-//
-//	if (animation_stage == 0) { // step 0 is the initial drawing of back card from bottom of screen to middle
-//		target_x = width / 2.0f;
-//		target_y = height * 0.4f;
-//	}
-//
-//	if (animation_stage == 3) { // step 3 is the front card moving from center of screen to hand
-//		*change_w += (cardwidth - *change_w) * increase;
-//		*change_h += (cardheight - *change_h) * increase;
-//	}
-//
-//	float dx = target_x - *x; // objects distance from final point on X axis
-//	float dy = target_y - *y; // objects distance from final point on Y axis
-//	float dist = sqrtf(dx * dx + dy * dy); // straight line dist between 2 points	
-//
-//	if (dist <= movespeed) { // hard define desired X, Y, width, and height once card is close enough to hand
-//		*x = target_x;
-//		*y = target_y;
-//		if (animation_stage == 0) { // starts the animation
-//			animation_stage = 1;
-//			return 0;
-//		}
-//		*change_w = cardwidth;
-//		*change_h = cardheight;
-//		animation_stage = 0;
-//		return 1;
-//	}
-//
-//	if (animation_stage == 0 || animation_stage == 3) { // store the X Y movement of the card as it transitions between stages
-//		*x += dx / dist * movespeed;
-//		*y += dy / dist * movespeed;
-//	}
-//	return 0;
-//}
-
-
-//// function for the drawing of cards to player 1 hand
-//void Player_Primary_Hand()
-//{
-//	if (current_handsize != max_handsize) {
-//		Card_Weight();
-//		primaryhand[current_handsize] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
-//
-//		++current_handsize;
-//	}
-//}
-//
-//
-//// function for the drawing of cards to player 2 hand
-//void Player_Secondary_Hand()
-//{
-//	if (current_handsize_secondary != max_handsize) {
-//		Card_Weight();
-//		secondaryhand[current_handsize_secondary] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
-//
-//		++current_handsize_secondary;
-//	}
-//}
 
 
 void Draw_To_Hand(int* handsize, Card userhand[], float x[]) // change primaryuser.x and y to be universal
 {
 	if (*handsize != max_handsize) {
-		Card_Weight();
+		Card_Weight(0, 16);
 
 		Layout(x, *handsize + 1, primaryuser.x);
 		float target_x = x[*handsize]; // initialise where on the hand the card needs to land at
@@ -288,6 +230,12 @@ void Add_Card_Deck(int* handsize, Card userhand[])
 {
 	userhand[*handsize] = deck[drawn]; // assigns the next card in the users hand as a random card from deck
 	++*handsize;
+}
+
+//Save one ability card reward when the player wins Blackjack
+void card_logic_award_blackjack_win(int id)
+{
+	id ? pending_blackjack_draws++ : pending_blackjack_draws_secondary++; //Increase the amount of cards waiting to be drawn
 }
 
 
@@ -459,6 +407,11 @@ void Mouse_Grab_Secondary(void)
 
 void card_logic_init(void)
 {
+	current_handsize = 0;
+	//Clear the waiting Blackjack rewards when starting a new chess game
+	pending_blackjack_draws = 0;
+	held = -1;
+	hovered = -1;
 	// necessary stuff
 	width = (float)CP_System_GetWindowWidth();
 	height = (float)CP_System_GetWindowHeight();
@@ -522,36 +475,36 @@ void card_logic_update(Board_Settings boardSettings)
 	// card usage
 	int boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
 	if (boardPos && held != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
-		ability_use(primaryhand[held].ability, boardPos);
-		for (int i = held; i < max_handsize; i++) {
-			primaryhand[i] = primaryhand[i + 1];
-  
-		if (playerhand[held].ability <= 4 && GetPieceTypeFromBoardPosition(boardPos) == EMPTY && isSummonOnValidPosition(boardPos, GetPieceByAbilityID(playerhand[held].ability)))
+		if (primaryhand[held].ability <= 4)
 		{
-			ability_use(playerhand[held].ability, boardPos);
-			for (int i = held; i < max_handsize; i++) {
-				playerhand[i] = playerhand[i + 1];
-			}
-			current_handsize--;
+			if (GetPieceTypeFromBoardPosition(boardPos) == EMPTY && isSummonOnValidPosition(boardPos, GetPieceByAbilityID(primaryhand[held].ability)))
+				ability_use(primaryhand[held].ability, boardPos);
 		}
-		else if (playerhand[held].ability > 4)
+		else if(primaryhand[held].ability >= 8 || primaryhand[held].ability == ability_swap)
 		{
-			ability_use(playerhand[held].ability, boardPos);
-			for (int i = held; i < max_handsize; i++) {
-				playerhand[i] = playerhand[i + 1];
-			}
-			current_handsize--;
+			if (GetPieceTypeFromBoardPosition(boardPos) != EMPTY && GetPieceTypeFromBoardPosition(boardPos) % 10 != 6 
+				&& GetPieceTypeFromBoardPosition(boardPos) != GetPieceByAbilityID(primaryhand[held].ability, GetPieceTypeFromBoardPosition(boardPos)))
+			ability_use(primaryhand[held].ability, boardPos);
 		}
-		current_handsize--;
+		else
+		{
+			ability_use(primaryhand[held].ability, boardPos);
+		}
+
 	}
 
-
-	// drawing from deck mechanic
-	if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize != max_handsize) { // put blackjack win mechanic here
-		Draw_To_Hand(&current_handsize, primaryhand, x);
+	//Draw a Blackjack reward card if one is waiting and the hand has space
+	if (pending_blackjack_draws > 0 && current_handsize < max_handsize) {
+		Draw_To_Hand(&current_handsize, primaryhand, x);//Add one random ability card
+		pending_blackjack_draws--; //One less reward waiting to be drawn
 	}
 	//Update_Drawing(dt);
 
+
+	//// drawing from deck mechanic
+	//if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize != max_handsize) { // put blackjack win mechanic here
+	//	Player_Primary_Hand();
+	//}
 
 	// layout of cards on the x axis
 	Layout(x, current_handsize, primaryuser.x);
@@ -573,34 +526,16 @@ void card_logic_update(Board_Settings boardSettings)
 		{
 			if (primaryhand[held].ability <= 4)
 			{
-				PIECE_TYPE ptype;
-				switch (primaryhand[held].ability)
-				{
-				case ability_summonrook:
-					ptype = B_ROOK;
-					break;
-				case ability_summonbishop:
-					ptype = B_BISHOP;
-					break;
-				case ability_summonknight:
-					ptype = B_KNIGHT;
-					break;
-				case ability_summonpawn:
-					ptype = B_PAWN;
-					break;
-				case ability_summonqueen:
-					ptype = B_QUEEN;
-					break;
-				}
-				DrawPiece(ptype, boardSettings.squareSize, mouse_x, mouse_y, 0);
-				DrawValidSummonArea(boardSettings, ptype);
+				DrawPiece(GetPieceByAbilityID(primaryhand[held].ability), boardSettings.squareSize, mouse_x, mouse_y, 0);
+				DrawValidSummonArea(boardSettings, GetPieceByAbilityID(primaryhand[held].ability));
 			}
 			else
 			{
-				switch (playerhand[held].ability)
+				switch (primaryhand[held].ability)
 				{
 					case ability_fireball:
 						isAOEActive = true;
+						break;
 				}
 			}
 			
@@ -610,6 +545,10 @@ void card_logic_update(Board_Settings boardSettings)
 			CP_Image_Draw(primaryhand[held].image, mouse_x, mouse_y, cardwidth, cardheight, 255);
 		}
 		
+	}
+	else
+	{
+		isAOEActive = false;
 	}
 
 
@@ -652,11 +591,21 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	// card usage
 	int boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
 	if (boardPos && held_secondary != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
-		ability_use(secondaryhand[held].ability, boardPos);
-		for (int i = held_secondary; i < max_handsize; i++) {
-			secondaryhand[i] = secondaryhand[i + 1];
+		if (secondaryhand[held_secondary].ability <= 4)
+		{
+			if (GetPieceTypeFromBoardPosition(boardPos) == EMPTY && isSummonOnValidPosition(boardPos, GetPieceByAbilityID(secondaryhand[held_secondary].ability)))
+				ability_use(secondaryhand[held_secondary].ability, boardPos);
 		}
-		current_handsize_secondary--;
+		else if (secondaryhand[held_secondary].ability >= 8 || secondaryhand[held_secondary].ability == ability_swap)
+		{
+			if (GetPieceTypeFromBoardPosition(boardPos) != EMPTY && GetPieceTypeFromBoardPosition(boardPos) % 10 != 6
+				&& GetPieceTypeFromBoardPosition(boardPos) != GetPieceByAbilityID(secondaryhand[held_secondary].ability, GetPieceTypeFromBoardPosition(boardPos)))
+				ability_use(secondaryhand[held_secondary].ability, boardPos);
+		}
+		else
+		{
+			ability_use(secondaryhand[held_secondary].ability, boardPos);
+		}
 	}
 
 
@@ -682,43 +631,35 @@ void card_logic_update_player2(Board_Settings boardSettings)
 
 	// draw card image onto mouse
 	if (held_secondary != -1) {
-		int boardPos;
+	int boardPos;
 		if (boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y))
 		{
 			if (secondaryhand[held_secondary].ability <= 4)
 			{
-				PIECE_TYPE ptype;
+				DrawPiece(GetPieceByAbilityID(secondaryhand[held_secondary].ability), boardSettings.squareSize, mouse_x, mouse_y, 0);
+				DrawValidSummonArea(boardSettings, GetPieceByAbilityID(secondaryhand[held].ability));
+			}
+			else
+			{
 				switch (secondaryhand[held_secondary].ability)
 				{
-				case ability_summonrook:
-					ptype = W_ROOK;
-					break;
-				case ability_summonbishop:
-					ptype = W_BISHOP;
-					break;
-				case ability_summonknight:
-					ptype = W_KNIGHT;
-					break;
-				case ability_summonpawn:
-					ptype = W_PAWN;
-					break;
-				case ability_summonqueen:
-					ptype = W_QUEEN;
-					break;
+				case ability_fireball:
+					isAOEActive = true;
 				}
-				DrawPiece(ptype, boardSettings.squareSize, mouse_x, mouse_y, 0);
 			}
-
 		}
 		else
 		{
 			CP_Image_Draw(secondaryhand[held_secondary].image, mouse_x, mouse_y, cardwidth, cardheight, 255);
 		}
-
+	}
+	else
+	{
+		isAOEActive = false;
 	}
 
 
-	// draw the card images to hand
+// draw the card images to hand
 	for (int i = 0; i < current_handsize_secondary; i++) {
 		if (i != held_secondary && i != hovered_secondary) { // draw cards while none are hovered upon
 			CP_Image_Draw(secondaryhand[i].image, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
@@ -726,7 +667,15 @@ void card_logic_update_player2(Board_Settings boardSettings)
 		if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
 			CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
 		}
+
+
 	}
+
+	if (pending_blackjack_draws_secondary > 0 && current_handsize_secondary < max_handsize) {
+		Player_Secondary_Hand();//Add one random ability card
+		pending_blackjack_draws_secondary--; //One less reward waiting to be drawn
+	}
+
 }
 
 //void card_logic_update_player2(void)

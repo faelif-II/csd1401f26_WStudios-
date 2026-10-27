@@ -58,6 +58,7 @@ extern int moveToPosition;
 extern int isPieceSelected;
 extern char turn_label[32];
 extern int turnCount;
+extern int moves;
 
 extern int isWhiteKingEaten;
 extern int isBlackKingEaten;
@@ -81,6 +82,11 @@ std::list<int> GetNeighbourTiles(int boardPos, int size);
 void RemovePieceFromBoard(int boardPos);
 void DrawValidSummonArea(Board_Settings boardSettings, PIECE_TYPE pType);
 int isSummonOnValidPosition(int boardPos, PIECE_TYPE pType);
+void AddToListCooldown(int boardPos, PIECE_TYPE ptype);
+void UpdateCooldownOnNewTurn();
+int CheckIfPieceHasACooldown(int boardPos);
+void DrawCooldownOnBoard(Board_Settings boardset);
+void StartSwap(int startPos);
 
 void NewTurn();
 
