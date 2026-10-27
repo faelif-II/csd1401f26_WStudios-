@@ -210,15 +210,15 @@ struct blackjackLayout
 };
 
 //Calculate the panel size and positions from the window size
-static blackjackLayout makeLayout(float windowWidth, float windowHeight, bool leftSide,
+static blackjackLayout makeLayout(bool leftSide,
     float boardCenterX, float squareSize)
 {
     blackjackLayout layout = {};
     //Leave 2% of the window width at the side , minimum 10 pixels
-    float margin = windowWidth * 0.02f;
+    float margin = CP_System_GetWindowWidth() / 50.0f;
     if (margin < 10.0f) margin = 10.0f;
     //Leave a gap of 12 to 24 pixels between the panel and chess board
-    float gapFromBoard = windowWidth * 0.015f;
+    float gapFromBoard = CP_System_GetWindowWidth() * 0.015f;
     if (gapFromBoard < 12.0f) gapFromBoard = 12.0f;
     if (gapFromBoard > 24.0f) gapFromBoard = 24.0f;
 
@@ -227,7 +227,7 @@ static blackjackLayout makeLayout(float windowWidth, float windowHeight, bool le
     float boardRight = boardCenterX + 4.0f * squareSize;
     //leftSide true uses the left position , false uses the right position
     layout.left = leftSide ? margin : boardRight + gapFromBoard;
-    float panelRight = leftSide ? boardLeft - gapFromBoard : windowWidth - margin;
+    float panelRight = leftSide ? boardLeft - gapFromBoard : CP_System_GetWindowWidth() - margin;
     layout.width = panelRight - layout.left; //Use the space beside the chess board
 
     //Keep a minimum panel width if the window is small
@@ -236,45 +236,52 @@ static blackjackLayout makeLayout(float windowWidth, float windowHeight, bool le
     if (layout.width < minimumWidth)
     {
         layout.width = minimumWidth;
-        layout.left = leftSide ? margin : windowWidth - margin - minimumWidth;
+        layout.left = leftSide ? margin : CP_System_GetWindowWidth() - margin - minimumWidth;
     }
     layout.center = layout.left + layout.width / 2.0f; //Centre of the panel
-    //Keep the panel top between 55 and 85 pixels
-    layout.top = windowHeight * 0.07f;
-    if (layout.top < 55.0f) layout.top = 55.0f;
-    if (layout.top > 85.0f) layout.top = 85.0f;
-    layout.height = windowHeight - layout.top - 20.0f; //Leave 20 pixels below the panel
+    //Leave space above the panel for the Blackjack tab
+    layout.top = CP_System_GetWindowHeight() * 0.07f;
+    layout.height = CP_System_GetWindowHeight() - layout.top - CP_System_GetWindowHeight() / 54.0f; //Leave space below the panel
 
-    //Card width uses 25% of the panel width , limited by the panel height
+    //Set the card size from the window width and height
     //drawHand makes the cards smaller if the hand needs more room
-    layout.cardWidth = layout.width * 0.25f;
-    if (layout.cardWidth > layout.height * 0.13f) layout.cardWidth = layout.height * 0.13f;
+    layout.cardWidth = CP_System_GetWindowWidth() / 16.0f;
+    if (layout.cardWidth > CP_System_GetWindowHeight() / 8.0f)
+        layout.cardWidth = CP_System_GetWindowHeight() / 8.0f;
 
-    //Set each row based on the panel height
+    //Set each row from the window height
     //Dealer at the top , deck in the middle , player below the deck
-    layout.dealerTitleY = layout.top + layout.height * 0.04f;
-    layout.dealerCardsY = layout.top + layout.height * 0.16f;
-    layout.deckY = layout.top + layout.height * 0.32f;
-    layout.playerTitleY = layout.top + layout.height * 0.43f;
-    layout.playerCardsY = layout.top + layout.height * 0.55f;
-    layout.totalsY = layout.top + layout.height * 0.70f;
-    layout.coinsY = layout.top + layout.height * 0.74f;
-    layout.buttonHeight = layout.width * 0.15f; //Button height follows the panel width
+    layout.dealerTitleY = CP_System_GetWindowHeight() * 0.11f;
+    layout.dealerCardsY = CP_System_GetWindowHeight() * 0.22f;
+    layout.deckY = CP_System_GetWindowHeight() * 0.36f;
+    layout.playerTitleY = CP_System_GetWindowHeight() * 0.46f;
+    layout.playerCardsY = CP_System_GetWindowHeight() * 0.57f;
+    layout.totalsY = CP_System_GetWindowHeight() * 0.71f;
+    layout.coinsY = CP_System_GetWindowHeight() * 0.43f;
+    layout.buttonHeight = CP_System_GetWindowHeight() / 18.0f; //Button height follows the window height
     if (layout.buttonHeight > 60.0f) layout.buttonHeight = 60.0f;
     //Place the button near the bottom , x and y refer to its centre
-    layout.buttonY = layout.top + layout.height - layout.buttonHeight / 2.0f - 18.0f;
+    layout.buttonY = CP_System_GetWindowHeight() - CP_System_GetWindowHeight() / 54.0f
+        - CP_System_GetWindowHeight() / 60.0f - layout.buttonHeight / 2.0f;
     //Set the result popup size
-    layout.popupWidth = layout.width * 0.85f; //Leave space around the popup
+    layout.popupWidth = CP_System_GetWindowWidth() / 5.0f;
     if (layout.popupWidth > 360.0f) layout.popupWidth = 360.0f;
-    layout.popupHeight = layout.height * 0.22f;
+    //Keep the popup inside its panel
+    float popupRoom = layout.width - CP_System_GetWindowWidth() / 40.0f;
+    if (layout.popupWidth > popupRoom) layout.popupWidth = popupRoom;
+    layout.popupHeight = CP_System_GetWindowHeight() / 5.5f;
     //Keep enough height for the result and button , maximum 190 pixels
     if (layout.popupHeight < layout.buttonHeight + 90.0f) layout.popupHeight = layout.buttonHeight + 90.0f;
     if (layout.popupHeight > 190.0f) layout.popupHeight = 190.0f;
-    layout.popupY = layout.top + layout.height / 2.0f;
-    layout.resultY = layout.popupY - layout.popupHeight * 0.23f; //Text above the popup centre
-    //Scale the text to fit the panel , maximum 1.3 times its normal size
-    layout.textScale = layout.width / 340.0f;
-    if (layout.textScale > layout.height / 960.0f) layout.textScale = layout.height / 960.0f;
+    layout.popupY = CP_System_GetWindowHeight() / 2.0f
+        + (layout.top - CP_System_GetWindowHeight() / 54.0f) / 2.0f;
+    float resultOffset = CP_System_GetWindowHeight() / 25.0f;
+    if (resultOffset > layout.popupHeight / 4.0f) resultOffset = layout.popupHeight / 4.0f;
+    layout.resultY = layout.popupY - resultOffset; //Text above the popup centre
+    //Scale the text from the window size , maximum 1.3 times its normal size
+    layout.textScale = CP_System_GetWindowWidth() / 1920.0f;
+    if (layout.textScale > CP_System_GetWindowHeight() / 1080.0f)
+        layout.textScale = CP_System_GetWindowHeight() / 1080.0f;
     if (layout.textScale > 1.3f) layout.textScale = 1.3f;
     return layout;
 }
@@ -282,8 +289,9 @@ static blackjackLayout makeLayout(float windowWidth, float windowHeight, bool le
 //Set the button positions and sizes for drawing and checking clicks
 static void setupBlackjackButtons(blackjackGame& game, const blackjackLayout& layout, bool leftSide)
 {
-    float tabWidth = layout.width * 0.35f; //Tab uses 35% of the panel width
+    float tabWidth = CP_System_GetWindowWidth() / 12.0f; //Tab width follows the window width
     if (tabWidth > 180.0f) tabWidth = 180.0f;
+    if (tabWidth > layout.width) tabWidth = layout.width;
     //Place the tab at the left or right edge of its panel
     //Add or subtract half the width because the tab uses centre coordinates
     float tabX = leftSide ? layout.left + tabWidth / 2.0f : layout.left + layout.width - tabWidth / 2.0f;
@@ -291,11 +299,14 @@ static void setupBlackjackButtons(blackjackGame& game, const blackjackLayout& la
     game.tab = { "BLACKJACK", tabX, layout.top - tabHeight * 0.6f,
         tabWidth, tabHeight, CP_Color_Create(150, 170, 190, 255), CP_Color_Create(180, 200, 220, 255) };
 
-    float buttonPadding = layout.width * 0.06f; //Space beside and between the buttons
+    float buttonPadding = CP_System_GetWindowWidth() / 100.0f; //Space beside and between the buttons
     if (buttonPadding > 24.0f) buttonPadding = 24.0f;
-    //Subtract the left , middle and right gaps , then divide for two buttons
-    float buttonWidth = (layout.width - 3.0f * buttonPadding) / 2.0f;
+    //Set the button width from the window width
+    float buttonWidth = CP_System_GetWindowWidth() / 10.0f;
     if (buttonWidth > 200.0f) buttonWidth = 200.0f;
+    //Make the buttons smaller if they do not fit beside each other
+    float buttonRoom = (layout.width - 3.0f * buttonPadding) / 2.0f;
+    if (buttonWidth > buttonRoom) buttonWidth = buttonRoom;
     //Place Hit and Stand at equal distances from the panel centre
     float hitX = layout.center - (buttonWidth + buttonPadding) / 2.0f;
     float standX = layout.center + (buttonWidth + buttonPadding) / 2.0f;
@@ -303,10 +314,16 @@ static void setupBlackjackButtons(blackjackGame& game, const blackjackLayout& la
         CP_Color_Create(70, 150, 70, 255), CP_Color_Create(100, 190, 100, 255) };
     game.standButton = { "STAND", standX, layout.buttonY, buttonWidth, layout.buttonHeight,
         CP_Color_Create(170, 70, 70, 255), CP_Color_Create(220, 90, 90, 255) };
-    float startWidth = layout.width * 0.55f; //Width for Start Blackjack and Play Again
+    float startWidth = CP_System_GetWindowWidth() / 9.0f; //Width for Start Blackjack and Play Again
     if (startWidth > 220.0f) startWidth = 220.0f;
+    float startRoom = layout.popupWidth - 2.0f * buttonPadding;
+    if (startWidth > startRoom) startWidth = startRoom;
     //Start Blackjack is at the bottom , Play Again is inside the result popup
-    float startY = game.result == BLACKJACK_ACTIVE ? layout.buttonY : layout.popupY + layout.popupHeight * 0.22f;
+    float playAgainOffset = CP_System_GetWindowHeight() / 26.0f;
+    //Keep the Play Again button inside the popup on bigger screens
+    float popupButtonRoom = layout.popupHeight / 2.0f - layout.buttonHeight / 2.0f - CP_System_GetWindowHeight() / 135.0f;
+    if (playAgainOffset > popupButtonRoom) playAgainOffset = popupButtonRoom;
+    float startY = game.result == BLACKJACK_ACTIVE ? layout.buttonY : layout.popupY + playAgainOffset;
     game.playAgainButton = { game.result == BLACKJACK_ACTIVE ? "START BLACKJACK" : "PLAY AGAIN",
         layout.center, startY, startWidth, layout.buttonHeight,
         CP_Color_Create(70, 100, 170, 255), CP_Color_Create(100, 130, 210, 255) };
@@ -440,8 +457,8 @@ static void drawHand(const int cards[maxHandSize], int cardCount, const blackjac
     if (cardCount == 0)
         return; //No cards to draw before the first round
 
-    float gap = layout.width * 0.025f;       //Space between the cards
-    float sidePadding = layout.width * 0.05f; //Space at each side of the hand
+    float gap = CP_System_GetWindowWidth() / 160.0f; //Space between the cards
+    float sidePadding = CP_System_GetWindowWidth() / 80.0f; //Space at each side of the hand
     float cardWidth = layout.cardWidth;     //Start with the normal card width
 
     //Subtract the side spaces and gaps , then divide by the amount of cards
@@ -470,9 +487,9 @@ static void drawHand(const int cards[maxHandSize], int cardCount, const blackjac
 //Draw a box around a card title and hand
 static void drawHandBox(const blackjackLayout& layout, float titleY, float cardsY)
 {
-    float boxX = layout.left + layout.width * 0.03f; //Leave space at the panel sides
-    float boxY = titleY - layout.height * 0.02f; //Leave space above the title
-    float boxWidth = layout.width * 0.94f;
+    float boxX = layout.left + CP_System_GetWindowWidth() / 160.0f; //Leave space at the panel sides
+    float boxY = titleY - CP_System_GetWindowHeight() / 50.0f; //Leave space above the title
+    float boxWidth = layout.width - CP_System_GetWindowWidth() / 80.0f;
     float boxBottom = cardsY + layout.cardWidth * 0.7f + 2.0f * layout.textScale;
     float boxHeight = boxBottom - boxY;
 
@@ -513,14 +530,16 @@ static void drawGame(blackjackGame& game, const blackjackLayout& layout, float m
 
     //Draw one card back for the deck in the middle of the panel
     //The deck image cannot be clicked
-    float deckWidth = layout.cardWidth * 0.7f;
+    float deckWidth = CP_System_GetWindowWidth() / 24.0f;
+    if (deckWidth > CP_System_GetWindowHeight() / 12.0f)
+        deckWidth = CP_System_GetWindowHeight() / 12.0f;
     if (deckWidth > 85.0f) deckWidth = 85.0f;
     float deckHeight = deckWidth * 1.4f;
     drawCardBack(layout.center, layout.deckY, deckWidth, deckHeight);
 
     drawHand(game.playerCards, game.playerCardCount, layout, layout.playerCardsY, false);
 
-    //Draw the scores and coins below the player cards
+    //Draw the scores by the hand titles and coins between the hands
     CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
     CP_Settings_TextSize(24.0f * layout.textScale);
     //text holds 31 visible characters and one ending '\0'
@@ -533,14 +552,14 @@ static void drawGame(blackjackGame& game, const blackjackLayout& layout, float m
     if (game.active) {
 
         sprintf_s(text, 32, ": %d ", game.playerTotal);
-        CP_Font_DrawText(text, layout.center + 90, layout.playerTitleY); //Draw the score message
+        CP_Font_DrawText(text, layout.center + CP_System_GetWindowWidth() * 0.047f, layout.playerTitleY); //Draw the score message
 
         sprintf_s(text, 32, ": %d", calculateShownDealerTotal(game));
-        CP_Font_DrawText(text, layout.center + 90, layout.dealerTitleY); //Draw the score message
+        CP_Font_DrawText(text, layout.center + CP_System_GetWindowWidth() * 0.047f, layout.dealerTitleY); //Draw the score message
 
     }
         sprintf_s(text, 32, "COINS: %d", game.coins);
-        CP_Font_DrawText(text, layout.center, layout.height/2 - 25 );
+        CP_Font_DrawText(text, layout.center, layout.coinsY);
 
 
     //Show Start Blackjack or the result when a round is not active
@@ -588,14 +607,14 @@ static void drawGame(blackjackGame& game, const blackjackLayout& layout, float m
 }
 
 //Check the mouse clicks and draw this player's Blackjack panel
-static void updateGame(blackjackGame& game, float width, float height, bool leftSide,
+static void updateGame(blackjackGame& game, bool leftSide,
     float boardCenterX, float squareSize)
 {
     //Get the mouse position
     float mouseX = CP_Input_GetMouseX();
     float mouseY = CP_Input_GetMouseY();
     //Update positions in case the window size changed
-    blackjackLayout layout = makeLayout(width, height, leftSide, boardCenterX, squareSize);
+    blackjackLayout layout = makeLayout(leftSide, boardCenterX, squareSize);
     setupBlackjackButtons(game, layout, leftSide);
     bool wasActive = game.active; //Remember the round state before checking clicks
 
@@ -663,15 +682,11 @@ void blackjackInit(bool versusMode)
 //Update Blackjack every frame
 void blackjackUpdate(float boardCenterX, float squareSize)
 {
-    //Get the window size for the panel positions
-    float width = (float)CP_System_GetWindowWidth();
-    float height = (float)CP_System_GetWindowHeight();
-
     //Primary is on the right in single player and on the left in two player mode
-    updateGame(blackjackPrimary, width, height, twoPlayerMode, boardCenterX, squareSize);
+    updateGame(blackjackPrimary, twoPlayerMode, boardCenterX, squareSize);
     //Show the second player's game on the right only in two player mode
     if (twoPlayerMode)
-        updateGame(blackjackSecondary, width, height, false, boardCenterX, squareSize);
+        updateGame(blackjackSecondary, false, boardCenterX, squareSize);
 }
 
 //Free the images and clear Blackjack when leaving the chess game
