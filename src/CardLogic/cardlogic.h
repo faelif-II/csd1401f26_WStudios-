@@ -37,7 +37,7 @@ typedef struct // create type named "card"
 } Card;
 
 
-void Card_Weight(void);
+void Card_Weight(int lowerLimit, int upperLimit);
 void Layout(float x[], int count, float centerx);
 void card_logic_init(void);
 void card_logic_update(Board_Settings boardSettings);
@@ -48,6 +48,4 @@ void card_logic_award_blackjack_win(int id);
 //void card_logic_update_player2(Board_Settings boardSettings);
 void card_logic_exit(void);
 
-
-void Player_Primary_Hand(int lowerLimit, int upperLimit);
-void Player_Secondary_Hand(int weightLimit, int upperLimit);
+void DrawWithoutAnimation(int player, int upperlimit, int lowerlimit);

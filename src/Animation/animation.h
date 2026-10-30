@@ -1,4 +1,7 @@
 #pragma once
 void Start_Draw(int* handsize, float target_x, float target_y, Card drawn);
-int Drawing_Anim(float fromX, float fromY, float toX, float toY, Card drawncard);
-void Update_Draw();
+int Card_Arriving();
+int Drawing_Anim(float fromX, float fromY, float toX, float toY, Card drawncard, Card* landed);
+int Cards_In_Queue();
+int Update_Draw(Card* landed);
+void Draw_Anim();

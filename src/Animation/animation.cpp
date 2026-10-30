@@ -6,7 +6,7 @@
 #include "../Utils/utils.h"
 
 
-float movement = 0.0f;
+float movement = 0.0f; // movement speed of card;
 
 typedef struct AnimationQueue
 {
@@ -22,10 +22,11 @@ typedef struct AnimationQueue
 static float fly_x, fly_y; // X and Y movement for drawn card
 int animation_stage = 0; // animation counter
 float cardwidth_change = cardwidth; // width and height movement for drawn card
-float cardheight_change = cardheight; // used for flip and hover effect
+float cardheight_change = cardheight;
 AnimationQueue queue[20];
 
 
+// queue up cards to be drawn
 void Add_To_Queue(AnimationQueue anim)
 {
 	for (int i = 0; i < 20; ++i) {
@@ -38,17 +39,7 @@ void Add_To_Queue(AnimationQueue anim)
 }
 
 
-int Check_If_In_Queue()
-{
-	for (int i = 0; i < 20; ++i) {
-		if (queue[i].exist) {
-			return 1;
-		}
-	}
-	return 0;
-}
-
-
+// pre initialisation of drawing animation requirements
 void Start_Draw(int* handsize, float target_x, float target_y, Card drawn)
 {
 	float width = CP_System_GetWindowWidth();
@@ -56,14 +47,18 @@ void Start_Draw(int* handsize, float target_x, float target_y, Card drawn)
 	AnimationQueue animation;
 
 	if (*handsize != max_handsize) {
-		animation.fromX = width / 2.0f;
+		animation.fromX = width / 2.0f; // draw originates from middle bottom of screen
 		animation.fromY = height;
-		animation.toX = target_x;
+		animation.toX = target_x; // first point that card is moved to
 		animation.toY = target_y;
 		animation.drawCard = drawn;
 		cardwidth_change = cardwidth;
 		cardheight_change = cardheight;
 		Add_To_Queue(animation);
+		if (queue[0].exist && queue[1].exist == 0) {
+			fly_x = queue[0].fromX;
+			fly_y = queue[0].fromY;
+		}
 	}
 }
 
@@ -73,10 +68,18 @@ void Update_Queue()
 	for (int i = 0; i < 20 - 1; ++i) {
 		queue[i] = queue[i + 1];
 	}
+	queue[20 - 1].exist = 0;
 }
 
 
-int Drawing_Anim(float fromX, float fromY, float toX, float toY, Card drawncard)
+// checks whether card has arrived in the hand area
+int Card_Arriving()
+{
+	return queue[0].exist && animation_stage == 3;
+}
+
+
+int Drawing_Anim(float fromX, float fromY, float toX, float toY, Card drawncard, Card* landed)
 {
 	float width = CP_System_GetWindowWidth();
 	float height = CP_System_GetWindowHeight();
@@ -86,10 +89,10 @@ int Drawing_Anim(float fromX, float fromY, float toX, float toY, Card drawncard)
 	float flipspeed = 500.0f * dt; // flipping speed of card
 	float increase = 10.0f * dt; // hover expand speed
 
-	float to_target_x = 0.0f;
+	float to_target_x = 0.0f; // final target position
 	float to_target_y = 0.0f;
 
-	float from_target_x = 0.0f;
+	float from_target_x = 0.0f; // initial origin position
 	float from_target_y = 0.0f;
 
 	if (animation_stage == 1) { // step 1 is the back card flipping over
@@ -104,7 +107,7 @@ int Drawing_Anim(float fromX, float fromY, float toX, float toY, Card drawncard)
 		if (cardwidth_change < cardwidth) { // expands the front card until it is the standard size
 			cardwidth_change += flipspeed;
 			if (cardwidth_change >= cardwidth) {
-				cardwidth_change = cardwidth; // limit the front card
+				cardwidth_change = cardwidth; // limit the card width so it doesnt exceed
 			}
 		}
 		else { // once front card is standard size, freezes it in place
@@ -123,8 +126,10 @@ int Drawing_Anim(float fromX, float fromY, float toX, float toY, Card drawncard)
 			if (cardheight_change > 560.0f) cardheight_change = 560.0f;
 			if (cardheight_change < cardheight) cardheight_change = cardheight;
 
-			if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT)) { // click on the card to add it to hand
+			if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) && 
+				card_selection(width / 2.0f, height / 2.5f, cardwidth_change, cardheight_change, CP_Input_GetMouseX(), CP_Input_GetMouseY())) { // click on the card to add it to hand
 				animation_stage = 3; // transition to step 3
+				movement = 0.0f;
 			}
 		}
 	}
@@ -146,39 +151,66 @@ int Drawing_Anim(float fromX, float fromY, float toX, float toY, Card drawncard)
 	}
 
 
-	if (movement >= 1.0f) { // hard define desired X, Y, width, and height once card is close enough to hand
-		if (animation_stage == 0) { // starts the animation
-			animation_stage = 1;
+	if (animation_stage == 0 || animation_stage == 3) {
+		movement += movespeed;
+		if (movement > 1.0f) movement = 1.0f;
+		fly_x = CP_Math_LerpFloat(from_target_x, to_target_x, movement);
+		fly_y = CP_Math_LerpFloat(from_target_y, to_target_y, movement);
+
+		if (movement >= 1.0f) {
 			movement = 0.0f;
-			return 0;
-		}
-		if (animation_stage == 3) {
+			if (animation_stage == 0) {
+				animation_stage = 1;
+				return 0;
+			}
+			*landed = drawncard;
 			Update_Queue();
 			animation_stage = 0;
-			movement = 0.0f;
+			cardwidth_change = cardwidth;
+			cardheight_change = cardheight;
+			if (queue[0].exist) {
+				fly_x = queue[0].fromX;
+				fly_y = queue[0].fromY;
+			}
 			return 1;
 		}
 	}
-
-	if (animation_stage == 0 || animation_stage == 3) { // store the X Y movement of the card as it transitions between stages
-		movement += movespeed;
-		fly_x = CP_Math_LerpFloat(from_target_x, to_target_x, movement);
-		fly_y = CP_Math_LerpFloat(from_target_y, to_target_y, movement);
-	}
-
-	// drawing of card based on animation stage
-	if (animation_stage == 0) CP_Image_Draw(back, fly_x, fly_y, cardwidth, cardheight, 255);
-	if (animation_stage == 1) CP_Image_Draw(back, width / 2.0f, height * 0.4f, cardwidth_change, cardheight, 255);
-	if (animation_stage == 2) CP_Image_Draw(drawncard.image, width / 2.0f, height * 0.4f, cardwidth_change, cardheight_change, 255);
-	if (animation_stage == 3) CP_Image_Draw(drawncard.image, fly_x, fly_y, cardwidth_change, cardheight_change, 255);
-
 	return 0;
 }
 
 
-void Update_Draw()
+// check for number of cards in queue to be drawn
+int Cards_In_Queue()
 {
-	if (Check_If_In_Queue) {
-		if (queue[0].exist) animation_finish = Drawing_Anim(queue[0].fromX, queue[0].fromY, queue[0].toX, queue[0].toY, queue[0].drawCard);
+	int n = 0;
+	for (int i = 0; i < 20; ++i) {
+		if (queue[i].exist) ++n;
 	}
+	return n;
+}
+
+
+// checks whether the card has landed in the user hand yet
+int Update_Draw(Card* landed)
+{
+	if (queue[0].exist) { // checks whether there is a card being drawn atm
+		return Drawing_Anim(queue[0].fromX, queue[0].fromY, queue[0].toX, queue[0].toY, queue[0].drawCard, landed); // when card has landed in hand return 1
+	}
+	return 0; // if not card is being drawn it does nothing
+}
+
+
+// drawing of image onto screen based on animation stage
+void Draw_Anim()
+{
+	if (!queue[0].exist) return;
+
+	float width = CP_System_GetWindowWidth();
+	float height = CP_System_GetWindowHeight();
+	Card drawncard = queue[0].drawCard;
+
+	if (animation_stage == 0) CP_Image_Draw(back, fly_x, fly_y, cardwidth, cardheight, 255);
+	if (animation_stage == 1) CP_Image_Draw(back, width / 2.0f, height * 0.4f, cardwidth_change, cardheight, 255);
+	if (animation_stage == 2) CP_Image_Draw(drawncard.image, width / 2.0f, height * 0.4f, cardwidth_change, cardheight_change, 255);
+	if (animation_stage == 3) CP_Image_Draw(drawncard.image, fly_x, fly_y, cardwidth_change, cardheight_change, 255);
 }
