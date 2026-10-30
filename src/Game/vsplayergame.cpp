@@ -118,10 +118,9 @@ void vsplayergame_update()
 		{
 			player1Life--;
 			vsPlayerGameWinState = EVENT_WIN;
+			
 		}
-		CP_Settings_TextSize(60.0f);
-		CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-		CP_Font_DrawText("YOU WIN!", CP_System_GetWindowWidth() / 2, 140.0f);
+
 	}
 	else if (isBlackKingEaten)
 	{
@@ -130,15 +129,13 @@ void vsplayergame_update()
 			player2Life--;
 			vsPlayerGameWinState = EVENT_LOSE;
 		}
-		CP_Settings_TextSize(60.0f);
-		CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-		CP_Font_DrawText("YOU LOSE!", CP_System_GetWindowWidth() / 2, 140.0f);
 	}
 	else
 	{
 		vsPlayerGameWinState = EVENT_INPROGRESS;
 	}
 
+	ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard));
 	// CARD LOGIC ===================================================================================
 	card_logic_update(vsPlayerBoardSettings);
 	card_logic_update_player2(vsPlayerBoardSettings);
