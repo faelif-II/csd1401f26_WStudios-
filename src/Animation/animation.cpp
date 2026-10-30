@@ -25,6 +25,26 @@ float cardwidth_change = cardwidth; // width and height movement for drawn card
 float cardheight_change = cardheight; // used for flip and hover effect
 AnimationQueue queue[20];
 
+//Clear the ability card animation when it finishes , the turn changes or a new game starts
+void Reset_Draw()
+{
+	//The shared queue has 20 positions , {} clears each request and sets its exist value back to 0
+	//Clearing every request prevents an old ability card animation from appearing on a later turn
+	for (int i = 0; i < 20; ++i) queue[i] = {};
+	//Stage 0 is the start of an ability draw , the card travelling from the bottom towards the middle
+	animation_stage = 0;
+	//0 means no distance travelled yet , a new request must start at its starting position
+	movement = 0.0f;
+	//Restore the normal width and height defined in cardlogic.h , remove any leftover flip or hover size
+	cardwidth_change = cardwidth;
+	cardheight_change = cardheight;
+	//Clear the old screen position , Drawing_Anim calculates the next card's position from its new request
+	fly_x = 0.0f;
+	fly_y = 0.0f;
+	//Clear the finished signal so Card Logic cannot add the same reward a second time
+	animation_finish = 0;
+}
+
 
 void Add_To_Queue(AnimationQueue anim)
 {
@@ -178,7 +198,10 @@ int Drawing_Anim(float fromX, float fromY, float toX, float toY, Card drawncard)
 
 void Update_Draw()
 {
-	if (Check_If_In_Queue) {
+	//The brackets call the function , its answer is 1 if an animation is waiting and 0 if the queue is empty
+	if (Check_If_In_Queue()) {
+		//Only the first request plays , Drawing_Anim returns 1 when it reaches the hand and 0 while still moving
+		//Card Logic reads this finished signal on the next update and adds the saved card to its saved owner's hand
 		if (queue[0].exist) animation_finish = Drawing_Anim(queue[0].fromX, queue[0].fromY, queue[0].toX, queue[0].toY, queue[0].drawCard);
 	}
 }
