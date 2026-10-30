@@ -87,6 +87,7 @@ void UpdateCooldownOnNewTurn();
 int CheckIfPieceHasACooldown(int boardPos);
 void DrawCooldownOnBoard(Board_Settings boardset);
 void StartSwap(int startPos);
+void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard);
 
 void NewTurn();
 

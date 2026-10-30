@@ -2,6 +2,7 @@
 #include "chessengine.h"
 #include "../../blackjackengine.h"
 #include "../CardLogic/cardlogic.h"
+#include "../Utils/utils.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -128,6 +129,19 @@ int MouseToBoardPosition(Board_Settings boardSettings, float mousePosX, float mo
     }
 
     return column * 10 + row;
+}
+
+CP_Vector BoardPositionToScreenCoordinates(Board_Settings boardSettings, int boardPos)
+{
+    CP_Vector pos;
+
+    int bRow = boardPos % 10 - 1;
+    int bColumn = boardPos / 10 - 1;
+
+    pos.x = boardSettings.positionX + ((bRow - (GRID / 2)) * boardSettings.squareSize);
+    pos.y = boardSettings.positionY + ((bColumn - (GRID / 2)) * boardSettings.squareSize);
+
+    return pos;
 }
 
 int CheckIfValidMove(int piecePos, int moveToPos)
@@ -1022,6 +1036,93 @@ void StopSwap()
     isSwapping = 0;
 }
 
+void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard)
+{
+    button resetButton;
+    resetButton.baseColor = CP_Color_Create(225, 232, 240, 255);
+    resetButton.hoverColor = CP_Color_Create(225 / 2, 232 / 2, 240 / 2, 255);
+    resetButton.x = CP_System_GetWindowWidth() / 2;
+    resetButton.y = CP_System_GetWindowHeight() / 2 + 50.0f;
+    resetButton.width = 350.0f;
+    resetButton.height = 80.0f;
+    resetButton.label = "Next Round";
+
+    if (*event != EVENT_INPROGRESS)
+    {
+        CP_Settings_Fill(CP_Color_Create(225, 232, 240, 255));
+        CP_Graphics_DrawRect(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2, 500.0f, 300.0f);
+
+        if (DrawButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), resetButton))
+        {
+            chessEngine_init(gameBoard);
+            *event = EVENT_INPROGRESS;
+        }
+    }
+
+    if (*event == EVENT_WIN)
+    {
+        CP_Settings_TextSize(60.0f);
+        CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
+        CP_Font_DrawText("BLACK WIN!", CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2 - 100.0f);
+    }
+    else if (*event == EVENT_LOSE)
+    {
+        CP_Settings_TextSize(60.0f);
+        CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
+        CP_Font_DrawText("WHITE WIN!", CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2 - 100.0f);
+    }
+    
+}
+
+void DrawPawnPromotion(PIECE_TYPE pawnType, Board_Settings boardsettings, int boardPos)
+{
+    float scale = 0.8f * boardSettings.squareSize;
+
+    CP_Vector pos = BoardPositionToScreenCoordinates(boardsettings, boardPos);
+
+    // 2 to 5 following pieceType
+    for (int i = 2; i <= 5; i++)
+    {
+        button pieceButton;
+        pieceButton.baseColor = CP_Color_Create(225, 232, 240, 255);
+        pieceButton.hoverColor = CP_Color_Create(255, 220, 0, 255);
+        pieceButton.x = pos.x + (i - 2) * scale + boardSettings.squareSize;
+        pieceButton.y = pos.y + boardSettings.squareSize;
+        pieceButton.width = scale;
+        pieceButton.height = scale;
+        pieceButton.label = "";
+        int white = pawnType / 10;
+        
+        int clicked = DrawButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), pieceButton);
+
+        if (clicked)
+        {
+            AddPieceToBoard((PIECE_TYPE)(i + (white * 10)), boardPos);
+        }
+
+        DrawPiece((PIECE_TYPE)(i + (white * 10)), scale, pieceButton.x, pieceButton.y, 0);
+    }
+    
+}
+
+int CheckIfPawnReachedEnd(PIECE_TYPE pawnType, int boardPos)
+{
+    switch (pawnType)
+    {
+    case B_PAWN:
+    case B_FIRSTPAWN:
+        if (boardPos / 10 == 1)
+            return 1;
+        break;
+    case W_PAWN:
+    case W_FIRSTPAWN:
+        if (boardPos / 10 == 8)
+            return 1;
+        break;
+    }
+    return 0;
+}
+
 // Chess engine behaviour while in game
 // ======================================================================================================================================
 
@@ -1076,7 +1177,11 @@ void NewTurn()
 
 void chessEngine_init(char** gameBoard)
 {
-    chessPiecesAtlas = CP_Image_Load("Assets/Chess_Pieces_Sprite.png");
+    if (chessPiecesAtlas == NULL)
+    {
+        chessPiecesAtlas = CP_Image_Load("Assets/Chess_Pieces_Sprite.png");
+    }
+
     //boardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;
     //boardSettings.positionY = CP_System_GetWindowHeight() / 2.0f;
     //boardSettings.positionX = 20.0f + (boardSettings.squareSize * 4.0f);
@@ -1174,6 +1279,19 @@ void chessEngine_update(Board_Settings boardSettings)
         DrawPiece(selectedPiece,
             boardSettings.squareSize, mousePosX, mousePosY, 0);
     }
+    
+    for (int i = 10; i <= 80; i += 70)
+    {
+        for (int j = 1; j <= 8; j++)
+        {
+            int boardPosition = i + j;
+            if (CheckIfPawnReachedEnd(GetPieceTypeFromBoardPosition(boardPosition), boardPosition))
+            {
+                DrawPawnPromotion(GetPieceTypeFromBoardPosition(boardPosition), boardSettings, boardPosition);
+            }
+        }
+    }
+    
 }
 
 void chessEngine_exit(void)
