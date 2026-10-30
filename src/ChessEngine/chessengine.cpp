@@ -1269,7 +1269,7 @@ void chessEngine_update(Board_Settings boardSettings)
         }
         else
         {
-            gameTurnState == TURN_PLAYER ? Player_Primary_Hand(6,6) : Player_Secondary_Hand(6,6);
+            gameTurnState == TURN_PLAYER ? DrawWithoutAnimation(1, 6, 6) : DrawWithoutAnimation(0, 6, 6);
         }
         startSwapPos = 0;
     }

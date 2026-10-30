@@ -45,6 +45,9 @@
     <ClCompile Include="src\Game\vsplayergame.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Animation\animation.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Game\gamemechanics.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -81,6 +84,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Game\vsplayergame.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Animation\animation.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Game\gamemechanics.h">
