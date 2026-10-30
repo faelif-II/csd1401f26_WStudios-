@@ -495,9 +495,9 @@ void card_logic_update(Board_Settings boardSettings)
 	}
 
 	//// drawing from deck mechanic
-	//if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize != max_handsize) { // put blackjack win mechanic here
-	//	Player_Primary_Hand();
-	//}
+	if (CP_Input_KeyTriggered(KEY_SPACE) && current_handsize != max_handsize) { // put blackjack win mechanic here
+		Player_Primary_Hand();
+	}
 
 	// layout of cards on the x axis
 	Layout(x);
