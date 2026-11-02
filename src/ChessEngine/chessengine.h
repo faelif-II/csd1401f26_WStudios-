@@ -85,6 +85,7 @@ int isSummonOnValidPosition(int boardPos, PIECE_TYPE pType);
 void AddToListCooldown(int boardPos, PIECE_TYPE ptype);
 void UpdateCooldownOnNewTurn();
 int CheckIfPieceHasACooldown(int boardPos);
+void ClearCooldownOnBoardPosition(int boardPos);
 void DrawCooldownOnBoard(Board_Settings boardset);
 void StartSwap(int startPos);
 void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard);
