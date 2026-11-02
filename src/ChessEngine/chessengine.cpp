@@ -939,6 +939,15 @@ void UpdateCooldownOnNewTurn()
     }
 }
 
+void ClearAllCooldownOnBoard()
+{
+    for (int i = 0; i < COOLDOWN_MAXSIZE; i++)
+    {
+        cooldownList[i].cooldownCount = 0;
+        cooldownList[i].boardPosition = 0;
+    }
+}
+
 // O(n) time complexity each time when successful probably need to fix
 // Maybe use hash map to check each piece
 /// return index of cooldownList, return -1 if doesnt exist
@@ -1065,6 +1074,7 @@ void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard)
         if (DrawButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), resetButton))
         {
             chessEngine_init(gameBoard);
+            ClearAllCooldownOnBoard();
             *event = EVENT_INPROGRESS;
         }
     }

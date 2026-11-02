@@ -150,7 +150,7 @@ void game_update()
 	//Check rewards and finish the previous ability draw before playing the next animation frame
 	card_logic_update(boardSettings);
 	//Run once per frame , otherwise a reward can start an animation but never move towards the hand
-	Update_Draw(); //Play own turn ability card animations in single player too
+	//Update_Draw(); //Play own turn ability card animations in single player too
 
 	if (isWhiteKingEaten)
 	{

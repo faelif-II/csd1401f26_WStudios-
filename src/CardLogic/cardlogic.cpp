@@ -46,8 +46,6 @@ int pending_blackjack_draws = 0;
 int pending_blackjack_draws_secondary = 0;
 //Off turn wins are kept separate so they never start an animation on the next turn
 //If the hand is full , keep the instant reward here until there is space and still skip its animation
-static int pending_blackjack_instant_draws = 0;
-static int pending_blackjack_instant_draws_secondary = 0;
 
 
 Card deck[deck_size]; // defines array deck as type "card", it contains values up to the number of cards to be input (defined by deck_size)
@@ -220,6 +218,14 @@ void DrawWithoutAnimation(int player, int upperlimit = 0, int lowerlimit = deck_
 	player ? current_handsize++ : current_handsize_secondary++;
 }
 
+static bool handHasSpace(int handsize, int playerId)
+{
+		//handsize is a local copy , adding 1 here does not change the real hand size
+		//Example , 4 cards in the hand and 1 moving card use all 5 slots , so this hand has no space
+		if (drawingPlayer == playerId) handsize++;
+		//Return true if there is a free slot , false if the actual and moving cards already fill the hand
+		return handsize < max_handsize;
+}
 
 //Save one ability card reward when the player wins Blackjack
 void card_logic_award_blackjack_win(int id)
@@ -229,13 +235,12 @@ void card_logic_award_blackjack_win(int id)
 	//These IDs select a hand , gameTurnState separately tells us whose chess turn it is
 	if (id == 1) {
 		//A Black win during Black's turn waits for an animation , a Black win during White's turn waits for direct delivery
-		if (gameTurnState == TURN_PLAYER) pending_blackjack_draws++;
-		else pending_blackjack_instant_draws++;
+		pending_blackjack_draws++;
+		//else pending_blackjack_instant_draws++;
 	}
 	else {
-		//A White win during White's turn waits for an animation , a White win during Black's turn waits for direct delivery
-		if (gameTurnState == TURN_OPPONENT) pending_blackjack_draws_secondary++;
-		else pending_blackjack_instant_draws_secondary++;
+		pending_blackjack_draws_secondary++;
+		//else pending_blackjack_instant_draws_secondary++;
 	}
 }
 
@@ -274,54 +279,54 @@ static void finishAbilityDraw(void)
 	Reset_Draw(); //Stop the finished animation or quietly finish it when the turn changes
 }
 
-//Check both players before the turn checks below can return early
-static void updateBlackjackRewards(void)
-{
-	//Finish or quietly complete the previous card before trying to start another reward
-	finishAbilityDraw();
-	//Temporary positions for a new draw , Draw_To_Hand copies the chosen destination into the animation request
-	float cardPositions[max_handsize] = {};
-
-	//Off turn wins add cards directly , even when the other player has a draw animation running
-	//while delivers all waiting instant rewards that fit , a full hand leaves the remaining rewards waiting
-	while (pending_blackjack_instant_draws > 0 && handHasSpace(current_handsize, 1)) {
-		//Add one random ability card to Black's right hand without calling Start_Draw
-		Player_Primary_Hand();
-		//Remove one waiting reward only after the card has been added
-		pending_blackjack_instant_draws--;
-	}
-	while (pending_blackjack_instant_draws_secondary > 0 && handHasSpace(current_handsize_secondary, 0)) {
-		//White uses its own counter and left hand , this also runs during Black's turn
-		Player_Secondary_Hand();
-		pending_blackjack_instant_draws_secondary--;
-	}
-
-	//Black plays an animation on Black's turn , otherwise add the waiting card directly
-	if (pending_blackjack_draws > 0 && handHasSpace(current_handsize, 1)) {
-		if (gameTurnState == TURN_PLAYER) {
-			//Draw_To_Hand returns false if an animation is busy , only subtract the reward when it returns true
-			if (Draw_To_Hand(&current_handsize, primaryhand, cardPositions)) pending_blackjack_draws--;
-		}
-		else {
-			//Black won on an earlier Black turn but the turn changed before this reward could animate
-			//Give the card directly now so an old animation does not start during White's turn
-			Player_Primary_Hand();
-			pending_blackjack_draws--;
-		}
-	}
-	//White follows the same rule and uses White's left hand for the animation
-	if (pending_blackjack_draws_secondary > 0 && handHasSpace(current_handsize_secondary, 0)) {
-		if (gameTurnState == TURN_OPPONENT) {
-			//Start White's animation only on White's turn , leave the reward waiting if another card is moving
-			if (Draw_To_Hand(&current_handsize_secondary, secondaryhand, cardPositions)) pending_blackjack_draws_secondary--;
-		}
-		else {
-			//If White's turn ended before delivery , give the card directly without an animation
-			Player_Secondary_Hand();
-			pending_blackjack_draws_secondary--;
-		}
-	}
-}
+////Check both players before the turn checks below can return early
+//static void updateBlackjackRewards(void)
+//{
+//	//Finish or quietly complete the previous card before trying to start another reward
+//	finishAbilityDraw();
+//	//Temporary positions for a new draw , Draw_To_Hand copies the chosen destination into the animation request
+//	float cardPositions[max_handsize] = {};
+//
+//	//Off turn wins add cards directly , even when the other player has a draw animation running
+//	//while delivers all waiting instant rewards that fit , a full hand leaves the remaining rewards waiting
+//	while (pending_blackjack_instant_draws > 0 && handHasSpace(current_handsize, 1)) {
+//		//Add one random ability card to Black's right hand without calling Start_Draw
+//		DrawWithoutAnimation(1);
+//		//Remove one waiting reward only after the card has been added
+//		pending_blackjack_instant_draws--;
+//	}
+//	while (pending_blackjack_instant_draws_secondary > 0 && handHasSpace(current_handsize_secondary, 0)) {
+//		//White uses its own counter and left hand , this also runs during Black's turn
+//		DrawWithoutAnimation(0);
+//		pending_blackjack_instant_draws_secondary--;
+//	}
+//
+//	//Black plays an animation on Black's turn , otherwise add the waiting card directly
+//	if (pending_blackjack_draws > 0 && handHasSpace(current_handsize, 1)) {
+//		if (gameTurnState == TURN_PLAYER) {
+//			//Draw_To_Hand returns false if an animation is busy , only subtract the reward when it returns true
+//			//if (Draw_To_Hand(&current_handsize, primaryhand, cardPositions)) pending_blackjack_draws--;
+//		}
+//		else {
+//			//Black won on an earlier Black turn but the turn changed before this reward could animate
+//			//Give the card directly now so an old animation does not start during White's turn
+//			//DrawWithoutAnimation(0);
+//			pending_blackjack_draws--;
+//		}
+//	}
+//	//White follows the same rule and uses White's left hand for the animation
+//	if (pending_blackjack_draws_secondary > 0 && handHasSpace(current_handsize_secondary, 0)) {
+//		if (gameTurnState == TURN_OPPONENT) {
+//			//Start White's animation only on White's turn , leave the reward waiting if another card is moving
+//			//if (Draw_To_Hand(&current_handsize_secondary, secondaryhand, cardPositions)) pending_blackjack_draws_secondary--;
+//		}
+//		else {
+//			//If White's turn ended before delivery , give the card directly without an animation
+//			//DrawWithoutAnimation(1);
+//			pending_blackjack_draws_secondary--;
+//		}
+//	}
+//}
 
 
 // checks whether mouse cursor is hovering over a certain card
@@ -447,8 +452,6 @@ void card_logic_init(void)
 	//Clear both animated counters and both instant counters so rewards cannot carry over from the previous game
 	pending_blackjack_draws = 0;
 	pending_blackjack_draws_secondary = 0;
-	pending_blackjack_instant_draws = 0;
-	pending_blackjack_instant_draws_secondary = 0;
 	//Clear the saved animation owner and card before resetting the shared animation queue
 	drawingPlayer = -1;
 	drawingCard = {};
@@ -503,7 +506,7 @@ void card_logic_update(Board_Settings boardSettings)
 {
 	//This runs before the early return below so an off turn player can still receive a Blackjack reward
 	//Call it once here for both hands , card_logic_update_player2 does not need to call it again
-	updateBlackjackRewards(); //Deliver rewards for either player on every turn
+	//updateBlackjackRewards(); //Deliver rewards for either player on every turn
 	float x[max_handsize] = { 0 }; // store each cards x position
 
 	if (gameTurnState != TURN_PLAYER) { // player turn logic

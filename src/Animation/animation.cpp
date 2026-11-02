@@ -7,6 +7,7 @@
 
 
 float movement = 0.0f; // movement speed of card;
+int animation_finish = 1;
 
 typedef struct AnimationQueue
 {
