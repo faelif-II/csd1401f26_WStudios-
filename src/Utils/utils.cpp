@@ -18,6 +18,20 @@ int IsMouseOverButton(float mouseX, float mouseY, button btn)
     return (mouseX >= btn.x - halfW && mouseX <= btn.x + halfW && mouseY >= btn.y - halfH && mouseY <= btn.y + halfH);
 }
 
+int DrawButton(float mouseX, float mouseY, button btn)
+{
+	int isMouseOver = IsMouseOverButton(mouseX, mouseY, btn);
+	isMouseOver ? CP_Settings_Fill(btn.hoverColor) : CP_Settings_Fill(btn.baseColor);
+	CP_Settings_RectMode(CP_POSITION_CENTER);
+	CP_Graphics_DrawRect(btn.x, btn.y, btn.width, btn.height);
+
+	CP_Settings_TextSize(btn.height - 10.0f);
+	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
+	CP_Font_DrawText(btn.label, btn.x, btn.y);
+
+	return (CP_Input_MouseReleased(MOUSE_BUTTON_1) && isMouseOver) ? 1 : 0;
+}
+
 void DrawHeart(float size, float posX, float posY)
 {
 	CP_Graphics_BeginShape();
