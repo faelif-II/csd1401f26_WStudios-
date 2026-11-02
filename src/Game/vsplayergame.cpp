@@ -59,12 +59,10 @@ void vsplayergame_init()
 	vsPlayerTurnButton.x = CP_System_GetWindowWidth() / 2;
 	vsPlayerTurnButton.y = CP_System_GetWindowHeight() - 100.0f;
 
-	//Set up both ability hands for Blackjack rewards
-	//Black uses the primary right hand , White uses the secondary left hand
+	//Set up the shared ability hand for Blackjack rewards
 	card_logic_init();
 	//True creates two separate Blackjack games on the left and right
 	//Each player starts with one coin and their panel closed
-	//true chooses two player mode , each panel keeps its own Blackjack deck , cards , score and coins
 	blackjackInit(true);
 }
 
@@ -142,7 +140,6 @@ void vsplayergame_update()
 	
 	// CARD LOGIC ===============================================================================
 	card_logic_update(vsPlayerBoardSettings);
-	//Then update White's hand , inactive hands display their card backs
 	card_logic_update_player2(vsPlayerBoardSettings);
 	// CARD LOGIC ===============================================================================
 
@@ -150,7 +147,6 @@ void vsplayergame_update()
 	// BLACKJACK LOGIC ==========================================================================
 	//Update and draw both players' Blackjack games
 	//Use the board centre and square size to place the panels beside the board
-	//Each panel passes its own hand ID when it wins so the reward goes to the matching ability hand
 	blackjackUpdate(vsPlayerBoardSettings.positionX, vsPlayerBoardSettings.squareSize);
 	// BLACKJACK LOGIC ==========================================================================
 
@@ -184,7 +180,6 @@ void vsplayergame_exit()
 	free(vsPlayerBoard);
 	chessEngine_exit();
 	//Free the shared ability card images
-	//Stop the ability animation first so it cannot keep using an image after leaving this game
 	card_logic_exit();
 	//Free the Blackjack images and clear both games
 	blackjackExit();
