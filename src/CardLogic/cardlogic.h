@@ -43,9 +43,7 @@ void card_logic_init(void);
 void card_logic_update(Board_Settings boardSettings);
 void card_logic_update_player2(Board_Settings boardSettings);
 //Save one ability card reward for a Blackjack win
-//Own turn wins animate , off turn wins go straight into the winning player's hand when there is space
-//id 1 is the primary right hand , id 0 is the secondary left hand
-//A full hand keeps the reward waiting , off turn rewards still skip animation when a slot opens later
+//card_logic_update draws it when the hand has space
 void card_logic_award_blackjack_win(int id);
 //void card_logic_update_player2(Board_Settings boardSettings);
 void card_logic_exit(void);

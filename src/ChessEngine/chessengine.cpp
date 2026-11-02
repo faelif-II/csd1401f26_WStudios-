@@ -1172,9 +1172,8 @@ void NewTurn()
     UpdateCooldownOnNewTurn();
     moves = 1;
 
-    //Award a coin to the player whose chess turn has just started
+    // Award a coin only when the turn changes back to the player.
     //Give the primary player a Blackjack coin when their turn starts
-    //TURN_PLAYER is Black in two player mode , argument 0 adds to the right Blackjack panel
     if (gameTurnState == TURN_PLAYER)
     {
         blackjackAddCoin(0);
@@ -1182,7 +1181,6 @@ void NewTurn()
     else if (gameTurnState == TURN_OPPONENT)
     {
         //Only give the second player a coin in two player mode
-        //TURN_OPPONENT is White here , blackjackAddCoin ignores this argument during single player AI turns
         blackjackAddCoin(1);
     }
 }
