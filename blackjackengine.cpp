@@ -1110,9 +1110,9 @@ void blackjackInit(bool versusMode)
     //Load the card back , try another path if running from the bin folder
     if (blackjackBackImage == NULL)
     {
-        blackjackBackImage = CP_Image_Load("Assets/Cards/placeholder1.png");
+        blackjackBackImage = CP_Image_Load("Assets/Cards/Card_Back.png");
         if (blackjackBackImage == NULL)
-            blackjackBackImage = CP_Image_Load("../../Assets/Cards/placeholder1.png");
+            blackjackBackImage = CP_Image_Load("../../Assets/Cards/Card_Back.png");
     }
     twoPlayerMode = versusMode;   //True for two players , false for single player
     //Clear the old games , active starts false so Start Blackjack is shown

@@ -5,6 +5,7 @@
 #include "../../blackjackengine.h"
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"
+#include "../Game/gamemechanics.h"
 #include <stdbool.h>
 #include <stdlib.h>
 
@@ -121,10 +122,9 @@ void vsplayergame_update()
 		{
 			player1Life--;
 			vsPlayerGameWinState = EVENT_WIN;
+			
 		}
-		CP_Settings_TextSize(60.0f);
-		CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-		CP_Font_DrawText("YOU WIN!", CP_System_GetWindowWidth() / 2, 140.0f);
+
 	}
 	else if (isBlackKingEaten)
 	{
@@ -133,22 +133,17 @@ void vsplayergame_update()
 			player2Life--;
 			vsPlayerGameWinState = EVENT_LOSE;
 		}
-		CP_Settings_TextSize(60.0f);
-		CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-		CP_Font_DrawText("YOU LOSE!", CP_System_GetWindowWidth() / 2, 140.0f);
 	}
 	else
 	{
 		vsPlayerGameWinState = EVENT_INPROGRESS;
 	}
 
-	// CARD LOGIC ===================================================================================
-	//The primary update delivers waiting Blackjack rewards for both players before checking whose turn it is
+	
+	// CARD LOGIC ===============================================================================
 	card_logic_update(vsPlayerBoardSettings);
 	//Then update White's hand , inactive hands display their card backs
 	card_logic_update_player2(vsPlayerBoardSettings);
-	//Advance the one shared ability draw animation after the reward and hand checks
-	Update_Draw();
 	// CARD LOGIC ===============================================================================
 
 
@@ -158,6 +153,30 @@ void vsplayergame_update()
 	//Each panel passes its own hand ID when it wins so the reward goes to the matching ability hand
 	blackjackUpdate(vsPlayerBoardSettings.positionX, vsPlayerBoardSettings.squareSize);
 	// BLACKJACK LOGIC ==========================================================================
+
+	// WINSCREEN ================================================================================
+	if (player1Life <= 0 || player2Life <= 0)
+	{
+		int retryClicked = 0, mainMenuClicked = 0;
+		DrawWinLoseScreen((player1Life <= 0) ? 1 : 0, &retryClicked, &mainMenuClicked);
+		if (retryClicked)
+		{
+			ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard));
+			player1Life = 3;
+			player2Life = 3;
+		}
+		else if (mainMenuClicked)
+		{
+			CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
+		}
+		
+	}
+	else
+	{
+		ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard));
+	}
+	
+	// WINSCREEN ================================================================================
 }
 
 void vsplayergame_exit()
