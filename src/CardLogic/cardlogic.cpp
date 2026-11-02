@@ -61,11 +61,11 @@ static const char* card_files[deck_size] = { // list of card locations, to be ca
 	"../../Assets/Cards/placeholder1.png",
 	"../../Assets/Cards/Card_Ability_Swap_Placeholder.png",
 	"../../Assets/Cards/Card_Ability_ExtraTurn_Placeholder.png",
-	"../../Assets/Cards/Card_Ability_PromotePawn_Placeholder.png",
-	"../../Assets/Cards/Card_Ability_PromoteRook_Placeholder.png",
-	"../../Assets/Cards/Card_Ability_PromoteBishop_Placeholder.png",
-	"../../Assets/Cards/Card_Ability_PromoteKnight_Placeholder.png",
-	"../../Assets/Cards/Card_Ability_PromoteQueen_Placeholder.png"
+	"../../Assets/Cards/Ability_Card_ChangePawn.png",
+	"../../Assets/Cards/Ability_Card_ChangeRook.png",
+	"../../Assets/Cards/Ability_Card_ChangeBishop.png",
+	"../../Assets/Cards/Ability_Card_ChangeKnight.png",
+	"../../Assets/Cards/Ability_Card_ChangeQueen.png"
 };
 static const char* card_names[deck_size] = { 
 	"rook",
@@ -380,7 +380,9 @@ void card_logic_init(void)
 		card_ymovement_secondary[i] = height;
 	}
 	
-	for (int i = 0; i < 3; i++)
+	DrawWithoutAnimation(0,0,4);
+	DrawWithoutAnimation(1,0,4);
+	for (int i = 0; i < 2; i++)
 	{
 		DrawWithoutAnimation(0);
 		DrawWithoutAnimation(1);

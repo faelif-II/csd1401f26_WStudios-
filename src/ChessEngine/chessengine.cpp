@@ -958,6 +958,16 @@ int CheckIfPieceHasACooldown(int boardPos)
     return -1;
 }
 
+void ClearCooldownOnBoardPosition(int boardPos)
+{
+    int index = CheckIfPieceHasACooldown(boardPos);
+    if (index != -1)
+    {
+        cooldownList[index].cooldownCount = 0;
+        cooldownList[index].boardPosition = 0;
+    }
+}
+
 void DrawCooldownOnBoard(Board_Settings boardset)
 {
     for (int i = 0; i < COOLDOWN_MAXSIZE; i++)
@@ -1243,6 +1253,7 @@ void chessEngine_update(Board_Settings boardSettings)
         {
             moves--;
             UpdateBoardPosition(selectedPosition, moveToPosition);
+            ClearCooldownOnBoardPosition(moveToPosition);
         }
 
         selectedPosition = 0;
