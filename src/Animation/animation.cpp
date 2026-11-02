@@ -25,6 +25,26 @@ float cardwidth_change = cardwidth; // width and height movement for drawn card
 float cardheight_change = cardheight;
 AnimationQueue queue[20];
 
+//Clear the ability card animation when it finishes , the turn changes or a new game starts
+void Reset_Draw()
+{
+	//The shared queue has 20 positions , {} clears each request and sets its exist value back to 0
+	//Clearing every request prevents an old ability card animation from appearing on a later turn
+	for (int i = 0; i < 20; ++i) queue[i] = {};
+	//Stage 0 is the start of an ability draw , the card travelling from the bottom towards the middle
+	animation_stage = 0;
+	//0 means no distance travelled yet , a new request must start at its starting position
+	movement = 0.0f;
+	//Restore the normal width and height defined in cardlogic.h , remove any leftover flip or hover size
+	cardwidth_change = cardwidth;
+	cardheight_change = cardheight;
+	//Clear the old screen position , Drawing_Anim calculates the next card's position from its new request
+	fly_x = 0.0f;
+	fly_y = 0.0f;
+	//Clear the finished signal so Card Logic cannot add the same reward a second time
+	animation_finish = 0;
+}
+
 
 // queue up cards to be drawn
 void Add_To_Queue(AnimationQueue anim)
