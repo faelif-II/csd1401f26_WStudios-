@@ -6,6 +6,7 @@
 #include "../CardLogic/cardlogic.h"
 //The ability animation functions are used below when a Blackjack win awards an ability card
 #include "../Animation/animation.h"
+#include "../History/history.h"
 #include <stdio.h>
 
 CP_Color backgroundColor;
@@ -186,6 +187,9 @@ void game_update()
 	// Enemy profile
 	DrawEnemyProfile();
 	
+	// History Chatboard
+	DrawHistoryMessageBoard();
+
 	// Next turn button
 	TurnButton.x = windowWidth - 20.0f - (TurnButton.width / 2);
 	TurnButton.y = windowHeight / 2;
@@ -216,6 +220,8 @@ void game_update()
 	//Draw Blackjack last so it stays above the other game drawings
 	//Pass the chess board centre and one square's size so Blackjack can find the board's edges
 	blackjackUpdate(boardSettings.positionX, boardSettings.squareSize);
+
+	
 }
 
 void game_exit()
