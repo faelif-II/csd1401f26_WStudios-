@@ -6,6 +6,7 @@
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"
 #include "../Game/gamemechanics.h"
+#include "../History/history.h"
 #include <stdbool.h>
 #include <stdlib.h>
 
@@ -146,6 +147,7 @@ void vsplayergame_update()
 	card_logic_update_player2(vsPlayerBoardSettings);
 	// CARD LOGIC ===============================================================================
 
+	DrawHistoryMessageBoard();
 
 	// BLACKJACK LOGIC ==========================================================================
 	//Update and draw both players' Blackjack games
@@ -175,6 +177,8 @@ void vsplayergame_update()
 	{
 		ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard));
 	}
+
+
 	
 	// WINSCREEN ================================================================================
 }

@@ -117,6 +117,7 @@
     <ClCompile Include="src\CardLogic\cardlogic.cpp" />
     <ClCompile Include="src\Game\gamemechanics.cpp" />
     <ClCompile Include="src\Game\vsplayergame.cpp" />
+    <ClCompile Include="src\History\history.cpp" />
     <ClCompile Include="src\main.cpp">
       <RuntimeLibrary>MultiThreadedDebugDll</RuntimeLibrary>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -299,6 +300,7 @@
     <ClInclude Include="src\CardLogic\cardlogic.h" />
     <ClInclude Include="src\Game\gamemechanics.h" />
     <ClInclude Include="src\Game\vsplayergame.h" />
+    <ClInclude Include="src\History\history.h" />
     <ClInclude Include="src\MainMenu\mainmenu.h" />
     <ClInclude Include="src\Settings\settings.h" />
     <ClInclude Include="src\Utils\utils.h" />

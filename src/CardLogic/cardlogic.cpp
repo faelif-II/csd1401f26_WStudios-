@@ -3,6 +3,7 @@
 #include "../Utils/utils.h"
 #include "../ChessEngine/chessengine.h"
 #include "../Animation/animation.h"
+#include "../History/history.h"
 #include <stdio.h>
 #include <math.h>
 #include <stdbool.h>
@@ -63,10 +64,10 @@ static Card drawingCard = {};
 //Cards have to be ordered from lowest rarity to highest rarity
 static const char* card_files[deck_size] = { // list of card locations, to be called upon
 	"../../Assets/Cards/Summon_Card_Rook.png",
-	"../../Assets/Cards/Summon_Card_Queen.png",
+	"../../Assets/Cards/Summon_Card_Bishop.png",
 	"../../Assets/Cards/Summon_Card_Pawn.png",
 	"../../Assets/Cards/Summon_Card_Knight.png",
-	"../../Assets/Cards/Summon_Card_Bishop.png",
+	"../../Assets/Cards/Summon_Card_Queen.png",
 	"../../Assets/Cards/placeholder1.png",
 	"../../Assets/Cards/Card_Ability_Swap_Placeholder.png",
 	"../../Assets/Cards/Card_Ability_ExtraTurn_Placeholder.png",
@@ -77,26 +78,26 @@ static const char* card_files[deck_size] = { // list of card locations, to be ca
 	"../../Assets/Cards/Ability_Card_ChangeQueen.png"
 };
 static const char* card_names[deck_size] = { 
-	"rook",
-	"queen",
-	"pawn",
-	"knight",
-	"bishop",
-	"placeholder1",
-	"swap",
-	"extraturn",
-	"promotepawn",
-	"promoterook",
-	"promotebishop",
-	"promoteknight",
-	"promotequeen"
+	"SUMMON ROOK",
+	"SUMMON BISHOP",
+	"SUMMON PAWN",
+	"SUMMON KNIGHT",
+	"SUMMON QUEEN",
+	"FIREBALL",
+	"SWAP",
+	"EXTRA TURN",
+	"CHANGE PAWN",
+	"CHANGE ROOK",
+	"CHANGE BISHOP",
+	"CHANGE KNIGHT",
+	"CHANGE QUEEN"
 }; // list of card names to be given
 static const abilityID card_ability[deck_size] = { 
-	ability_summonrook, 
-	ability_summonqueen, 
-	ability_summonpawn, 
-	ability_summonknight, 
-	ability_summonbishop, 
+	ability_summonrook,
+	ability_summonbishop,
+	ability_summonpawn,
+	ability_summonknight,
+	ability_summonqueen,
 	ability_fireball,
 	ability_swap,
 	ability_extraturn,
@@ -188,6 +189,17 @@ void ability_use(abilityID id, int boardPos)
 	default:
 		printf("error");
 	}
+
+	// Write to message board
+	if (id != ability_swap)
+	{
+		char buffer[HISTORY_MAXMESSAGE_LENGTH];
+		sprintf_s(buffer, 40, "[%s] used [%s] at [%c%d]",
+			gameTurnState == TURN_PLAYER ? "PLAYER" : "OPPONENT", card_names[(int)id]
+			, 'a' + boardPos / 10 - 1, boardPos % 10);
+		LogHistoryMessage(buffer);
+	}
+
 }
 
 
