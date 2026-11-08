@@ -4,6 +4,7 @@
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"
 #include "../CardLogic/cardlogic.h"
+#include "../bot/bot_ai.h"
 #include <stdio.h>
 
 
@@ -19,14 +20,14 @@ char gameBoard[GRID][GRID] = {
 					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
 					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
 					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
-					{ ' ' , ' ' , ' ' , 'K' , ' ' , ' ' , ' ' , ' ' }
+					{ ' ' , ' ' , ' ' , 'k' , ' ' , ' ' , ' ' , ' ' }
 };
 
 //Boolean for Blackjack
 bool blackjackActive = false;
 
 int playerLife = 3;
-int enemyLife = 3;
+// int enemyLife = 3;
 EVENT_WINSTATE gameWinState;
 
 // End turn button
@@ -55,7 +56,7 @@ void DrawEnemyProfile()
 	CP_Graphics_DrawRect(windowWidth / 2 + boardSettings.squareSize, 180.0f + paddingY, width, height);
 
 	// Enemy Health
-	DrawHealth(enemyLife, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f + paddingY + height - 10.0f);
+	DrawHealth(bot.lives, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f + paddingY + height - 10.0f);
 }
 
 void DrawGameHistory()
@@ -105,6 +106,8 @@ void game_init()
 
 	board = InitBoard(gameBoard);
 	chessEngine_init(board);
+	bot_init(3);
+	bot_place_king();
 	//Set up the ability hand so Blackjack wins can give it a card
 	card_logic_init();
 	//False creates one Blackjack game on the right
@@ -112,9 +115,8 @@ void game_init()
 	blackjackInit(false);
 
 	gameTurnState = TURN_PLAYER;
-
-
-
+	
+	
 	TurnButton.baseColor = CP_Color_Create(255, 255, 255, 255);
 	TurnButton.hoverColor = CP_Color_Create(100, 100, 100, 255);
 	TurnButton.height = 80.0f;
@@ -148,12 +150,13 @@ void game_update()
 	chessEngine_update(boardSettings);
 	//Update the ability hand and draw any waiting Blackjack reward
 	card_logic_update(boardSettings);
-
+	bot_update();
+	
 	if (isWhiteKingEaten)
 	{
 		if (gameWinState != EVENT_WIN)
 		{
-			enemyLife--;
+			playerLife--;
 			gameWinState = EVENT_WIN;
 		}
 		CP_Settings_TextSize(60.0f);
@@ -164,7 +167,7 @@ void game_update()
 	{
 		if (gameWinState != EVENT_LOSE)
 		{
-			playerLife--;
+			bot.lives--;
 			gameWinState = EVENT_LOSE;
 		}
 		CP_Settings_TextSize(60.0f);
