@@ -891,6 +891,9 @@ void AddToListCooldown(int boardPos, PIECE_TYPE ptype)
     case W_QUEEN:
         pieceCooldown.cooldownCount = 4;
         break;
+    case B_KING:
+        pieceCooldown.cooldownCount = 0;
+        break;
     }
 
     int exists = CheckIfPieceHasACooldown(boardPos);
