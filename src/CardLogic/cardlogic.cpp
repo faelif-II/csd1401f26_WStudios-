@@ -676,3 +676,28 @@ void card_logic_exit(void)
 	}
 	CP_Image_Free(back);
 }
+
+int bot_get_handsize()
+{
+	return current_handsize_secondary;
+}
+
+int bot_get_card_ability(int index, int boardPos)
+{
+	if (index >= 0 && index < current_handsize_secondary)
+	{
+		return secondaryhand[index].ability;
+	}
+	return -1;
+}
+
+void bot_use_card(int index, int boardPos)
+{
+	if (index >= 0 && index < current_handsize_secondary)
+	{
+		held_secondary = index;
+		ability_use(secondaryhand[index].ability, boardPos);
+		
+		held = -1;
+	}
+}
