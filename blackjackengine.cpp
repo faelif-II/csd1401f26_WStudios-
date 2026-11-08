@@ -684,3 +684,26 @@ void blackjackAddCoin(int turn)
     else if (turn == 1 && twoPlayerMode)
         blackjackSecondary.coins++;
 }
+
+void blackjackBotPlay(void)
+{
+    blackjackGame& game = blackjackSecondary;
+    
+    game.panelOpen = true;
+
+    if (!game.active && game.coins > 0)
+    {
+        startRound(game);
+    }
+    else if (game.active)
+    {
+        if (game.playerTotal < 17)
+        {
+            hit(game);
+        }
+        else
+        {
+            stand(game);
+        }
+    }
+}

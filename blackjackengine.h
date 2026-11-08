@@ -17,5 +17,7 @@ void blackjackUpdate(float boardCenterX, float squareSize);
 //Free images and clear Blackjack when leaving the chess game
 void blackjackExit(void);
 
+void blackjackBotPlay(void);
+
 //Turn 0 gives primary a coin , turn 1 gives secondary a coin in two player mode
 void blackjackAddCoin(int turn);
