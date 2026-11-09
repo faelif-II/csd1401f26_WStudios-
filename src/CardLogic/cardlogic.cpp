@@ -3,6 +3,7 @@
 #include "../Utils/utils.h"
 #include "../ChessEngine/chessengine.h"
 #include "../Animation/animation.h"
+#include "../../blackjackengine.h"
 #include <stdio.h>
 #include <math.h>
 #include <stdbool.h>
@@ -12,6 +13,9 @@
 CP_Vector primaryuser; // define the area of where the player 1 will hold their cards
 CP_Vector secondaryuser; // define the area of where player 2 will hold their cards
 CP_Image back = NULL;
+CP_Font RockSalt;
+CP_Vector primarydiscard;
+CP_Vector secondarydiscard;
 
 
 float hand_width = 940.0f; // users hand width and height
@@ -25,6 +29,8 @@ float card_gap = -80.0f; // dist between each card in the hand
 
 unsigned int drawn = 0; // drawn card from deck
 unsigned int weight = 0; // weight for card rarity
+float discard_x = 250.0f;
+float discard_y = 250.0f;
 
 
 // primary player hand
@@ -195,13 +201,16 @@ void Draw_To_Hand(int* handsize, float center_x, float rest_y)
 	int waiting = Cards_In_Queue(); // number of cards in draw queue
 	if (*handsize + waiting >= max_handsize) return; // ensure handsize cannot be drawn past limit
 	
-	Card_Weight();
-	float next_x[max_handsize] = { 0 };
-	Layout(next_x, *handsize + waiting + 1, center_x);
+	Card_Weight(); // call card weight to get a weight value, which determines what card is to be drawn
+	float next_x[max_handsize] = { 0 }; // initialise x axis of cards to be zero
+	Layout(next_x, *handsize + waiting + 1, center_x); // pass values to layout which returns measurements for exact areas the cards have to be in
 	float target_x = next_x[*handsize + waiting]; // initialise where on the hand the card needs to land at
 	Start_Draw(handsize, target_x, rest_y, deck[drawn]);
 }
 
+
+// first initialisation when new game starts
+// drawing of a single card into user hand
 void DrawWithoutAnimation(int player, int upperlimit = 0, int lowerlimit = deck_size - 1)
 {
 	Card_Weight(upperlimit, lowerlimit);
@@ -341,6 +350,13 @@ void Mouse_Grab_Secondary(void)
 }
 
 
+void Remove_Card(Card hand[], int* handsize, int index)
+{
+	for (int i = index; i < *handsize - 1; i++) {
+		hand[i] = hand[i + 1];
+	}
+	(*handsize)--;
+}
 
 
 void card_logic_init(void)
@@ -358,8 +374,11 @@ void card_logic_init(void)
 
 	// everything else
 	back = CP_Image_Load("../../Assets/Cards/Card_Back.png");
+	RockSalt = CP_Font_Load("../../Assets/RockSalt-Regular.ttf");
 	primaryuser = CP_Vector_Set(width * 0.8f, height);
 	secondaryuser = CP_Vector_Set(width * 0.2f, height);
+	primarydiscard = CP_Vector_Set(width * 0.925f, height * 0.72f);
+	secondarydiscard = CP_Vector_Set(width * 0.075f, height * 0.72f);
 	
 	// loading up all images and naming each of them
 	for (int i = 0; i < deck_size; i++) {
@@ -394,6 +413,8 @@ void card_logic_init(void)
 void card_logic_update(Board_Settings boardSettings)
 {
 	float x[max_handsize] = { 0 }; // store each cards x position
+
+	CP_Graphics_DrawRect(primarydiscard.x, primarydiscard.y, discard_x, discard_y); // temporary square to show discard area
 
 	if (gameTurnState != TURN_PLAYER) { // player turn logic
 		Layout(x, current_handsize, primaryuser.x);
@@ -437,7 +458,6 @@ void card_logic_update(Board_Settings boardSettings)
 	}
 
 
-
 	Card landed;
 	if (Update_Draw(&landed)) { // card has landed in hand
 		primaryhand[current_handsize] = landed; // increment handsize by adding drawn card
@@ -455,12 +475,33 @@ void card_logic_update(Board_Settings boardSettings)
 	Hand_Animate(dt);
 
 
+	// check whether a card is being held and over the discard area
+	// if both checks returns true, bool over_discard return true
+	bool over_discard = (held != -1) && card_selection(primarydiscard.x, primarydiscard.y, discard_x, discard_y, mouse_x, mouse_y);
+
+	// card removal
+	if (over_discard && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // 
+		blackjackAddCoin(1); // give the user a coin when card is removed
+		Remove_Card(primaryhand, &current_handsize, held); // removal of card from hand
+		held = -1; // reset held and hovered values
+		hovered = -1;
+		over_discard = false; // reset discard hover check
+		Discard_Anim_Reset(); // reset discard animation
+	}
+	if (held != -1) {
+		Discard_Anim_Update(over_discard); // call for discard animation update if discard check is true
+	}
+	else {
+		Discard_Anim_Reset(); // basically dont call for discard animation at all if discard check is false
+	}
+
+
 	// click and drag cards
 	Mouse_Grab();
 
 
 	// draw card image onto mouse
-	if (held != -1) {
+	if (held != -1 && !over_discard) {
 		int boardPos;
 		if (boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y))
 		{
@@ -482,7 +523,7 @@ void card_logic_update(Board_Settings boardSettings)
 		}
 		else
 		{
-			CP_Image_Draw(primaryhand[held].image, mouse_x, mouse_y, cardwidth, cardheight, 255);
+			Discard_Anim(mouse_x, mouse_y, primaryhand[held]); // discard anim is used to draw the held card at the mouse
 		}
 		
 	}
@@ -497,10 +538,14 @@ void card_logic_update(Board_Settings boardSettings)
 		if (i != held && i != hovered) { // draw cards while none are hovered upon
 			CP_Image_Draw(primaryhand[i].image, x[i], card_ymovement[i], cardwidth, cardheight, 255);
 		}
-		if (hovered != -1 && hovered != held) { // draw a card that is hovered upon
-			CP_Image_Draw(primaryhand[hovered].image, x[hovered], card_ymovement[hovered], cardwidth, cardheight, 255);
-		}
 	}
+	if (hovered != -1 && hovered != held) { // draw a card that is hovered upon
+		CP_Image_Draw(primaryhand[hovered].image, x[hovered], card_ymovement[hovered], cardwidth, cardheight, 255);
+	}
+	if (over_discard && held != -1) { // if card is grabbed and within discard zone
+		Discard_Anim(mouse_x, mouse_y, primaryhand[held]); // call function discard animation
+	}
+
 	Draw_Anim();
 }
 
@@ -509,6 +554,8 @@ void card_logic_update(Board_Settings boardSettings)
 void card_logic_update_player2(Board_Settings boardSettings)
 {
 	float x_secondary[max_handsize] = { 0 }; // store each cards x position
+
+	CP_Graphics_DrawRect(secondarydiscard.x, secondarydiscard.y, discard_x, discard_y); // temporary square to show discard area
 
 	if (gameTurnState != TURN_OPPONENT) {  // player turn logic
 		Layout(x_secondary, current_handsize_secondary, secondaryuser.x);
@@ -553,7 +600,6 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	}
 
 
-
 	Card landed;
 	if (Update_Draw(&landed)) {
 		secondaryhand[current_handsize_secondary] = landed;
@@ -572,12 +618,33 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	Hand_Animate_Secondary(dt);
 
 
+	// check whether a card is being held and over the discard area
+	// if both checks returns true, bool over_discard return true
+	bool over_discard = (held_secondary != -1) && card_selection(secondarydiscard.x, secondarydiscard.y, discard_x, discard_y, mouse_x, mouse_y);
+
+	// card removal
+	if (over_discard && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // 
+		blackjackAddCoin(1); // give the user a coin when card is removed
+		Remove_Card(secondaryhand, &current_handsize_secondary, held_secondary); // removal of card from hand
+		held_secondary = -1; // reset held and hovered values
+		hovered_secondary = -1;
+		over_discard = false; // reset discard hover check
+		Discard_Anim_Reset(); // reset discard animation
+	}
+	if (held_secondary != -1) {
+		Discard_Anim_Update(over_discard); // call for discard animation update if discard check is true
+	}
+	else {
+		Discard_Anim_Reset(); // basically dont call for discard animation at all if discard check is false
+	}
+
+
 	// click and drag cards
 	Mouse_Grab_Secondary();
 
 
 	// draw card image onto mouse
-	if (held_secondary != -1) {
+	if (held_secondary != -1 && !over_discard) {
 	int boardPos;
 		if (boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y))
 		{
@@ -597,7 +664,7 @@ void card_logic_update_player2(Board_Settings boardSettings)
 		}
 		else
 		{
-			CP_Image_Draw(secondaryhand[held_secondary].image, mouse_x, mouse_y, cardwidth, cardheight, 255);
+			Discard_Anim(mouse_x, mouse_y, secondaryhand[held_secondary]); // discard anim is used to draw the held card at the mouse
 		}
 	}
 	else
@@ -611,16 +678,14 @@ void card_logic_update_player2(Board_Settings boardSettings)
 		if (i != held_secondary && i != hovered_secondary) { // draw cards while none are hovered upon
 			CP_Image_Draw(secondaryhand[i].image, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
 		}
-		if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
-			CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
-		}
+	}
+	if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
+		CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
+	}
+	if (over_discard && held_secondary != -1) { // if card is grabbed and within discard zone
+		Discard_Anim(mouse_x, mouse_y, secondaryhand[held_secondary]); // call function discard animation
 	}
 	Draw_Anim();
-	//if (pending_blackjack_draws_secondary > 0 && current_handsize_secondary < max_handsize) {
-	//	Player_Secondary_Hand();//Add one random ability card
-	//	pending_blackjack_draws_secondary--; //One less reward waiting to be drawn
-	//}
-
 }
 
 

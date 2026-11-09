@@ -270,6 +270,7 @@
       <LinkCompiled>true</LinkCompiled>
     </ClCompile>
     <ClCompile Include="src\Settings\settings.cpp" />
+    <ClCompile Include="src\SplashScreen\SplashScreen.cpp" />
     <ClCompile Include="src\Utils\utils.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -301,6 +302,7 @@
     <ClInclude Include="src\Game\vsplayergame.h" />
     <ClInclude Include="src\MainMenu\mainmenu.h" />
     <ClInclude Include="src\Settings\settings.h" />
+    <ClInclude Include="src\SplashScreen\SplashScreen.h" />
     <ClInclude Include="src\Utils\utils.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
