@@ -2,7 +2,7 @@
 #include "../ChessEngine/chessEngine.h"
 #include "../CardLogic/cardlogic.h"
 #include "../Animation/animation.h"
-#include "../../blackjackengine.h"
+#include "../Blackjack/blackjackengine.h"
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"
 #include "../Game/gamemechanics.h"

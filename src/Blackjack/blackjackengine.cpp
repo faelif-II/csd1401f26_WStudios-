@@ -1,8 +1,8 @@
 #include "blackjackengine.h"
 #include "cprocessing.h"
-#include "src/Utils/utils.h"
+#include "../Utils/utils.h"
 //A Blackjack win calls Card Logic to award an ability card to the correct hand
-#include "src/CardLogic/cardlogic.h"
+#include "../CardLogic/cardlogic.h"
 #include <stdio.h>
 #include <cstdlib>
 #include <ctime>

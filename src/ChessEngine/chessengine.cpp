@@ -1,6 +1,6 @@
 #include "cprocessing.h"
 #include "chessengine.h"
-#include "../../blackjackengine.h"
+#include "../Blackjack/blackjackengine.h"
 #include "../CardLogic/cardlogic.h"
 #include "../Utils/utils.h"
 #include "../History/history.h"
