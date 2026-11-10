@@ -109,7 +109,7 @@
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="blackjackengine.cpp" />
+    <ClCompile Include="src\Blackjack\blackjackengine.cpp" />
     <ClCompile Include="src\Animation\animation.cpp" />
     <ClCompile Include="src\ChessEngine\chessengine.cpp" />
     <ClCompile Include="src\Game\game.cpp" />
@@ -117,16 +117,15 @@
     <ClCompile Include="src\CardLogic\cardlogic.cpp" />
     <ClCompile Include="src\Game\gamemechanics.cpp" />
     <ClCompile Include="src\Game\vsplayergame.cpp" />
+    <ClCompile Include="src\History\history.cpp" />
     <ClCompile Include="src\main.cpp">
       <RuntimeLibrary>MultiThreadedDebugDll</RuntimeLibrary>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <Optimization>Disabled</Optimization>
       <SupportJustMyCode>true</SupportJustMyCode>
       <AssemblerOutput>NoListing</AssemblerOutput>
-      <AssemblerListingLocation>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</AssemblerListingLocation>
       <UndefineAllPreprocessorDefinitions>false</UndefineAllPreprocessorDefinitions>
       <BrowseInformation>false</BrowseInformation>
-      <BrowseInformationFile>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</BrowseInformationFile>
       <CompileAs>Default</CompileAs>
       <UseDynamicDebugging>false</UseDynamicDebugging>
       <ConformanceMode>true</ConformanceMode>
@@ -151,37 +150,29 @@
       <LanguageStandard>Default</LanguageStandard>
       <LanguageStandard_C>Default</LanguageStandard_C>
       <MinimalRebuild>false</MinimalRebuild>
-      <ModuleDependenciesFile>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</ModuleDependenciesFile>
-      <ModuleOutputFile>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</ModuleOutputFile>
       <OmitDefaultLibName>false</OmitDefaultLibName>
       <FavorSizeOrSpeed>Neither</FavorSizeOrSpeed>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <ObjectFileName>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</ObjectFileName>
       <CallingConvention>Cdecl</CallingConvention>
-      <ProgramDataBaseFileName>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\vc145.pdb</ProgramDataBaseFileName>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <PrecompiledHeaderOutputFile>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\csd1401f26_WStudios.pch</PrecompiledHeaderOutputFile>
       <PreprocessToFile>false</PreprocessToFile>
       <PreprocessKeepComments>false</PreprocessKeepComments>
       <PreprocessSuppressLineNumbers>false</PreprocessSuppressLineNumbers>
       <RemoveUnreferencedCodeData>true</RemoveUnreferencedCodeData>
       <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
       <ShowIncludes>false</ShowIncludes>
-      <SourceDependenciesFile>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</SourceDependenciesFile>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <BufferSecurityCheck>true</BufferSecurityCheck>
       <SmallerTypeCheck>false</SmallerTypeCheck>
       <SpectreMitigation>false</SpectreMitigation>
       <StructMemberAlignment>Default</StructMemberAlignment>
-      <TrackerLogDirectory>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\csd1401f.A7E88D52.tlog\</TrackerLogDirectory>
       <TranslateIncludes>false</TranslateIncludes>
       <MinimalRebuildFromTracking>true</MinimalRebuildFromTracking>
       <TreatWarningAsError>false</TreatWarningAsError>
       <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
       <UseFullPaths>true</UseFullPaths>
       <WarningLevel>Level3</WarningLevel>
-      <XMLDocumentationFileName>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</XMLDocumentationFileName>
       <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
       <IntelJCCErratum>false</IntelJCCErratum>
       <BuildStlModules>false</BuildStlModules>
@@ -199,10 +190,8 @@
       <Optimization>Disabled</Optimization>
       <SupportJustMyCode>true</SupportJustMyCode>
       <AssemblerOutput>NoListing</AssemblerOutput>
-      <AssemblerListingLocation>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</AssemblerListingLocation>
       <UndefineAllPreprocessorDefinitions>false</UndefineAllPreprocessorDefinitions>
       <BrowseInformation>false</BrowseInformation>
-      <BrowseInformationFile>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</BrowseInformationFile>
       <CompileAs>Default</CompileAs>
       <UseDynamicDebugging>false</UseDynamicDebugging>
       <ConformanceMode>true</ConformanceMode>
@@ -227,37 +216,29 @@
       <LanguageStandard>Default</LanguageStandard>
       <LanguageStandard_C>Default</LanguageStandard_C>
       <MinimalRebuild>false</MinimalRebuild>
-      <ModuleDependenciesFile>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</ModuleDependenciesFile>
-      <ModuleOutputFile>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</ModuleOutputFile>
       <OmitDefaultLibName>false</OmitDefaultLibName>
       <FavorSizeOrSpeed>Neither</FavorSizeOrSpeed>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <ObjectFileName>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</ObjectFileName>
       <CallingConvention>Cdecl</CallingConvention>
-      <ProgramDataBaseFileName>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\vc145.pdb</ProgramDataBaseFileName>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
-      <PrecompiledHeaderOutputFile>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\csd1401f26_WStudios.pch</PrecompiledHeaderOutputFile>
       <PreprocessToFile>false</PreprocessToFile>
       <PreprocessKeepComments>false</PreprocessKeepComments>
       <PreprocessSuppressLineNumbers>false</PreprocessSuppressLineNumbers>
       <RemoveUnreferencedCodeData>true</RemoveUnreferencedCodeData>
       <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
       <ShowIncludes>false</ShowIncludes>
-      <SourceDependenciesFile>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</SourceDependenciesFile>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <BufferSecurityCheck>true</BufferSecurityCheck>
       <SmallerTypeCheck>false</SmallerTypeCheck>
       <SpectreMitigation>false</SpectreMitigation>
       <StructMemberAlignment>Default</StructMemberAlignment>
-      <TrackerLogDirectory>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\csd1401f.A7E88D52.tlog\</TrackerLogDirectory>
       <TranslateIncludes>false</TranslateIncludes>
       <MinimalRebuildFromTracking>true</MinimalRebuildFromTracking>
       <TreatWarningAsError>false</TreatWarningAsError>
       <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
       <UseFullPaths>true</UseFullPaths>
       <WarningLevel>Level3</WarningLevel>
-      <XMLDocumentationFileName>C:\Users\skyru\RiderProjects\csd1401f26_WStudios-\.tmp\Debug-x64\</XMLDocumentationFileName>
       <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
       <IntelJCCErratum>false</IntelJCCErratum>
       <BuildStlModules>false</BuildStlModules>
@@ -272,6 +253,7 @@
     <ClCompile Include="src\Settings\settings.cpp" />
     <ClCompile Include="src\SplashScreen\SplashScreen.cpp" />
     <ClCompile Include="src\Utils\utils.cpp" />
+    <ClCompile Include="src\VFX\vfx.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Assets\DigiPen_Singapore_WEB_RED.png" />
@@ -290,7 +272,7 @@
     <Content Include="Extern\CProcessing\lib\x86\fmodL.dll" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="blackjackengine.h" />
+    <ClInclude Include="src\Blackjack\blackjackengine.h" />
     <ClInclude Include="Extern\CProcessing\inc\cprocessing.h" />
     <ClInclude Include="Extern\CProcessing\inc\cprocessing_common.h" />
     <ClInclude Include="src\Animation\animation.h" />
@@ -300,10 +282,12 @@
     <ClInclude Include="src\CardLogic\cardlogic.h" />
     <ClInclude Include="src\Game\gamemechanics.h" />
     <ClInclude Include="src\Game\vsplayergame.h" />
+    <ClInclude Include="src\History\history.h" />
     <ClInclude Include="src\MainMenu\mainmenu.h" />
     <ClInclude Include="src\Settings\settings.h" />
     <ClInclude Include="src\SplashScreen\SplashScreen.h" />
     <ClInclude Include="src\Utils\utils.h" />
+    <ClInclude Include="src\VFX\vfx.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

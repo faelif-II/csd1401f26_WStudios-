@@ -84,11 +84,13 @@ void DrawValidSummonArea(Board_Settings boardSettings, PIECE_TYPE pType);
 int isSummonOnValidPosition(int boardPos, PIECE_TYPE pType);
 void AddToListCooldown(int boardPos, PIECE_TYPE ptype);
 void UpdateCooldownOnNewTurn();
+void ClearAllCooldownOnBoard();
 int CheckIfPieceHasACooldown(int boardPos);
 void ClearCooldownOnBoardPosition(int boardPos);
 void DrawCooldownOnBoard(Board_Settings boardset);
 void StartSwap(int startPos);
 void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard);
+void DrawMoves(int moves, float posX, float posY);
 
 void NewTurn();
 

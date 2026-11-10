@@ -33,7 +33,7 @@
     <ClCompile Include="src\CardLogic\cardlogic.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="blackjackengine.cpp">
+    <ClCompile Include="src\Blackjack\blackjackengine.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\bot\bot_ai.cpp">
@@ -52,6 +52,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\SplashScreen\SplashScreen.cpp">
+       <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\History\history.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\VFX\vfx.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -77,7 +83,7 @@
     <ClInclude Include="src\CardLogic\cardlogic.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="blackjackengine.h">
+    <ClInclude Include="src\Blackjack\blackjackengine.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\bot\bot_ai.h">
@@ -96,6 +102,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\SplashScreen\SplashScreen.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\History\history.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\VFX\vfx.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

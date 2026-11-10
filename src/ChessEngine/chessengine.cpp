@@ -1,8 +1,9 @@
 #include "cprocessing.h"
 #include "chessengine.h"
-#include "../../blackjackengine.h"
+#include "../Blackjack/blackjackengine.h"
 #include "../CardLogic/cardlogic.h"
 #include "../Utils/utils.h"
+#include "../History/history.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -102,6 +103,29 @@ char GetCharPiece(PIECE_TYPE ptype)
     case W_KING: return 'K';
     case EMPTY:
     default: return ' ';
+    }
+}
+
+const char* GetPieceName(PIECE_TYPE ptype)
+{
+    switch (ptype)
+    {
+    case B_PAWN: 
+    case B_FIRSTPAWN: return "BLACK PAWN";
+    case B_KNIGHT: return "BLACK KNIGHT";
+    case B_BISHOP: return "BLACK BISHOP";
+    case B_ROOK: return "BLACK ROOK";
+    case B_QUEEN: return "BLACK QUEEN";
+    case B_KING: return "BLACK KING";
+    case W_PAWN:
+    case W_FIRSTPAWN: return "WHITE PAWN";
+    case W_KNIGHT: return "WHITE KNIGHT";
+    case W_BISHOP: return "WHITE BISHOP";
+    case W_ROOK: return "WHITE ROOK";
+    case W_QUEEN: return "WHITE QUEEN";
+    case W_KING: return "WHITE KING";
+    case EMPTY:
+    default: return "EMPTY";
     }
 }
 
@@ -769,6 +793,15 @@ void UpdateBoardPosition(int fromPos, int toPos)
             piece = 'p';
         }
 
+        if (GetPieceTypeFromBoardPosition(toPos) != EMPTY)
+        {
+            char buffer[HISTORY_MAXMESSAGE_LENGTH];
+            sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] at [%c%d] is Killed!",
+                GetPieceName(GetPieceTypeFromBoardPosition(toPos))
+                    , 'a' + selectedPosition / 10 - 1, selectedPosition % 10);
+            LogHistoryMessage(buffer);
+        }
+
         universalGameBoard[rowOld][columnOld] = ' ';
         universalGameBoard[rowNew][columnNew] = piece;
     }
@@ -873,6 +906,7 @@ void DrawValidSummonArea(Board_Settings boardSettings, PIECE_TYPE pType)
     CP_Settings_NoFill();
     CP_Settings_Stroke(CP_Color_Create(200, 30, 30, 255));
     CP_Settings_StrokeWeight(10.0f);
+    CP_Settings_RectMode(CP_POSITION_CENTER);
     CP_Graphics_DrawRect(boardSettings.positionX, boardSettings.positionY + ((pType >= 10 ? -1 : 1) * (3 * boardSettings.squareSize)),
         boardSettings.squareSize * 8, boardSettings.squareSize * 2);
 
@@ -908,7 +942,7 @@ void AddToListCooldown(int boardPos, PIECE_TYPE ptype)
     }
 
     int exists = CheckIfPieceHasACooldown(boardPos);
-    if (exists != -1)
+    if (exists >= 0 && exists < COOLDOWN_MAXSIZE)
     {
         cooldownList[exists] = pieceCooldown;
         return;
@@ -936,6 +970,15 @@ void UpdateCooldownOnNewTurn()
         {
             cooldownList[i].boardPosition = 0;
         }
+    }
+}
+
+void ClearAllCooldownOnBoard()
+{
+    for (int i = 0; i < COOLDOWN_MAXSIZE; i++)
+    {
+        cooldownList[i].cooldownCount = 0;
+        cooldownList[i].boardPosition = 0;
     }
 }
 
@@ -990,10 +1033,10 @@ void DrawCooldownOnBoard(Board_Settings boardset)
 
 void DrawMoves(int moves, float posX, float posY)
 {
-    char buffer[50] = { 0 };
-    sprintf_s(buffer, 50, "%d/1 Moves", moves);
-    CP_Settings_TextSize(70.0f);
-    CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255)); // Best color so far: 255, 82, 27, 255 
+    char buffer[2] = { 0 };
+    sprintf_s(buffer, 2, "%d", moves);
+    CP_Settings_TextSize(80.0f);
+    CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255)); // Best color so far: 255, 82, 27, 255 
     CP_Font_DrawText(buffer, posX, posY);
 }
 
@@ -1008,8 +1051,14 @@ void SwapPiece(int fromPos, int toPos)
 
     universalGameBoard[fromRow][fromColumn] = universalGameBoard[toRow][toColumn];
     universalGameBoard[toRow][toColumn] = GetCharPiece(fromPiece);
+    //ClearCooldownOnBoardPosition(fromPos);
+    //ClearCooldownOnBoardPosition(toPos);
     AddToListCooldown(fromPos, W_FIRSTPAWN);
     AddToListCooldown(toPos, W_FIRSTPAWN);
+    char buffer[HISTORY_MAXMESSAGE_LENGTH];
+    sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] used [SWAP] from [%c%d] to [%c%d}",
+        gameTurnState == TURN_PLAYER ? "PLAYER" : "OPPONENT", 'a' + fromPos / 10 - 1, fromPos % 10, 'a' + toPos / 10 - 1, toPos % 10);
+    LogHistoryMessage(buffer);
 }
 
 int isSwapping = 0;
@@ -1065,6 +1114,7 @@ void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard)
         if (DrawButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), resetButton))
         {
             chessEngine_init(gameBoard);
+            ClearAllCooldownOnBoard();
             *event = EVENT_INPROGRESS;
         }
     }
@@ -1172,8 +1222,9 @@ void NewTurn()
     UpdateCooldownOnNewTurn();
     moves = 1;
 
-    // Award a coin only when the turn changes back to the player.
+    //Award a coin to the player whose chess turn has just started
     //Give the primary player a Blackjack coin when their turn starts
+    //TURN_PLAYER is Black in two player mode , argument 0 adds to the right Blackjack panel
     if (gameTurnState == TURN_PLAYER)
     {
         blackjackAddCoin(0);
@@ -1181,16 +1232,14 @@ void NewTurn()
     else if (gameTurnState == TURN_OPPONENT)
     {
         //Only give the second player a coin in two player mode
+        //TURN_OPPONENT is White here , blackjackAddCoin ignores this argument during single player AI turns
         blackjackAddCoin(1);
     }
 }
 
 void chessEngine_init(char** gameBoard)
 {
-    if (chessPiecesAtlas == NULL)
-    {
-        chessPiecesAtlas = CP_Image_Load("Assets/Chess_Pieces_Sprite.png");
-    }
+    chessPiecesAtlas = CP_Image_Load("Assets/Chess_Pieces_Sprite.png");
 
     //boardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;
     //boardSettings.positionY = CP_System_GetWindowHeight() / 2.0f;
@@ -1252,8 +1301,19 @@ void chessEngine_update(Board_Settings boardSettings)
             &&  (CheckIfPieceHasACooldown(selectedPosition) == -1) && moves)
         {
             moves--;
+
+            // Write to message board
+            char buffer[HISTORY_MAXMESSAGE_LENGTH];
+            sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] moved [%s] from [%c%d] to [%c%d]",
+                gameTurnState == TURN_PLAYER ? "PLAYER" : "OPPONENT", GetPieceName(GetPieceTypeFromBoardPosition(selectedPosition))
+                , 'a' + selectedPosition / 10 - 1, selectedPosition % 10
+                , 'a' + moveToPosition / 10 - 1, moveToPosition % 10);
+            LogHistoryMessage(buffer);
+
             UpdateBoardPosition(selectedPosition, moveToPosition);
             ClearCooldownOnBoardPosition(moveToPosition);
+
+
         }
 
         selectedPosition = 0;
@@ -1263,7 +1323,7 @@ void chessEngine_update(Board_Settings boardSettings)
 
     DrawAllPositions(boardSettings, selectedPosition);
     DrawCooldownOnBoard(boardSettings);
-    DrawMoves(moves, gameTurnState == TURN_PLAYER ? CP_System_GetWindowWidth() - 150.0f : 150.0f, CP_System_GetWindowHeight() / 2 + 50.0f);
+    
 
     if (isSwapping && MouseToBoardPosition(boardSettings, mousePosX, mousePosY) != 0)
     {

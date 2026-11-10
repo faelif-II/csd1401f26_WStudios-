@@ -1,0 +1,134 @@
+#include "cprocessing.h"
+#include <stdlib.h>
+#include <stdio.h>
+#include <math.h>
+
+#define GLOW_OFFSET 50.0f
+#define MAX_PARTICLES 1000
+
+typedef struct Particle {
+	float x, y;
+	float vx, vy;
+	float size;
+	float life, maxLife;
+	int active;
+};
+
+typedef struct ParticleSystem {
+	Particle particles[MAX_PARTICLES];
+	int count = 0;
+};
+
+const char* vfxGlowPath = "Assets/VFX/VFX_Glow.png";
+
+CP_Image vfxGlow;
+
+
+void VFX_Init()
+{
+	vfxGlow = CP_Image_Load(vfxGlowPath);
+}
+
+void VFX_Exit()
+{
+	CP_Image_Free(vfxGlow);
+}
+
+void Draw_Glow(float posX, float posY, float width, float height, float pulseRate, CP_Color color)
+{
+	// @TODO: Store new color data after generation
+	int arraySize = CP_Image_GetWidth(vfxGlow) * CP_Image_GetHeight(vfxGlow);
+
+	CP_Color* colorArray = (CP_Color*)malloc(arraySize * sizeof(CP_Color));
+
+	CP_Image_GetPixelData(vfxGlow, colorArray);
+
+	if (colorArray != NULL)
+	{
+		for (int i = 0; i < arraySize; i++)
+		{
+			if (colorArray[i].a > 0)
+			{
+				colorArray[i] = CP_Color_Create(color.r, color.g, color.b, colorArray[i].a);
+			}
+		}
+	}
+
+	CP_Image_UpdatePixelData(vfxGlow, colorArray);
+	free(colorArray);
+	CP_Image_Draw(vfxGlow, posX, posY, width + (GLOW_OFFSET * sinf(CP_System_GetSeconds() * pulseRate)),
+		height + (GLOW_OFFSET * sinf(CP_System_GetSeconds() * pulseRate)), 255);
+}
+
+
+
+void ParticleSystem_Emit(ParticleSystem* ps, float x, float y, float vx, float vy, float life, float size)
+{
+	for (int i = 0; i < MAX_PARTICLES; i++) {
+
+		if (!(ps->particles[i].active)) 
+		{
+			ps->particles[i].x = x;
+			ps->particles[i].y = y;
+			ps->particles[i].vx = vx;
+			ps->particles[i].vy = vy;
+			ps->particles[i].life = life;
+			ps->particles[i].maxLife = life;
+			ps->particles[i].size = size;
+			ps->particles[i].active = 1;
+			(ps->count)++;
+			break;
+		};
+		
+	}
+}
+
+void ParticleSystem_Update(ParticleSystem* ps)
+{
+	for (int i = 0; i < MAX_PARTICLES; i++) {
+		Particle* p = &ps->particles[i];
+		if (!(p->active)) continue;
+		else
+		{
+			p->x += p->vx * CP_System_GetDt();
+			p->y += p->vy * CP_System_GetDt();
+
+			p->life -= CP_System_GetDt();
+		}
+
+		if (p->life <= 0.0f)
+		{
+			p->active = 0;
+			(ps->count)--;
+		}
+	}
+}
+
+ParticleSystem bubbleParticleSystem;
+void Generate_Bubbles(float posX, float posY, float particleSize, float width, float height, float generateAmount, float flySpeed, float deathTime, CP_Color color)
+{
+	
+	while (bubbleParticleSystem.count < generateAmount)
+	{
+		ParticleSystem_Emit(&bubbleParticleSystem, posX + CP_Random_RangeFloat(-width / 2.0f, width / 2.0f),
+			posY + CP_Random_RangeFloat(-height / 2.0f, height / 2.0f), 0, 
+			- CP_Random_RangeFloat(flySpeed * 0.2f, flySpeed), 
+			CP_Random_RangeFloat(deathTime * 0.2f, deathTime),
+			CP_Random_RangeFloat(particleSize * 0.2f, particleSize));
+	}
+
+	ParticleSystem_Update(&bubbleParticleSystem);
+	
+	// Render the particle
+	for (int i = 0; i < MAX_PARTICLES; i++)
+	{
+		Particle* p = &(bubbleParticleSystem.particles[i]);
+		if (p->active)
+		{
+			CP_Color clr = CP_Color_Create(color.r, color.g, color.b, CP_Math_LerpInt(0, 255, p->life / p->maxLife));
+			CP_Settings_Fill(clr);
+			CP_Graphics_DrawCircle(p->x, p->y, p->size);
+		}
+
+	}
+}
