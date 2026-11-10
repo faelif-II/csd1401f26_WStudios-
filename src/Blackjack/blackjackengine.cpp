@@ -340,26 +340,21 @@ static blackjackGame finishRound(blackjackGame game)
         return game; 
     }
 
+    game.roundFinished = true; //All outcomes finish the round
     if (game.playerTotal > 21)
     {
-        game.roundFinished = true; //Player has more than 21 , no reward
-        game.playerLost = true;
+        game.playerLost = true; //More than 21 means player lost
     }
     else if (game.dealerTotal > 21 || game.playerTotal > game.dealerTotal)
     {
-        game.roundFinished = true; //Player won , give 1 ability card
         game.dealerLost = true;
-        card_logic_award_blackjack_win(game.cardLogicPlayerId);
+        card_logic_award_blackjack_win(game.cardLogicPlayerId); //Player won , give 1 ability card
     }
     else if (game.playerTotal < game.dealerTotal)
     {
-        game.roundFinished = true; //Player lost , no reward
         game.playerLost = true;
     }
-    else
-    {
-        game.roundFinished = true; //Same total means draw , no reward
-    }
+    //Same total means draw , neither hand loses and there is no reward
 
     //Set these after Blackjack finishes
     game.resultTime = 0.0f;          //Start the result fade timer at 0
