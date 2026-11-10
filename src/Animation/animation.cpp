@@ -11,6 +11,9 @@
 //Ability cards use this state , each Blackjack game supplies a separate state
 static drawAnimation abilityAnimation = {};
 
+static float discard_timer = 0.0f; // timer that controls the rocking of the card
+static float discard_scale = 1.0f; // card size multiplier, 1.0 is normal size, shrinking is adjustable
+
 //Used by Blackjack and Card Logic
 //Set the first animation stage for the current card
 //Return the changed animation so the caller can save it

@@ -217,13 +217,16 @@ void Card_Weight(int lowerLimit = 0, int upperLimit = deck_size - 1)
 static bool Draw_To_Hand(int handsize, float center_x, float rest_y)
 {
 	int waiting = Cards_In_Queue(); // number of cards in draw queue
-	if (*handsize + waiting >= max_handsize) return; // ensure handsize cannot be drawn past limit
-	
-	Card_Weight(); // call card weight to get a weight value, which determines what card is to be drawn
-	float next_x[max_handsize] = { 0 }; // initialise x axis of cards to be zero
-	Layout(next_x, *handsize + waiting + 1, center_x); // pass values to layout which returns measurements for exact areas the cards have to be in
-	float target_x = next_x[*handsize + waiting]; // initialise where on the hand the card needs to land at
-	Start_Draw(handsize, target_x, rest_y, deck[drawn]);
+	if (handsize + waiting >= max_handsize)
+	{
+		return false; //Hand is full so keep the reward waiting
+	}
+
+	Card_Weight(); //Pick an ability card from the ability deck
+	float next_x[max_handsize] = {};
+	Layout(next_x, handsize + waiting + 1, center_x);
+	float target_x = next_x[handsize + waiting]; //Put the new card after cards already held or waiting
+	return Start_Draw(handsize, target_x, rest_y, deck[drawn]);
 }
 
 
