@@ -14,7 +14,7 @@ void bot_init(int difficulty_level)
     srand((unsigned int)time(NULL));
     bot.difficulty = difficulty_level;
     bot.lives = 3;
-    bot.action_timer = 60;
+    bot.action_timer = 120;
 }
 
 void bot_place_king(void)
