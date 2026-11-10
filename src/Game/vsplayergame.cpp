@@ -61,11 +61,12 @@ void vsplayergame_init()
 	vsPlayerTurnButton.y = CP_System_GetWindowHeight() - 100.0f;
 
 	//Set up both ability hands for Blackjack rewards
-	//Black uses the primary right hand , White uses the secondary left hand
+	//Black is primary on the right , White is secondary on the left
 	card_logic_init();
-	//True creates two separate Blackjack games on the left and right
-	//Each player starts with one coin and their panel closed
-	//true chooses two player mode , each panel keeps its own Blackjack deck , cards , score and coins
+	//True gives both players their own Blackjack game
+	//Both players start with 1 coin and Blackjack closed
+	//Two player mode , both players have separate Blackjack cards and coins
+	//Set up Blackjack once , true for two players and false for single player
 	blackjackInit(true);
 }
 
@@ -150,9 +151,10 @@ void vsplayergame_update()
 	DrawHistoryMessageBoard();
 
 	// BLACKJACK LOGIC ==========================================================================
-	//Update and draw both players' Blackjack games
-	//Use the board centre and square size to place the panels beside the board
-	//Each panel passes its own hand ID when it wins so the reward goes to the matching ability hand
+	//Update and draw both Blackjack games
+	//Use board middle X and square size to place Blackjack on both sides
+	//Give the ability card to the same player that won Blackjack
+	//Update and draw Blackjack each frame using this board's position
 	blackjackUpdate(vsPlayerBoardSettings.positionX, vsPlayerBoardSettings.squareSize);
 	// BLACKJACK LOGIC ==========================================================================
 
@@ -188,8 +190,9 @@ void vsplayergame_exit()
 	free(vsPlayerBoard);
 	chessEngine_exit();
 	//Free the shared ability card images
-	//Stop the ability animation first so it cannot keep using an image after leaving this game
+	//Stop ability animations before freeing the card images
 	card_logic_exit();
-	//Free the Blackjack images and clear both games
+	//Free Blackjack images and clear both games
+	//Free Blackjack images and clear the tabs when leaving chess
 	blackjackExit();
 }

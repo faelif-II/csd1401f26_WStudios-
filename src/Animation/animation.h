@@ -1,8 +1,56 @@
 #pragma once
-void Start_Draw(int* handsize, float target_x, float target_y, Card drawn);
-int Card_Arriving();
-int Drawing_Anim(float fromX, float fromY, float toX, float toY, Card drawncard, Card* landed);
+#include "cprocessing.h"
+#include "../CardLogic/cardlogic.h"
+
+//Store the image and positions for one card animation
+struct drawRequest
+{
+    Card card;           //The ability Card returned when its animation lands
+    CP_Image frontImage; //Card front image
+    CP_Image backImage;  //Card back image
+    bool dealerCard;     //True for dealer card , false for player card
+    int cardIndex;       //Hand array index , 0 is the first card
+    bool revealCard;     //True flips dealer first card at its current position
+    bool hiddenCard;     //True keeps the card face down while moving
+    bool abilityCard;    //True for ability animation , false for Blackjack animation
+    float fromX;         //Starting centre X
+    float fromY;         //Starting centre Y
+    float flipX;         //X where card flips
+    float flipY;         //Y where card flips
+    float toX;           //X where the card will land in the hand
+    float toY;           //Y where the card will land in the hand
+    float fromWidth;     //Card width at start
+    float toWidth;       //Card width when it reaches the hand
+    float heightRatio;   //Card height = width x this value
+};
+
+//Each Blackjack has its own animation data , ability cards have a separate copy
+struct drawAnimation
+{
+    drawRequest queue[20]; //Up to 20 animations , slot 0 plays first
+    int count;             //How many animations are playing or waiting
+    int stage;             //0 move to middle , 1 shrink back , 2 expand front or wait , 3 move to hand
+    float movement;        //Movement progress , 0 is start and 1 is end
+    float flipWidth;       //1 means full width , 0 means card is a thin edge
+    float zoom;            //Zoom for ability cards , Blackjack stays at 1
+};
+
+//Save the returned animation using animation = functionName(animation)
+drawAnimation Start_Draw(drawAnimation animation, drawRequest request);
+//Count goes down when an animation finishes
+drawAnimation Update_Draw(drawAnimation animation);
+void Draw_Anim(drawAnimation animation);
+int Cards_In_Queue(drawAnimation animation);
+drawAnimation Reset_Draw(drawAnimation animation);
+
+//Blackjack only , move progress to 1 to open or 0 to close
+//Save progress using progress = Update_Dropdown(progress , open)
+float Update_Dropdown(float progress, bool open);
+
+//These versions use the ability state kept inside animation.cpp
+bool Start_Draw(int handsize, float target_x, float target_y, Card drawn);
+bool Card_Arriving(); //True only while the active ability card is travelling into its hand
 void Reset_Draw();
 int Cards_In_Queue();
-int Update_Draw(Card* landed);
+bool Update_Draw(Card* landed);
 void Draw_Anim();
