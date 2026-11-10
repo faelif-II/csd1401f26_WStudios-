@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <cprocessing.h>
 #include <math.h>
+#include <stdbool.h>
 #include "../ChessEngine/chessengine.h"
 #include "../CardLogic/cardlogic.h"
 #include "../Utils/utils.h"
@@ -9,19 +10,23 @@
 float movement = 0.0f; // movement speed of card;
 int animation_finish = 1;
 
+static float discard_timer = 0.0f; // timer that controls the rocking of the card
+static float discard_scale = 1.0f; // card size multiplier, 1.0 is normal size, shrinking is adjustable
+
+// give each card an animation sequence
 typedef struct AnimationQueue
 {
-	float fromX;
-	float fromY;
-	float toX;
-	float toY;
-	Card drawCard;
-	int exist = 0;
+	float fromX; // origin x point
+	float fromY; // origin y point
+	float toX; // landing x point
+	float toY; // landing y point
+	Card drawCard; // card type/ID
+	int exist = 0; // whether drawing anim is in effect
 };
 
 
 static float fly_x, fly_y; // X and Y movement for drawn card
-int animation_stage = 0; // animation counter
+int animation_stage = 0; // animation sequence counter
 float cardwidth_change = cardwidth; // width and height movement for drawn card
 float cardheight_change = cardheight;
 AnimationQueue queue[20];
@@ -217,7 +222,7 @@ int Update_Draw(Card* landed)
 	if (queue[0].exist) { // checks whether there is a card being drawn atm
 		return Drawing_Anim(queue[0].fromX, queue[0].fromY, queue[0].toX, queue[0].toY, queue[0].drawCard, landed); // when card has landed in hand return 1
 	}
-	return 0; // if not card is being drawn it does nothing
+	return 0; // if no card is being drawn it does nothing
 }
 
 
@@ -234,4 +239,33 @@ void Draw_Anim()
 	if (animation_stage == 1) CP_Image_Draw(back, width / 2.0f, height * 0.4f, cardwidth_change, cardheight, 255);
 	if (animation_stage == 2) CP_Image_Draw(drawncard.image, width / 2.0f, height * 0.4f, cardwidth_change, cardheight_change, 255);
 	if (animation_stage == 3) CP_Image_Draw(drawncard.image, fly_x, fly_y, cardwidth_change, cardheight_change, 255);
+}
+
+
+// if check inZone is true, given by cardlogic.cpp
+void Discard_Anim_Update(bool inZone) // if inZone is true means user mouse holding card is within discard zone
+{
+	float dt = CP_System_GetDt();
+	float target = inZone ? 0.6f : 1.0f; // size transformation, left desired size : right original size outside zone
+	float timing = CP_Math_ClampFloat(12.0f * dt, 0.0f, 1.0f); // scaling timing
+	discard_scale = CP_Math_LerpFloat(discard_scale, target, timing); // scaling of based on original size and target size
+
+	if (inZone) discard_timer += dt; // card rotation timer that runs when within discard zone
+}
+
+
+void Discard_Anim(float cardX, float cardY, Card heldcard)
+{
+	float strength = (1.0f - discard_scale) / 0.4f; // strength of card rotation based on scale
+
+	float angle = sinf(discard_timer * 4.0f) * 10.0f * strength; // card rotation from left to right
+
+	// drawing of card within discard zone
+	CP_Image_DrawAdvanced(heldcard.image, cardX, cardY, cardwidth * discard_scale, cardheight * discard_scale, 255, angle);
+}
+
+void Discard_Anim_Reset(void) // reset values
+{
+	discard_timer = 0.0f;
+	discard_scale = 1.0f;
 }

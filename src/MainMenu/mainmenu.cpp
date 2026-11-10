@@ -1,5 +1,6 @@
 ﻿#include  "cprocessing.h"
 #include "mainmenu.h"
+#include "../SplashScreen/SplashScreen.h"
 #include "../Settings/settings.h"
 #include "../Utils/utils.h"
 #include "../Game/game.h"

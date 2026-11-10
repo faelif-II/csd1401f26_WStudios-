@@ -6,3 +6,7 @@ void Reset_Draw();
 int Cards_In_Queue();
 int Update_Draw(Card* landed);
 void Draw_Anim();
+
+void Discard_Anim_Update(bool inZone);
+void Discard_Anim(float cardX, float cardY, Card heldcard);
+void Discard_Anim_Reset(void);

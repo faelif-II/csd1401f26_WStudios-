@@ -251,6 +251,7 @@
       <LinkCompiled>true</LinkCompiled>
     </ClCompile>
     <ClCompile Include="src\Settings\settings.cpp" />
+    <ClCompile Include="src\SplashScreen\SplashScreen.cpp" />
     <ClCompile Include="src\Utils\utils.cpp" />
     <ClCompile Include="src\VFX\vfx.cpp" />
   </ItemGroup>
@@ -284,6 +285,7 @@
     <ClInclude Include="src\History\history.h" />
     <ClInclude Include="src\MainMenu\mainmenu.h" />
     <ClInclude Include="src\Settings\settings.h" />
+    <ClInclude Include="src\SplashScreen\SplashScreen.h" />
     <ClInclude Include="src\Utils\utils.h" />
     <ClInclude Include="src\VFX\vfx.h" />
   </ItemGroup>
