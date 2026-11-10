@@ -3,7 +3,7 @@
 #include "../Utils/utils.h"
 #include "../ChessEngine/chessengine.h"
 #include "../Animation/animation.h"
-#include "../../blackjackengine.h"
+#include "../Blackjack/blackjackengine.h"
 #include "../History/history.h"
 #include "../VFX/vfx.h"
 #include <stdio.h>
@@ -545,6 +545,7 @@ void card_logic_init(void)
 void card_logic_update(Board_Settings boardSettings)
 {
 	CP_Settings_Fill(CP_Color_Create(255, 0, 0, 255));
+	CP_Settings_RectMode(CP_POSITION_CENTER);
 	CP_Graphics_DrawRect(primarydiscard.x, primarydiscard.y, discard_x, discard_y); // temporary square to show discard area
 
 	//This runs before the early return below so an off turn player can still receive a Blackjack reward
@@ -554,26 +555,25 @@ void card_logic_update(Board_Settings boardSettings)
 
 	if (gameTurnState == TURN_PLAYER)
 		Generate_Bubbles(primaryuser.x, primaryuser.y - cardheight / 2, 50.0f,
-		cardwidth * 3, 5.0f, 10, 40.0f, 5.0f, CP_Color_Create(255, 127, 39, 255));
+			cardwidth * 3, 5.0f, 10, 40.0f, 5.0f, CP_Color_Create(255, 127, 39, 255));
 
 	CP_Image_Draw_ScaledBy9Slice(bgCardBorder, primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4, cardheight, 255);
 
-	
 
-	if (gameTurnState == TURN_PLAYER) 
-		Draw_Glow(primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING, 
+
+	if (gameTurnState == TURN_PLAYER)
+		Draw_Glow(primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING,
 			cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
 
 	if (gameTurnState != TURN_PLAYER) { // player turn logic
 		Layout(x, current_handsize, primaryuser.x);
 		for (int i = 0; i < current_handsize; i++) {
 			CP_Image_Draw(back, x[i], card_ymovement[i], cardwidth, cardheight, 255);
+			
 		}
 
-	if (gameTurnState != TURN_PLAYER) { // player turn logic
 		return;
 	}
-
 
 	if (gameTurnState != TURN_OPPONENT) {  // player turn logic
 		Layout(x_secondary, current_handsize_secondary, secondaryuser.x);
@@ -596,11 +596,11 @@ void card_logic_update(Board_Settings boardSettings)
 			if (GetPieceTypeFromBoardPosition(boardPos) == EMPTY && isSummonOnValidPosition(boardPos, GetPieceByAbilityID(primaryhand[held].ability)))
 				ability_use(primaryhand[held].ability, boardPos);
 		}
-		else if(primaryhand[held].ability >= 8 || primaryhand[held].ability == ability_swap)
+		else if (primaryhand[held].ability >= 8 || primaryhand[held].ability == ability_swap)
 		{
-			if (GetPieceTypeFromBoardPosition(boardPos) != EMPTY && GetPieceTypeFromBoardPosition(boardPos) % 10 != 6 
+			if (GetPieceTypeFromBoardPosition(boardPos) != EMPTY && GetPieceTypeFromBoardPosition(boardPos) % 10 != 6
 				&& GetPieceTypeFromBoardPosition(boardPos) != GetPieceByAbilityID(primaryhand[held].ability, GetPieceTypeFromBoardPosition(boardPos)))
-			ability_use(primaryhand[held].ability, boardPos);
+				ability_use(primaryhand[held].ability, boardPos);
 		}
 		else
 		{
@@ -672,18 +672,18 @@ void card_logic_update(Board_Settings boardSettings)
 			{
 				switch (primaryhand[held].ability)
 				{
-					case ability_fireball:
-						isAOEActive = true;
-						break;
+				case ability_fireball:
+					isAOEActive = true;
+					break;
 				}
 			}
-			
+
 		}
 		else
 		{
 			Discard_Anim(mouse_x, mouse_y, primaryhand[held]); // discard anim is used to draw the held card at the mouse
 		}
-		
+
 	}
 	else
 	{
@@ -733,7 +733,6 @@ void card_logic_update_player2(Board_Settings boardSettings)
 			CP_Image_Draw(back, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
 		}
 
-	if (gameTurnState != TURN_OPPONENT) {  // player turn logic
 		return;
 	}
 
