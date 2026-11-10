@@ -111,6 +111,7 @@
   <ItemGroup>
     <ClCompile Include="blackjackengine.cpp" />
     <ClCompile Include="src\Animation\animation.cpp" />
+    <ClCompile Include="src\bot\difficulty_menu.cpp" />
     <ClCompile Include="src\ChessEngine\chessengine.cpp" />
     <ClCompile Include="src\Game\game.cpp" />
     <ClCompile Include="src\bot\bot_ai.cpp" />
@@ -288,6 +289,7 @@
     <Content Include="Extern\CProcessing\lib\x86\CProcessingd.lib" />
     <Content Include="Extern\CProcessing\lib\x86\fmod.dll" />
     <Content Include="Extern\CProcessing\lib\x86\fmodL.dll" />
+    <Content Include="src\bot\difficulty_menu.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="blackjackengine.h" />
@@ -295,6 +297,7 @@
     <ClInclude Include="Extern\CProcessing\inc\cprocessing_common.h" />
     <ClInclude Include="src\Animation\animation.h" />
     <ClInclude Include="src\bot\bot_ai.h" />
+    <ClInclude Include="src\bot\difficulty_menu.h" />
     <ClInclude Include="src\ChessEngine\chessengine.h" />
     <ClInclude Include="src\Game\game.h" />
     <ClInclude Include="src\CardLogic\cardlogic.h" />
