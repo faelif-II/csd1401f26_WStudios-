@@ -91,52 +91,7 @@ static drawAnimation finishDraw(drawAnimation animation)
     return animation; //Count went down so the caller knows a card finished
 }
 
-//Blackjack stage 1 , make the card back thinner
-static drawAnimation shrinkBlackjackCard(drawAnimation animation, float flipStep)
-{
-    animation.flipWidth -= flipStep;
-    if (animation.flipWidth <= 0.0f)
-    {
-        animation.flipWidth = 0.0f; //Card width is now 0
-        animation.stage = 2;        //Change to the front and make it wider next
-    }
-    return animation;
-}
-
-//Blackjack stage 2 , make the card front wider
-static drawAnimation expandBlackjackCard(drawAnimation animation, float flipStep)
-{
-    animation.flipWidth += flipStep;
-    if (animation.flipWidth < 1.0f)
-    {
-        return animation; //Card is not full width yet so continue next frame
-    }
-
-    animation.flipWidth = 1.0f; //Card is back to full width
-    if (animation.queue[0].revealCard == true)
-    {
-        //Dealer reveal only flips the card , it stays in its hand slot
-        animation = finishDraw(animation);
-    }
-    else
-    {
-        animation.stage = 3; //Move the new card to its hand next
-    }
-    return animation;
-}
-
-//Blackjack stage 3 , move up to dealer or down to player
-static drawAnimation moveBlackjackCard(drawAnimation animation, float moveStep)
-{
-    animation.movement += moveStep;
-    if (animation.movement >= 1.0f)
-    {
-        animation = finishDraw(animation); //Card arrived so start the next animation
-    }
-    return animation;
-}
-
-//Update the current Blackjack card animation stage
+//Blackjack only , update the card flip and movement here
 static drawAnimation updateBlackjackDraw(drawAnimation animation)
 {
     float dt = CP_System_GetDt(); //Time since last frame
@@ -153,15 +108,39 @@ static drawAnimation updateBlackjackDraw(drawAnimation animation)
 
     if (animation.stage == 1)
     {
-        animation = shrinkBlackjackCard(animation, flipStep);
+        //Stage 1 , make the card back thinner
+        animation.flipWidth -= flipStep;
+        if (animation.flipWidth <= 0.0f)
+        {
+            animation.flipWidth = 0.0f;
+            animation.stage = 2; //Show the front next
+        }
     }
     else if (animation.stage == 2)
     {
-        animation = expandBlackjackCard(animation, flipStep);
+        //Stage 2 , make the card front wider
+        animation.flipWidth += flipStep;
+        if (animation.flipWidth >= 1.0f)
+        {
+            animation.flipWidth = 1.0f;
+            if (animation.queue[0].revealCard == true)
+            {
+                animation = finishDraw(animation); //Dealer reveal stays in the same slot
+            }
+            else
+            {
+                animation.stage = 3; //Move a new card to its hand next
+            }
+        }
     }
     else if (animation.stage == 3)
     {
-        animation = moveBlackjackCard(animation, moveStep);
+        //Stage 3 , move up to dealer or down to player
+        animation.movement += moveStep;
+        if (animation.movement >= 1.0f)
+        {
+            animation = finishDraw(animation); //Card arrived , start the next animation
+        }
     }
     return animation; //Return this frame's animation progress
 }

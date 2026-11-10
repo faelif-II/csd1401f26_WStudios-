@@ -108,10 +108,7 @@ void game_init()
 	//Set up the ability hand so Blackjack wins can give it a card
 	//This also clears old rewards and ability animations before starting the new chess game
 	card_logic_init();
-	//False means single player Blackjack on the right
-	//Start with 1 coin and Blackjack closed
-	//Single player uses the right Blackjack tab and ability hand
-	//Set up Blackjack once , true for two players and false for single player
+	//Single player , start with 1 coin and the right Blackjack tab closed
 	blackjackInit(false);
 
 	gameTurnState = TURN_PLAYER;
@@ -214,11 +211,7 @@ void game_update()
 	CP_Settings_TextSize(50.0f);
 	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? turn_labels[0] : turn_labels[1], TurnButton.x, TurnButton.y);
 
-	//Check Blackjack buttons and draw the tab
-	//Use board middle X and square size to place Blackjack beside it
-	//Draw Blackjack last so it appears over the other game images
-	//Pass board middle X and square size to get the board edges
-	//Update and draw Blackjack each frame using this board's position
+	//Update Blackjack beside the board , draw it last so it stays on top
 	blackjackUpdate(boardSettings.positionX, boardSettings.squareSize);
 }
 
@@ -228,7 +221,6 @@ void game_exit()
 	//Free the ability card images
 	//Clear ability animations before freeing their images
 	card_logic_exit();
-	//Free Blackjack images and clear its data
-	//Free Blackjack images and clear the tabs when leaving chess
+	//Free Blackjack images and clear its game
 	blackjackExit();
 }

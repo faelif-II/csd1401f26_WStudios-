@@ -80,10 +80,7 @@ void vsplayergame_init()
 	//Set up both ability hands for Blackjack rewards
 	//Black is primary on the right , White is secondary on the left
 	card_logic_init();
-	//True gives both players their own Blackjack game
-	//Both players start with 1 coin and Blackjack closed
-	//Two player mode , both players have separate Blackjack cards and coins
-	//Set up Blackjack once , true for two players and false for single player
+	//Two players , each starts with 1 coin and their own Blackjack tab closed
 	blackjackInit(true);
 
 	// Initialize History Background
@@ -188,10 +185,7 @@ void vsplayergame_update()
 
 
 	// BLACKJACK LOGIC ==========================================================================
-	//Update and draw both Blackjack games
-	//Use board middle X and square size to place Blackjack on both sides
-	//Give the ability card to the same player that won Blackjack
-	//Update and draw Blackjack each frame using this board's position
+	//Update both Blackjack games , one on each side of the board
 	blackjackUpdate(vsPlayerBoardSettings.positionX, vsPlayerBoardSettings.squareSize);
 	// BLACKJACK LOGIC ==========================================================================
 
@@ -230,7 +224,6 @@ void vsplayergame_exit()
 	//Stop ability animations before freeing the card images
 	card_logic_exit();
 	//Free Blackjack images and clear both games
-	//Free Blackjack images and clear the tabs when leaving chess
 	blackjackExit();
 
 	// Unload vsplayergame
