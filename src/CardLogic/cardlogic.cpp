@@ -4,6 +4,7 @@
 #include "../ChessEngine/chessengine.h"
 #include "../Animation/animation.h"
 #include "../History/history.h"
+#include "../VFX/vfx.h"
 #include <stdio.h>
 #include <math.h>
 #include <stdbool.h>
@@ -61,6 +62,9 @@ static int drawingPlayer = -1;
 //A Card stores its image , name , number and ability , {} clears those values before the first draw
 static Card drawingCard = {};
 
+const char* bgCardBorderPath = "Assets/Background/Background_Card_Border.png";
+CP_Image bgCardBorder;
+
 //Cards have to be ordered from lowest rarity to highest rarity
 static const char* card_files[deck_size] = { // list of card locations, to be called upon
 	"../../Assets/Cards/Summon_Card_Rook.png",
@@ -108,6 +112,7 @@ static const abilityID card_ability[deck_size] = {
 	ability_promotequeen
 
 };
+
 
 PIECE_TYPE GetPieceByAbilityID(abilityID id, PIECE_TYPE ptype = EMPTY)
 {
@@ -186,8 +191,8 @@ void ability_use(abilityID id, int boardPos)
 		moves++;
 		break;
 	// add more ability types
-	default:
-		printf("error");
+	//default:
+		//printf("error");
 	}
 
 	// Write to message board
@@ -491,7 +496,7 @@ void card_logic_init(void)
 		deck[i].numID = i;
 		deck[i].ability = card_ability[i]; // assign a ability name to the selected deck slot
 		if (deck[i].image == NULL) { // troubleshoot if image does not load
-			printf("failed to load %s\n", card_files[i]);
+			//printf("failed to load %s\n", card_files[i]);
 		}
 	}
 
@@ -510,6 +515,8 @@ void card_logic_init(void)
 		DrawWithoutAnimation(0);
 		DrawWithoutAnimation(1);
 	}
+
+	bgCardBorder = CP_Image_Load(bgCardBorderPath);
 }
 
 
@@ -520,6 +527,18 @@ void card_logic_update(Board_Settings boardSettings)
 	//Call it once here for both hands , card_logic_update_player2 does not need to call it again
 	//updateBlackjackRewards(); //Deliver rewards for either player on every turn
 	float x[max_handsize] = { 0 }; // store each cards x position
+
+	if (gameTurnState == TURN_PLAYER)
+		Generate_Bubbles(primaryuser.x, primaryuser.y - cardheight / 2, 50.0f,
+		cardwidth * 3, 5.0f, 10, 40.0f, 5.0f, CP_Color_Create(255, 127, 39, 255));
+
+	CP_Image_Draw_ScaledBy9Slice(bgCardBorder, primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4, cardheight, 255);
+
+	
+
+	if (gameTurnState == TURN_PLAYER) 
+		Draw_Glow(primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING, 
+			cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
 
 	if (gameTurnState != TURN_PLAYER) { // player turn logic
 		Layout(x, current_handsize, primaryuser.x);
@@ -635,6 +654,14 @@ void card_logic_update(Board_Settings boardSettings)
 void card_logic_update_player2(Board_Settings boardSettings)
 {
 	float x_secondary[max_handsize] = { 0 }; // store each cards x position
+
+	if (gameTurnState == TURN_OPPONENT)
+		Generate_Bubbles(secondaryuser.x, secondaryuser.y - cardheight / 2, 50.0f,
+			cardwidth * 3, 5.0f, 10, 40.0f, 5.0f, CP_Color_Create(255, 127, 39, 255));
+
+	CP_Image_Draw(bgCardBorder, secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4 - BG_PADDING, cardheight, 255);
+	if (gameTurnState == TURN_OPPONENT)
+		Draw_Glow(secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
 
 	if (gameTurnState != TURN_OPPONENT) {  // player turn logic
 		Layout(x_secondary, current_handsize_secondary, secondaryuser.x);
@@ -761,4 +788,6 @@ void card_logic_exit(void)
 		CP_Image_Free(deck[i].image);
 	}
 	CP_Image_Free(back);
+
+	CP_Image_Free(bgCardBorder);
 }

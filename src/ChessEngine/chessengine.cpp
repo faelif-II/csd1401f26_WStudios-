@@ -942,7 +942,7 @@ void AddToListCooldown(int boardPos, PIECE_TYPE ptype)
     }
 
     int exists = CheckIfPieceHasACooldown(boardPos);
-    if (exists != -1)
+    if (exists >= 0 && exists < COOLDOWN_MAXSIZE)
     {
         cooldownList[exists] = pieceCooldown;
         return;
@@ -1033,10 +1033,10 @@ void DrawCooldownOnBoard(Board_Settings boardset)
 
 void DrawMoves(int moves, float posX, float posY)
 {
-    char buffer[50] = { 0 };
-    sprintf_s(buffer, 50, "%d/1 Moves", moves);
-    CP_Settings_TextSize(70.0f);
-    CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255)); // Best color so far: 255, 82, 27, 255 
+    char buffer[2] = { 0 };
+    sprintf_s(buffer, 2, "%d", moves);
+    CP_Settings_TextSize(80.0f);
+    CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255)); // Best color so far: 255, 82, 27, 255 
     CP_Font_DrawText(buffer, posX, posY);
 }
 
@@ -1051,10 +1051,12 @@ void SwapPiece(int fromPos, int toPos)
 
     universalGameBoard[fromRow][fromColumn] = universalGameBoard[toRow][toColumn];
     universalGameBoard[toRow][toColumn] = GetCharPiece(fromPiece);
+    //ClearCooldownOnBoardPosition(fromPos);
+    //ClearCooldownOnBoardPosition(toPos);
     AddToListCooldown(fromPos, W_FIRSTPAWN);
     AddToListCooldown(toPos, W_FIRSTPAWN);
     char buffer[HISTORY_MAXMESSAGE_LENGTH];
-    sprintf_s(buffer, 40, "[%s] used [SWAP] from [%c%d] to [%c%d}",
+    sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] used [SWAP] from [%c%d] to [%c%d}",
         gameTurnState == TURN_PLAYER ? "PLAYER" : "OPPONENT", 'a' + fromPos / 10 - 1, fromPos % 10, 'a' + toPos / 10 - 1, toPos % 10);
     LogHistoryMessage(buffer);
 }
@@ -1237,10 +1239,7 @@ void NewTurn()
 
 void chessEngine_init(char** gameBoard)
 {
-    if (chessPiecesAtlas == NULL)
-    {
-        chessPiecesAtlas = CP_Image_Load("Assets/Chess_Pieces_Sprite.png");
-    }
+    chessPiecesAtlas = CP_Image_Load("Assets/Chess_Pieces_Sprite.png");
 
     //boardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;
     //boardSettings.positionY = CP_System_GetWindowHeight() / 2.0f;
@@ -1324,7 +1323,7 @@ void chessEngine_update(Board_Settings boardSettings)
 
     DrawAllPositions(boardSettings, selectedPosition);
     DrawCooldownOnBoard(boardSettings);
-    DrawMoves(moves, gameTurnState == TURN_PLAYER ? CP_System_GetWindowWidth() - 150.0f : 150.0f, CP_System_GetWindowHeight() / 2 + 100.0f);
+    
 
     if (isSwapping && MouseToBoardPosition(boardSettings, mousePosX, mousePosY) != 0)
     {

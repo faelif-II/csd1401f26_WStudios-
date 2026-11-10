@@ -54,7 +54,7 @@ void DrawEnemyProfile()
 	CP_Graphics_DrawRect(windowWidth / 2 + boardSettings.squareSize, 180.0f + paddingY, width, height);
 
 	// Enemy Health
-	DrawHealth(enemyLife, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f + paddingY + height - 10.0f);
+	//DrawHealth(enemyLife, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f + paddingY + height - 10.0f);
 }
 
 void DrawGameHistory()
@@ -181,7 +181,7 @@ void game_update()
 	}
 
 	// Player health
-	DrawHealth(playerLife, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f);
+	//DrawHealth(playerLife, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f);
 
 
 	// Enemy profile

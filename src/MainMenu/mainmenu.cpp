@@ -10,12 +10,14 @@
 button menuButtons[NUM_BUTTONS];
 
 CP_Sound background_music = NULL;
+CP_Font mainMenuFont;
 
 void main_menu_init(void)
 {
     load_settings();
     
-    CP_Font_Load("Assets/Exo2-Regular.ttf");
+    mainMenuFont = CP_Font_Load("Assets/Exo2-Regular.ttf");
+    CP_Font_Set(mainMenuFont);
 
     if (background_music == NULL)
     {
@@ -83,12 +85,12 @@ void main_menu_update(void)
             {
                 if (i == 0)
                 {
-                    printf("Play Game triggered.\n");
+                    //printf("Play Game triggered.\n");
                     CP_Engine_SetNextGameState(game_init, game_update, game_exit);
                 }
                 else if (i == 1)
                 {
-                    printf("Continue Game.\n");
+                    //printf("Continue Game.\n");
                     CP_Engine_SetNextGameState(vsplayergame_init, vsplayergame_update, vsplayergame_exit);
                 }
                 else if (i == 2)
@@ -114,5 +116,5 @@ void main_menu_update(void)
 
 void main_menu_exit(void)
 {
-    CP_Font_Load("Assets/Exo2-Regular.ttf");
+    CP_Font_Free(mainMenuFont);
 }
