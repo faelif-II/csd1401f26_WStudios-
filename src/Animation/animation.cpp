@@ -4,241 +4,421 @@
 #include <stdbool.h>
 #include "../ChessEngine/chessengine.h"
 #include "../CardLogic/cardlogic.h"
+#include "animation.h"
 #include "../Utils/utils.h"
 
+//Belongs to Card Logic only
+//Ability cards use this state , each Blackjack game supplies a separate state
+static drawAnimation abilityAnimation = {};
 
-float movement = 0.0f; // movement speed of card;
-int animation_finish = 1;
-
-static float discard_timer = 0.0f; // timer that controls the rocking of the card
-static float discard_scale = 1.0f; // card size multiplier, 1.0 is normal size, shrinking is adjustable
-
-// give each card an animation sequence
-typedef struct AnimationQueue
+//Used by Blackjack and Card Logic
+//Set the first animation stage for the current card
+//Return the changed animation so the caller can save it
+static drawAnimation beginDraw(drawAnimation animation)
 {
-	float fromX; // origin x point
-	float fromY; // origin y point
-	float toX; // landing x point
-	float toY; // landing y point
-	Card drawCard; // card type/ID
-	int exist = 0; // whether drawing anim is in effect
-};
+    //Reset animation progress , keep the cards in the queue
+    animation.movement = 0.0f;
+    animation.flipWidth = 1.0f;
+    animation.zoom = 1.0f;
+    if (animation.count == 0)
+    {
+        return animation;
+    }
 
-
-static float fly_x, fly_y; // X and Y movement for drawn card
-int animation_stage = 0; // animation sequence counter
-float cardwidth_change = cardwidth; // width and height movement for drawn card
-float cardheight_change = cardheight;
-AnimationQueue queue[20];
-
-//Clear the ability card animation when it finishes , the turn changes or a new game starts
-void Reset_Draw()
-{
-	//The shared queue has 20 positions , {} clears each request and sets its exist value back to 0
-	//Clearing every request prevents an old ability card animation from appearing on a later turn
-	for (int i = 0; i < 20; ++i) queue[i] = {};
-	//Stage 0 is the start of an ability draw , the card travelling from the bottom towards the middle
-	animation_stage = 0;
-	//0 means no distance travelled yet , a new request must start at its starting position
-	movement = 0.0f;
-	//Restore the normal width and height defined in cardlogic.h , remove any leftover flip or hover size
-	cardwidth_change = cardwidth;
-	cardheight_change = cardheight;
-	//Clear the old screen position , Drawing_Anim calculates the next card's position from its new request
-	fly_x = 0.0f;
-	fly_y = 0.0f;
-	//Clear the finished signal so Card Logic cannot add the same reward a second time
-	animation_finish = 0;
+    drawRequest request = animation.queue[0];
+    //Belongs to Card Logic only , ability cards start by moving to the middle
+    if (request.abilityCard == true)
+    {
+        animation.stage = 0;
+    }
+    //Blackjack only , move the hidden dealer card face down
+    else if (request.hiddenCard == true)
+    {
+        animation.stage = 3; //Hidden dealer card does not flip yet
+    }
+    //Blackjack only , other cards flip first
+    else
+    {
+        animation.stage = 1; //Start Blackjack cards at the deck flip position
+    }
+    return animation;
 }
 
-
-// queue up cards to be drawn
-void Add_To_Queue(AnimationQueue anim)
+//Used by Card Logic only in the current code , its Reset_Draw() wrapper calls this
+drawAnimation Reset_Draw(drawAnimation animation)
 {
-	for (int i = 0; i < 20; ++i) {
-		if (queue[i].exist == 0) {
-			queue[i] = anim;
-			queue[i].exist = 1;
-			break;
-		}
-	}
+    animation = {}; //Clear only this game's queue and progress
+    return animation;
 }
 
-
-// pre initialisation of drawing animation requirements
-void Start_Draw(int* handsize, float target_x, float target_y, Card drawn)
+//Used by Card Logic only in the current code , its Cards_In_Queue() wrapper calls this
+int Cards_In_Queue(drawAnimation animation)
 {
-	float width = CP_System_GetWindowWidth();
-	float height = CP_System_GetWindowHeight();
-	AnimationQueue animation;
-
-	if (*handsize != max_handsize) {
-		animation.fromX = width / 2.0f; // draw originates from middle bottom of screen
-		animation.fromY = height;
-		animation.toX = target_x; // first point that card is moved to
-		animation.toY = target_y;
-		animation.drawCard = drawn;
-		cardwidth_change = cardwidth;
-		cardheight_change = cardheight;
-		Add_To_Queue(animation);
-		if (queue[0].exist && queue[1].exist == 0) {
-			fly_x = queue[0].fromX;
-			fly_y = queue[0].fromY;
-		}
-	}
+    return animation.count;
 }
 
-
-void Update_Queue()
+//Add one card animation to the queue
+drawAnimation Start_Draw(drawAnimation animation, drawRequest request)
 {
-	for (int i = 0; i < 20 - 1; ++i) {
-		queue[i] = queue[i + 1];
-	}
-	queue[20 - 1].exist = 0;
+    if (animation.count >= 20)
+    {
+        return animation; //Queue is full so return
+    }
+    animation.queue[animation.count] = request;
+    animation.count++;
+    if (animation.count == 1)
+    {
+        animation = beginDraw(animation); //Set the starting stage for this card
+    }
+    return animation;
 }
 
-
-// checks whether card has arrived in the hand area
-int Card_Arriving()
+//Used by Blackjack and Card Logic
+//Remove the finished animation and prepare the next card
+//The caller saved the card before updating so it knows which one finished
+static drawAnimation finishDraw(drawAnimation animation)
 {
-	return queue[0].exist && animation_stage == 3;
+    for (int i = 0; i < animation.count - 1; i++)
+    {
+        animation.queue[i] = animation.queue[i + 1];
+    }
+    animation.count--;
+    animation.queue[animation.count] = {};
+    animation = beginDraw(animation); //Set the next card animation to start
+    return animation; //Count went down so the caller knows a card finished
 }
 
-
-int Drawing_Anim(float fromX, float fromY, float toX, float toY, Card drawncard, Card* landed)
+//Blackjack stage 1 , make the card back thinner
+static drawAnimation shrinkBlackjackCard(drawAnimation animation, float flipStep)
 {
-	float width = CP_System_GetWindowWidth();
-	float height = CP_System_GetWindowHeight();
-	float dt = CP_System_GetDt();
-
-	float movespeed = 2.0f * dt; // movement speed of card
-	float flipspeed = 500.0f * dt; // flipping speed of card
-	float increase = 10.0f * dt; // hover expand speed
-
-	float to_target_x = 0.0f; // final target position
-	float to_target_y = 0.0f;
-
-	float from_target_x = 0.0f; // initial origin position
-	float from_target_y = 0.0f;
-
-	if (animation_stage == 1) { // step 1 is the back card flipping over
-		cardwidth_change -= flipspeed;
-		if (cardwidth_change <= 0.0f) {
-			cardwidth_change = 0.0f; // limit the back card
-			animation_stage = 2; // transition to step 2
-		}
-	}
-
-	if (animation_stage == 2) { // step 2 is the front card freezing in center of screen
-		if (cardwidth_change < cardwidth) { // expands the front card until it is the standard size
-			cardwidth_change += flipspeed;
-			if (cardwidth_change >= cardwidth) {
-				cardwidth_change = cardwidth; // limit the card width so it doesnt exceed
-			}
-		}
-		else { // once front card is standard size, freezes it in place
-			float target_w = cardwidth;
-			float target_h = cardheight;
-
-			if (card_selection(width / 2.0f, height / 2.5f, cardwidth_change, cardheight_change, CP_Input_GetMouseX(), CP_Input_GetMouseY())) { // hover effect
-				target_w = 400.0f;
-				target_h = 560.0f;
-			}
-			cardwidth_change += (target_w - cardwidth_change) * increase;
-			cardheight_change += (target_h - cardheight_change) * increase;
-
-			if (cardwidth_change > 400.0f) cardwidth_change = 400.0f; // limit how big the card can become
-			if (cardwidth_change < cardwidth)  cardwidth_change = cardwidth;
-			if (cardheight_change > 560.0f) cardheight_change = 560.0f;
-			if (cardheight_change < cardheight) cardheight_change = cardheight;
-
-			if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) && 
-				card_selection(width / 2.0f, height / 2.5f, cardwidth_change, cardheight_change, CP_Input_GetMouseX(), CP_Input_GetMouseY())) { // click on the card to add it to hand
-				animation_stage = 3; // transition to step 3
-				movement = 0.0f;
-			}
-		}
-	}
-
-	if (animation_stage == 0) { // step 0 is the initial drawing of back card from bottom of screen to middle
-		to_target_x = width / 2.0f;
-		to_target_y = height * 0.4f;
-		from_target_x = fromX;
-		from_target_y = fromY;
-	}
-
-	if (animation_stage == 3) { // step 3 is the front card moving from center of screen to hand
-		from_target_x = width / 2.0f;
-		from_target_y = height * 0.4f;
-		to_target_x = toX;
-		to_target_y = toY;
-		cardwidth_change += (cardwidth - cardwidth_change) * increase;
-		cardheight_change += (cardheight - cardheight_change) * increase;
-	}
-
-
-	if (animation_stage == 0 || animation_stage == 3) {
-		movement += movespeed;
-		if (movement > 1.0f) movement = 1.0f;
-		fly_x = CP_Math_LerpFloat(from_target_x, to_target_x, movement);
-		fly_y = CP_Math_LerpFloat(from_target_y, to_target_y, movement);
-
-		if (movement >= 1.0f) {
-			movement = 0.0f;
-			if (animation_stage == 0) {
-				animation_stage = 1;
-				return 0;
-			}
-			*landed = drawncard;
-			Update_Queue();
-			animation_stage = 0;
-			cardwidth_change = cardwidth;
-			cardheight_change = cardheight;
-			if (queue[0].exist) {
-				fly_x = queue[0].fromX;
-				fly_y = queue[0].fromY;
-			}
-			return 1;
-		}
-	}
-	return 0;
+    animation.flipWidth -= flipStep;
+    if (animation.flipWidth <= 0.0f)
+    {
+        animation.flipWidth = 0.0f; //Card width is now 0
+        animation.stage = 2;        //Change to the front and make it wider next
+    }
+    return animation;
 }
 
+//Blackjack stage 2 , make the card front wider
+static drawAnimation expandBlackjackCard(drawAnimation animation, float flipStep)
+{
+    animation.flipWidth += flipStep;
+    if (animation.flipWidth < 1.0f)
+    {
+        return animation; //Card is not full width yet so continue next frame
+    }
 
-// check for number of cards in queue to be drawn
+    animation.flipWidth = 1.0f; //Card is back to full width
+    if (animation.queue[0].revealCard == true)
+    {
+        //Dealer reveal only flips the card , it stays in its hand slot
+        animation = finishDraw(animation);
+    }
+    else
+    {
+        animation.stage = 3; //Move the new card to its hand next
+    }
+    return animation;
+}
+
+//Blackjack stage 3 , move up to dealer or down to player
+static drawAnimation moveBlackjackCard(drawAnimation animation, float moveStep)
+{
+    animation.movement += moveStep;
+    if (animation.movement >= 1.0f)
+    {
+        animation = finishDraw(animation); //Card arrived so start the next animation
+    }
+    return animation;
+}
+
+//Update the current Blackjack card animation stage
+static drawAnimation updateBlackjackDraw(drawAnimation animation)
+{
+    float dt = CP_System_GetDt(); //Time since last frame
+    float cardWidth = animation.queue[0].fromWidth;
+    if (cardWidth < 1.0f)
+    {
+        cardWidth = 1.0f; //Use at least 1 so we do not divide by 0
+    }
+    //500 x dt gives how many pixels to flip this frame
+    float flipPixels = 500.0f * dt;
+    //Divide by card width to get how much of its width to flip
+    float flipStep = flipPixels / cardWidth;
+    float moveStep = 2.0f * dt; //2 x dt makes movement take about half a second
+
+    if (animation.stage == 1)
+    {
+        animation = shrinkBlackjackCard(animation, flipStep);
+    }
+    else if (animation.stage == 2)
+    {
+        animation = expandBlackjackCard(animation, flipStep);
+    }
+    else if (animation.stage == 3)
+    {
+        animation = moveBlackjackCard(animation, moveStep);
+    }
+    return animation; //Return this frame's animation progress
+}
+
+//Check if the animation is for Blackjack or Card Logic
+drawAnimation Update_Draw(drawAnimation animation)
+{
+    if (animation.count == 0)
+    {
+        return animation;
+    }
+    drawRequest request = animation.queue[0]; //Get a copy of the card currently animating
+    //Blackjack cards use the 3 stages above
+    if (request.abilityCard == false)
+    {
+        return updateBlackjackDraw(animation); //Update Blackjack animation here
+    }
+
+    //Belongs to Card Logic only from here to the end of this function
+    //Blackjack returned above , so these stages handle ability cards
+    float dt = CP_System_GetDt();
+    float movespeed = 2.0f * dt; //Travel from 0 to 1 in about half a second
+    float width = request.fromWidth;
+    if (width < 1.0f)
+    {
+        width = 1.0f;
+    }
+    float flipspeed = 500.0f * dt / width; //Convert pixels to a width multiplier from 0 to 1
+
+    //Stage 0 is the ability card travelling from the bottom to its middle position
+    if (animation.stage == 0)
+    {
+        animation.movement += movespeed;
+        if (animation.movement >= 1.0f)
+        {
+            animation.movement = 0.0f;
+            animation.stage = 1; //Reached the middle , shrink the back next
+        }
+    }
+    else if (animation.stage == 1)
+    { //Shrink the back from full width to a thin edge
+        animation.flipWidth -= flipspeed;
+        if (animation.flipWidth <= 0.0f)
+        {
+            animation.flipWidth = 0.0f;
+            animation.stage = 2; //Switch pictures at the thin edge
+        }
+    }
+    else if (animation.stage == 2)
+    { //Show the front and expand it back to full width
+        if (animation.flipWidth < 1.0f)
+        {
+            animation.flipWidth += flipspeed;
+            if (animation.flipWidth > 1.0f)
+            {
+                animation.flipWidth = 1.0f;
+            }
+        }
+        else if (request.abilityCard == true)
+        {
+            //Ability cards keep their hover effect and wait for a click on the revealed card
+            float targetZoom = 1.0f;
+            bool hovered = card_selection(request.flipX, request.flipY, request.fromWidth * animation.zoom,
+                                          request.fromWidth * request.heightRatio * animation.zoom,
+                                          CP_Input_GetMouseX(), CP_Input_GetMouseY());
+            if (hovered == true)
+            {
+                targetZoom = 2.0f;
+            }
+            animation.zoom += (targetZoom - animation.zoom) * 10.0f * dt;
+            if (animation.zoom < 1.0f)
+            {
+                animation.zoom = 1.0f;
+            }
+            if (animation.zoom > 2.0f)
+            {
+                animation.zoom = 2.0f;
+            }
+            if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) != 0 &&
+                card_selection(request.flipX, request.flipY, request.fromWidth * animation.zoom,
+                               request.fromWidth * request.heightRatio * animation.zoom, CP_Input_GetMouseX(),
+                               CP_Input_GetMouseY()) != 0)
+            {
+                animation.stage = 3;
+            }
+        }
+    }
+    else if (animation.stage == 3)
+    { //Move the card from its flip position to its hand
+        animation.movement += movespeed;
+        if (request.abilityCard == true)
+        {
+            animation.zoom += (1.0f - animation.zoom) * 10.0f * dt;
+            if (animation.zoom < 1.0f)
+            {
+                animation.zoom = 1.0f; //A slow frame must not shrink below normal size
+            }
+        }
+        if (animation.movement >= 1.0f)
+        {
+            return finishDraw(animation);
+        }
+    }
+    return animation; //The ability wrapper saves the updated progress
+}
+
+//Draw the card currently animating
+void Draw_Anim(drawAnimation animation)
+{
+    if (animation.count == 0)
+    {
+        return;
+    }
+    drawRequest request = animation.queue[0];
+    //Start at the flip position , then get position and size for the current stage
+    float x = request.flipX;
+    float y = request.flipY;
+    float width = request.fromWidth * animation.flipWidth;  //Only width shrinks during a flip
+    float height = request.fromWidth * request.heightRatio; //Keep height the same so the card looks like it is flipping
+
+    //Belongs to Card Logic only , Blackjack does not use stage 0
+    if (animation.stage == 0)
+    {
+        x = CP_Math_LerpFloat(request.fromX, request.flipX, animation.movement);
+        y = CP_Math_LerpFloat(request.fromY, request.flipY, animation.movement);
+        width = request.fromWidth;
+    }
+    //Only ability cards change zoom , Blackjack stays at 1
+    else if (animation.stage == 2)
+    {
+        width *= animation.zoom;
+        height *= animation.zoom;
+    }
+    //Move the card to its hand
+    else if (animation.stage == 3)
+    {
+        //Lerp = start + (end - start) x progress , 0 is start and 1 is end
+        //Dealer Y is smaller so it moves up , player Y is larger so it moves down
+        x = CP_Math_LerpFloat(request.flipX, request.toX, animation.movement);
+        y = CP_Math_LerpFloat(request.flipY, request.toY, animation.movement);
+        width = CP_Math_LerpFloat(request.fromWidth, request.toWidth, animation.movement) * animation.zoom;
+        height = width * request.heightRatio;
+    }
+
+    //Get the card front image first
+    bool faceDown = false;
+    if (animation.stage <= 1)
+    {
+        faceDown = true; //Show the card back before it flips to the front
+    }
+    //Keep the hidden dealer card face down during movement
+    if (request.hiddenCard == true)
+    {
+        faceDown = true;
+    }
+    CP_Image image = request.frontImage;
+    if (faceDown == true)
+    {
+        image = request.backImage;
+    }
+    if (image == NULL || width <= 0.0f)
+    {
+        return; //Skip drawing if the image is missing or width is 0
+    }
+    CP_Settings_ImageMode(CP_POSITION_CENTER);
+    CP_Image_Draw(image, x, y, width, height, 255);
+}
+
+//Blackjack only , move the tab open or closed
+float Update_Dropdown(float progress, bool open)
+{
+    //Return the changed progress so the tab can save it
+    float speed = 2.0f * CP_System_GetDt();
+    if (open == true)
+    {
+        progress += speed;
+    }
+    else
+    {
+        progress -= speed;
+    }
+    if (progress > 1.0f)
+    {
+        progress = 1.0f;
+    }
+    if (progress < 0.0f)
+    {
+        progress = 0.0f;
+    }
+    return progress;
+}
+
+//Belongs to Card Logic only
+//Build an ability request , its animation uses the middle travel and waits for a click
+//Return true only when the shared queue accepted it
+bool Start_Draw(int handsize, float target_x, float target_y, Card drawn)
+{
+    if (handsize >= max_handsize)
+    {
+        return false;
+    }
+    //Create a variable using the drawRequest struct defined in animation.h
+    drawRequest request = {};
+    request.card = drawn;
+    request.frontImage = drawn.image;
+    request.backImage = back;
+    request.abilityCard = true; //Blackjack leaves this false for automatic deck-to-hand animation
+    request.fromX = CP_System_GetWindowWidth() / 2.0f;
+    request.fromY = (float)CP_System_GetWindowHeight();
+    request.flipX = request.fromX;
+    request.flipY = CP_System_GetWindowHeight() * 0.4f;
+    request.toX = target_x;
+    request.toY = target_y;
+    request.fromWidth = cardwidth;
+    request.toWidth = cardwidth;
+    request.heightRatio = cardheight / cardwidth;
+    int cardsBefore = abilityAnimation.count; //Remember the count before trying to add this card
+    abilityAnimation = Start_Draw(abilityAnimation, request); //Save the returned queue
+    return abilityAnimation.count > cardsBefore; //True means the new request was accepted
+}
+
+//Belongs to Card Logic only , count its active and waiting ability cards
 int Cards_In_Queue()
 {
-	int n = 0;
-	for (int i = 0; i < 20; ++i) {
-		if (queue[i].exist) ++n;
-	}
-	return n;
+    return Cards_In_Queue(abilityAnimation);
 }
-
-
-// checks whether the card has landed in the user hand yet
-int Update_Draw(Card* landed)
+//Belongs to Card Logic only , check if an ability card is moving into the hand
+bool Card_Arriving()
 {
-	if (queue[0].exist) { // checks whether there is a card being drawn atm
-		return Drawing_Anim(queue[0].fromX, queue[0].fromY, queue[0].toX, queue[0].toY, queue[0].drawCard, landed); // when card has landed in hand return 1
-	}
-	return 0; // if no card is being drawn it does nothing
+    return abilityAnimation.count > 0 && abilityAnimation.stage == 3;
 }
 
+//Belongs to Card Logic only , clear its ability card animation
+void Reset_Draw()
+{
+    abilityAnimation = Reset_Draw(abilityAnimation); //Save the cleared copy
+}
 
-// drawing of image onto screen based on animation stage
+//Belongs to Card Logic only , return the ability card when its animation finishes
+bool Update_Draw(Card* landed)
+{
+    if (abilityAnimation.count == 0)
+    {
+        return false;
+    }
+    Card card = abilityAnimation.queue[0].card; //Save this card before the update can remove its request
+    int cardsBefore = abilityAnimation.count;
+    abilityAnimation = Update_Draw(abilityAnimation); //Save this frame's progress
+    bool complete = abilityAnimation.count < cardsBefore; //One fewer request means the first card finished
+    if (complete == true)
+    {
+        *landed = card; //Keep Card Logic's original output pointer interface
+    }
+    return complete;
+}
+
+//Belongs to Card Logic only , draw its ability card using the shared drawing function
 void Draw_Anim()
 {
-	if (!queue[0].exist) return;
-
-	float width = CP_System_GetWindowWidth();
-	float height = CP_System_GetWindowHeight();
-	Card drawncard = queue[0].drawCard;
-
-	if (animation_stage == 0) CP_Image_Draw(back, fly_x, fly_y, cardwidth, cardheight, 255);
-	if (animation_stage == 1) CP_Image_Draw(back, width / 2.0f, height * 0.4f, cardwidth_change, cardheight, 255);
-	if (animation_stage == 2) CP_Image_Draw(drawncard.image, width / 2.0f, height * 0.4f, cardwidth_change, cardheight_change, 255);
-	if (animation_stage == 3) CP_Image_Draw(drawncard.image, fly_x, fly_y, cardwidth_change, cardheight_change, 255);
+    Draw_Anim(abilityAnimation);
 }
 
 

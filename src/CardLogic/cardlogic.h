@@ -8,7 +8,6 @@
 #define cardheight 280.0f // 200 x 280 is equivilant ratio
 
 extern CP_Image back;
-extern int animation_finish;
 
 enum abilityID // assign each card a unique enum to label their ability name
 {
@@ -27,7 +26,6 @@ enum abilityID // assign each card a unique enum to label their ability name
 	ability_promotequeen
 };
 
-
 typedef struct // create type named "card"
 {
 	CP_Image image;
@@ -36,16 +34,13 @@ typedef struct // create type named "card"
 	abilityID ability;
 } Card;
 
-
 void Card_Weight(int lowerLimit, int upperLimit);
 void Layout(float x[], int count, float centerx);
 void card_logic_init(void);
 void card_logic_update(Board_Settings boardSettings);
 void card_logic_update_player2(Board_Settings boardSettings);
-//Save one ability card reward for a Blackjack win
-//Own turn wins animate , off turn wins go straight into the winning player's hand when there is space
-//id 1 is the primary right hand , id 0 is the secondary left hand
-//A full hand keeps the reward waiting , off turn rewards still skip animation when a slot opens later
+//Queue an ability card for a Blackjack win , 1 for right player and 0 for left
+//Wait for that player's turn and space in their hand before animating the card
 void card_logic_award_blackjack_win(int id);
 //void card_logic_update_player2(Board_Settings boardSettings);
 void card_logic_exit(void);

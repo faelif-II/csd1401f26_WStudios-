@@ -4,7 +4,6 @@
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"
 #include "../CardLogic/cardlogic.h"
-//The ability animation functions are used below when a Blackjack win awards an ability card
 #include "../Animation/animation.h"
 #include "../History/history.h"
 #include <stdio.h>
@@ -41,7 +40,6 @@ float paddingY = 20.0f;
 // Mouse inputs
 float mouseX;
 float mouseY;
-
 
 void DrawEnemyProfile()
 {
@@ -100,21 +98,19 @@ void game_init()
 	boardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;
 	boardSettings.positionY = CP_System_GetWindowHeight() / 2.0f;
 	boardSettings.positionX = 20.0f + (boardSettings.squareSize * 4.0f);
-	
 
 	board = InitBoard(gameBoard);
 	chessEngine_init(board);
-	//Set up the ability hand so Blackjack wins can give it a card
-	//This also clears old rewards and ability animations before starting the new chess game
+	//Set up the ability hand for Blackjack rewards
+	//Clear old rewards and card animations for the new chess game
 	card_logic_init();
-	//False creates one Blackjack game on the right
-	//Start with one coin and the panel closed
-	//false chooses single player , its Blackjack panel and ability hand are on the right
+	//False means single player Blackjack on the right
+	//Start with 1 coin and Blackjack closed
+	//Single player uses the right Blackjack tab and ability hand
+	//Set up Blackjack once , true for two players and false for single player
 	blackjackInit(false);
 
 	gameTurnState = TURN_PLAYER;
-
-
 
 	TurnButton.baseColor = CP_Color_Create(255, 255, 255, 255);
 	TurnButton.hoverColor = CP_Color_Create(100, 100, 100, 255);
@@ -147,11 +143,9 @@ void game_update()
 	//if (CP_Input_MouseDown(MOUSE_BUTTON_1))
 	// RUNS CHESS SYSTEM
 	chessEngine_update(boardSettings);
-	//Update the ability hand and draw any waiting Blackjack reward
-	//Check rewards and finish the previous ability draw before playing the next animation frame
+	//Update ability cards and any waiting Blackjack reward
+	//Update rewards and the card animation
 	card_logic_update(boardSettings);
-	//Run once per frame , otherwise a reward can start an animation but never move towards the hand
-	//Update_Draw(); //Play own turn ability card animations in single player too
 
 	if (isWhiteKingEaten)
 	{
@@ -183,10 +177,9 @@ void game_update()
 	// Player health
 	//DrawHealth(playerLife, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f);
 
-
 	// Enemy profile
 	DrawEnemyProfile();
-	
+
 	// History Chatboard
 	DrawHistoryMessageBoard();
 
@@ -215,21 +208,22 @@ void game_update()
 	CP_Settings_TextSize(50.0f);
 	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? turn_labels[0] : turn_labels[1], TurnButton.x, TurnButton.y);
 
-	//Check Blackjack clicks and draw the panel every frame
-	//Use the board centre and square size to place it beside the chess board
-	//Draw Blackjack last so it stays above the other game drawings
-	//Pass the chess board centre and one square's size so Blackjack can find the board's edges
+	//Check Blackjack buttons and draw the tab
+	//Use board middle X and square size to place Blackjack beside it
+	//Draw Blackjack last so it appears over the other game images
+	//Pass board middle X and square size to get the board edges
+	//Update and draw Blackjack each frame using this board's position
 	blackjackUpdate(boardSettings.positionX, boardSettings.squareSize);
 
-	
 }
 
 void game_exit()
 {
 	chessEngine_exit();
 	//Free the ability card images
-	//card_logic_exit also clears any ability draw before its images are freed
+	//Clear ability animations before freeing their images
 	card_logic_exit();
-	//Free the Blackjack images and clear the game
+	//Free Blackjack images and clear its data
+	//Free Blackjack images and clear the tabs when leaving chess
 	blackjackExit();
 }
