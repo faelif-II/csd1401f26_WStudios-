@@ -2,7 +2,7 @@
 #include "bot_ai.h"
 #include "../ChessEngine/chessengine.h"
 #include "../CardLogic/cardlogic.h"
-#include "../../blackjackengine.h"
+#include "../Blackjack/blackjackengine.h"
 #include <stdlib.h>
 #include <time.h>
 #include <stdio.h>

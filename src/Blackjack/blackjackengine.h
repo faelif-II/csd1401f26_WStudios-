@@ -8,3 +8,6 @@ void blackjackUpdate(float boardCenterX, float squareSize);
 void blackjackExit(void);
 //Give primary a coin for turn 0 , secondary for turn 1 in two player mode
 void blackjackAddCoin(int turn);
+
+void blackjackBotPlay(void);
+
