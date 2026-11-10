@@ -3,7 +3,7 @@
 #include "../SplashScreen/SplashScreen.h"
 #include "../Settings/settings.h"
 #include "../Utils/utils.h"
-#include "../Game/game.h"
+#include "../bot/difficulty_menu.h"
 #include "../Game/vsplayergame.h"
 #include <cstdio>
 
@@ -69,8 +69,8 @@ void main_menu_update(void)
     CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
     CP_Font_DrawText("GAME TITLE", (float)CP_System_GetWindowWidth() / 2.0f, 120.0f);
     
-    float mx = CP_Input_GetMouseX();
-    float my = CP_Input_GetMouseY();
+    float mx = (float)CP_Input_GetMouseX();
+    float my = (float)CP_Input_GetMouseY();
     int clicked = (int)CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT);
     
     CP_Settings_TextSize(35.0);
@@ -87,7 +87,7 @@ void main_menu_update(void)
                 if (i == 0)
                 {
                     //printf("Play Game triggered.\n");
-                    CP_Engine_SetNextGameState(game_init, game_update, game_exit);
+                    CP_Engine_SetNextGameState(difficulty_menu_init, difficulty_menu_update, difficulty_menu_exit);
                 }
                 else if (i == 1)
                 {

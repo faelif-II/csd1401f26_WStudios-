@@ -60,6 +60,9 @@
     <ClCompile Include="src\VFX\vfx.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\bot\difficulty_menu.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Extern\CProcessing\inc\cprocessing.h">
@@ -108,6 +111,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\VFX\vfx.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\bot\difficulty_menu.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
