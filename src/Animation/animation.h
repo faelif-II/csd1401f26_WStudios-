@@ -44,8 +44,8 @@ int Cards_In_Queue(drawAnimation animation);
 drawAnimation Reset_Draw(drawAnimation animation);
 
 //Blackjack only , move progress to 1 to open or 0 to close
-//Save progress using progress = Update_Dropdown(progress , open)
-float Update_Dropdown(float progress, bool open);
+//Save progress using panelProgress = Update_Dropdown(panelProgress , panelOpen)
+float Update_Dropdown(float panelProgress, bool panelOpen);
 
 //These versions use the ability state kept inside animation.cpp
 bool Start_Draw(int handsize, float target_x, float target_y, Card drawn);
