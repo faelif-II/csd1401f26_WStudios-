@@ -7,6 +7,7 @@
 #include "../Animation/animation.h"
 #include "../History/history.h"
 #include "../bot/bot_ai.h"
+#include "../VFX/vfx.h"
 #include <stdio.h>
 
 
@@ -120,6 +121,16 @@ void game_init()
 	TurnButton.label = turn_labels[0];
 	TurnButton.x = windowWidth - 20.0f - (TurnButton.width / 2);
 	TurnButton.y = windowHeight / 2;
+
+
+	// Initialize History Background
+	InitHistoryBackground();
+
+	// Initialize Utils Background
+	initUtilsBackground(1);
+
+	// Initialize VFX
+	VFX_Init();
 }
 
 void game_update()
@@ -223,4 +234,13 @@ void game_exit()
 	card_logic_exit();
 	//Free Blackjack images and clear its game
 	blackjackExit();
+
+	// Unload History Background
+	UnloadHistoryBackground();
+
+	// Unload Utils Background
+	UnloadUtilsBackground(1);
+
+	// Unload VFX Background
+	VFX_Exit();
 }

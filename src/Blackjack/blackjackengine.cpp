@@ -3,6 +3,7 @@
 #include "../Utils/utils.h"
 #include "../CardLogic/cardlogic.h"
 #include "../Animation/animation.h"
+#include "../History/history.h"
 #include <stdio.h>
 #include <cstdlib>
 #include <ctime>
@@ -325,21 +326,28 @@ static blackjackGame finishRound(blackjackGame game)
         return game; 
     }
 
+    char buffer[HISTORY_MAXMESSAGE_LENGTH];
+
     game.roundFinished = true; //All outcomes finish the round
     if (game.playerTotal > 21)
     {
         game.playerLost = true; //More than 21 means player lost
+        sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] LOST in Blackjack", game.rewardPlayerId ? "PLAYER" : "OPPONENT");
     }
     else if (game.dealerTotal > 21 || game.playerTotal > game.dealerTotal)
     {
         game.dealerLost = true;
         card_logic_award_blackjack_win(game.rewardPlayerId); //Player won , give 1 ability card
+        sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] WON in Blackjack", game.rewardPlayerId ? "PLAYER" : "OPPONENT");
     }
     else if (game.playerTotal < game.dealerTotal)
     {
         game.playerLost = true;
+        sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] DRAW in Blackjack", game.rewardPlayerId ? "PLAYER" : "OPPONENT");
     }
     //Same total means draw , neither hand loses and there is no reward
+
+    LogHistoryMessage(buffer);
 
     //Set these after Blackjack finishes
     game.resultElapsedSeconds = 0.0f;          //Start the result fade timer at 0
