@@ -288,7 +288,7 @@ static blackjackLayout setupBlackjackLayout(bool leftSide, float boardCenterX, f
 //Set button positions and sizes for drawing and clicking
 static blackjackGame setupBlackjackButtons(blackjackGame game, blackjackLayout layout, bool leftSide)
 {
-    game.tab.label = ""; //Leave text empty because the spade image is the button
+    game.tab.label = ""; //Leave text empty because the Draw Blackjack tab uses an image
     game.tab.width = layout.width * 0.28f;
     game.tab.height = game.tab.width * 90.0f / 130.0f;
     game.tab.x = layout.left + layout.width * 0.76f;
@@ -1001,7 +1001,7 @@ static blackjackGame checkBlackjackButtons(blackjackGame game, float mouseX, flo
         {
             game.panelOpen = true;
         }
-        return game; //Spade was clicked so skip the other buttons
+        return game; //Draw Blackjack tab was clicked so skip the other buttons
     }
     if (game.panelOpen == false || game.panelProgress < 1.0f)
     {
@@ -1270,25 +1270,33 @@ void blackjackAddCoin(int chessTurn)
     }
 }
 
+
+
 void blackjackBotPlay(void)
 {
-    blackjackGame& game = blackjackSecondary;
+    blackjackGame game = blackjackSecondary;
 
     game.panelOpen = true;
 
-    if (!game.active && game.coins > 0)
+    if (game.roundActive == false && game.coins > 0)
     {
-        startRound(game);
+        blackjackGame updatedGame = startRound(game);
+        game = updatedGame; //Save the new round
     }
-    else if (game.active)
+    else if (game.roundActive == true)
     {
-        if (game.playerTotal < 17)
+        //Stand if the hand already has 5 cards
+        if (game.playerTotal < 17 && game.playerCardCount < maxHandSize)
         {
-            hit(game);
+            blackjackGame updatedGame = hit(game);
+            game = updatedGame; //Save the bot's new card
         }
         else
         {
-            stand(game);
+            blackjackGame updatedGame = stand(game);
+            game = updatedGame; //Save the dealer's draws and reveal
         }
     }
+
+    blackjackSecondary = game; //Save the bot's updated game
 }
