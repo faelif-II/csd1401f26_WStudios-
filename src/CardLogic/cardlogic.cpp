@@ -3,14 +3,13 @@
 #include "../Utils/utils.h"
 #include "../ChessEngine/chessengine.h"
 #include "../Animation/animation.h"
-#include "../../blackjackengine.h"
+#include "../Blackjack/blackjackengine.h"
 #include "../History/history.h"
 #include "../VFX/vfx.h"
 #include <stdio.h>
 #include <math.h>
 #include <stdbool.h>
 // #include <list>
-
 
 CP_Vector primaryuser; // define the area of where the player 1 will hold their cards
 CP_Vector secondaryuser; // define the area of where player 2 will hold their cards
@@ -19,21 +18,17 @@ CP_Font RockSalt;
 CP_Vector primarydiscard;
 CP_Vector secondarydiscard;
 
-
 float hand_width = 940.0f; // users hand width and height
 float hand_height = 252.0f;
-
 
 float width, height; // window width and height
 float hand_movement = 500.0f; // card hover speed
 float card_gap = -80.0f; // dist between each card in the hand
 
-
 unsigned int drawn = 0; // drawn card from deck
 unsigned int weight = 0; // weight for card rarity
 float discard_x = 250.0f;
 float discard_y = 250.0f;
-
 
 // primary player hand
 float card_ymovement[max_handsize]; // individual card movement based on hover
@@ -41,7 +36,6 @@ int current_handsize = 0; // adjustable handsize
 int held = -1; // define what card is being held, -1 means no card, 0 1 2 etc means have card
 int hovered = -1; // define what card is hovered over, -1 means no card, 0 1 2 etc means have card
 static float x[max_handsize] = { 0 }; // store each cards x position
-
 
 // secondary player hand
 float card_ymovement_secondary[max_handsize]; // individual card movement based on hover
@@ -51,13 +45,11 @@ int hovered_secondary = -1; // define what card is hovered over, -1 means no car
 static float x_secondary[max_handsize] = { 0 }; // store each cards x position
 
 
-//Own turn wins wait for a draw animation , each player has their own rewards
+//All wins wait here until the receiving hand's own-turn update can start their animation
 //These numbers count rewards waiting to be delivered , they do not count the cards already in a hand
+//Primary is the right hand with reward ID 1 , secondary is the left hand with reward ID 0
 int pending_blackjack_draws = 0;
 int pending_blackjack_draws_secondary = 0;
-//Off turn wins are kept separate so they never start an animation on the next turn
-//If the hand is full , keep the instant reward here until there is space and still skip its animation
-
 
 Card deck[deck_size]; // defines array deck as type "card", it contains values up to the number of cards to be input (defined by deck_size)
 // each deck[i] will contain exactly 1 image and a corresponding name
@@ -90,7 +82,7 @@ static const char* card_files[deck_size] = { // list of card locations, to be ca
 	"../../Assets/Cards/Ability_Card_ChangeKnight.png",
 	"../../Assets/Cards/Ability_Card_ChangeQueen.png"
 };
-static const char* card_names[deck_size] = { 
+static const char* card_names[deck_size] = {
 	"SUMMON ROOK",
 	"SUMMON BISHOP",
 	"SUMMON PAWN",
@@ -105,7 +97,7 @@ static const char* card_names[deck_size] = {
 	"CHANGE KNIGHT",
 	"CHANGE QUEEN"
 }; // list of card names to be given
-static const abilityID card_ability[deck_size] = { 
+static const abilityID card_ability[deck_size] = {
 	ability_summonrook,
 	ability_summonbishop,
 	ability_summonpawn,
@@ -169,10 +161,8 @@ void ability_use(abilityID id, int boardPos)
 		}
 		current_handsize_secondary--;
 	}
-	
-	std::list<int> boardPosList = GetNeighbourTiles(boardPos, 1);
 
-	
+	std::list<int> boardPosList = GetNeighbourTiles(boardPos, 1);
 
 	switch (id) {
 	case ability_summonrook:
@@ -216,25 +206,27 @@ void ability_use(abilityID id, int boardPos)
 
 }
 
-
 // free to assign card weights
 void Card_Weight(int lowerLimit = 0, int upperLimit = deck_size - 1)
 {
-	drawn = CP_Random_RangeInt(lowerLimit, upperLimit); // 
+	drawn = CP_Random_RangeInt(lowerLimit, upperLimit); //
 }
 
-
-// drawing card from deck to hand start point
-void Draw_To_Hand(int* handsize, float center_x, float rest_y)
+//Queue the ability card animation , return true if it was added
+//Only read handsize here so a normal int is enough
+static bool Draw_To_Hand(int handsize, float center_x, float rest_y)
 {
 	int waiting = Cards_In_Queue(); // number of cards in draw queue
-	if (*handsize + waiting >= max_handsize) return; // ensure handsize cannot be drawn past limit
-	
-	Card_Weight(); // call card weight to get a weight value, which determines what card is to be drawn
-	float next_x[max_handsize] = { 0 }; // initialise x axis of cards to be zero
-	Layout(next_x, *handsize + waiting + 1, center_x); // pass values to layout which returns measurements for exact areas the cards have to be in
-	float target_x = next_x[*handsize + waiting]; // initialise where on the hand the card needs to land at
-	Start_Draw(handsize, target_x, rest_y, deck[drawn]);
+	if (handsize + waiting >= max_handsize)
+	{
+		return false; //Hand is full so keep the reward waiting
+	}
+
+	Card_Weight(); //Pick an ability card from the ability deck
+	float next_x[max_handsize] = {};
+	Layout(next_x, handsize + waiting + 1, center_x);
+	float target_x = next_x[handsize + waiting]; //Put the new card after cards already held or waiting
+	return Start_Draw(handsize, target_x, rest_y, deck[drawn]);
 }
 
 
@@ -247,32 +239,19 @@ void DrawWithoutAnimation(int player, int upperlimit = 0, int lowerlimit = deck_
 	player ? current_handsize++ : current_handsize_secondary++;
 }
 
-static bool handHasSpace(int handsize, int playerId)
-{
-		//handsize is a local copy , adding 1 here does not change the real hand size
-		//Example , 4 cards in the hand and 1 moving card use all 5 slots , so this hand has no space
-		if (drawingPlayer == playerId) handsize++;
-		//Return true if there is a free slot , false if the actual and moving cards already fill the hand
-		return handsize < max_handsize;
-}
-
-//Save one ability card reward when the player wins Blackjack
+//Add 1 waiting ability card , each player gets it on their own turn
+//ID 1 is Black on the right , ID 0 is White on the left
 void card_logic_award_blackjack_win(int id)
 {
-	//Choose animation or instant delivery when the win happens , not when the player's next turn starts
-	//id is the ability hand ID , 1 means Black's right hand and 0 means White's left hand
-	//These IDs select a hand , gameTurnState separately tells us whose chess turn it is
-	if (id == 1) {
-		//A Black win during Black's turn waits for an animation , a Black win during White's turn waits for direct delivery
-		pending_blackjack_draws++;
-		//else pending_blackjack_instant_draws++;
-	}
-	else {
-		pending_blackjack_draws_secondary++;
-		//else pending_blackjack_instant_draws_secondary++;
-	}
+    if (id == 1)
+    {
+        pending_blackjack_draws++;
+    }
+    else
+    {
+        pending_blackjack_draws_secondary++;
+    }
 }
-
 
 // measurements to draw cards onto hand
 void Layout(float x[], int count, float centerx)
@@ -284,79 +263,6 @@ void Layout(float x[], int count, float centerx)
 		x[i] = first_card + (i * (cardwidth + card_gap)); // x axis placement for each card
 	}
 }
-
-//Put the moving card in its own hand when it arrives or its player's turn ends
-static void finishAbilityDraw(void)
-{
-	//-1 means there is no moving ability card to finish
-	if (drawingPlayer == -1) return;
-	//Compare the saved card owner with the current turn , not with whichever player won most recently
-	bool ownTurn = drawingPlayer == 1 ? gameTurnState == TURN_PLAYER : gameTurnState == TURN_OPPONENT;
-	//Keep waiting only while the card is unfinished AND it is still the owner's turn
-	//If the animation finished or the turn changed , continue below and put the saved card into its hand
-	if (animation_finish != 1 && ownTurn) return;
-
-	//Use the saved card and owner , an opponent reward must not replace either of them
-	//The space check reserved one slot for this card when the animation started
-	//Use the current hand count as the next empty position , then ++ increases the count after storing the card
-	if (drawingPlayer == 1) primaryhand[current_handsize++] = drawingCard;
-	else secondaryhand[current_handsize_secondary++] = drawingCard;
-	//Release the animation owner so another waiting reward is allowed to start
-	drawingPlayer = -1;
-	//Clear the temporary card data , the hand already contains the card we copied above
-	drawingCard = {};
-	Reset_Draw(); //Stop the finished animation or quietly finish it when the turn changes
-}
-
-////Check both players before the turn checks below can return early
-//static void updateBlackjackRewards(void)
-//{
-//	//Finish or quietly complete the previous card before trying to start another reward
-//	finishAbilityDraw();
-//	//Temporary positions for a new draw , Draw_To_Hand copies the chosen destination into the animation request
-//	float cardPositions[max_handsize] = {};
-//
-//	//Off turn wins add cards directly , even when the other player has a draw animation running
-//	//while delivers all waiting instant rewards that fit , a full hand leaves the remaining rewards waiting
-//	while (pending_blackjack_instant_draws > 0 && handHasSpace(current_handsize, 1)) {
-//		//Add one random ability card to Black's right hand without calling Start_Draw
-//		DrawWithoutAnimation(1);
-//		//Remove one waiting reward only after the card has been added
-//		pending_blackjack_instant_draws--;
-//	}
-//	while (pending_blackjack_instant_draws_secondary > 0 && handHasSpace(current_handsize_secondary, 0)) {
-//		//White uses its own counter and left hand , this also runs during Black's turn
-//		DrawWithoutAnimation(0);
-//		pending_blackjack_instant_draws_secondary--;
-//	}
-//
-//	//Black plays an animation on Black's turn , otherwise add the waiting card directly
-//	if (pending_blackjack_draws > 0 && handHasSpace(current_handsize, 1)) {
-//		if (gameTurnState == TURN_PLAYER) {
-//			//Draw_To_Hand returns false if an animation is busy , only subtract the reward when it returns true
-//			//if (Draw_To_Hand(&current_handsize, primaryhand, cardPositions)) pending_blackjack_draws--;
-//		}
-//		else {
-//			//Black won on an earlier Black turn but the turn changed before this reward could animate
-//			//Give the card directly now so an old animation does not start during White's turn
-//			//DrawWithoutAnimation(0);
-//			pending_blackjack_draws--;
-//		}
-//	}
-//	//White follows the same rule and uses White's left hand for the animation
-//	if (pending_blackjack_draws_secondary > 0 && handHasSpace(current_handsize_secondary, 0)) {
-//		if (gameTurnState == TURN_OPPONENT) {
-//			//Start White's animation only on White's turn , leave the reward waiting if another card is moving
-//			//if (Draw_To_Hand(&current_handsize_secondary, secondaryhand, cardPositions)) pending_blackjack_draws_secondary--;
-//		}
-//		else {
-//			//If White's turn ended before delivery , give the card directly without an animation
-//			//DrawWithoutAnimation(1);
-//			pending_blackjack_draws_secondary--;
-//		}
-//	}
-//}
-
 
 // checks whether mouse cursor is hovering over a certain card
 void Hand_Update_Hover(float x[], float mouse_x, float mouse_y)
@@ -378,7 +284,6 @@ void Hand_Update_Hover(float x[], float mouse_x, float mouse_y)
 	}
 }
 
-
 // animates the hovered over card to rise up
 void Hand_Animate(float dt)
 {
@@ -398,7 +303,6 @@ void Hand_Animate(float dt)
 	}
 }
 
-
 // grabbing a card using the mouse
 void Mouse_Grab(void)
 {
@@ -412,7 +316,6 @@ void Mouse_Grab(void)
 		held = -1;
 	}
 }
-
 
 // checks whether mouse cursor is hovering over a certain card
 void Hand_Update_Hover_Secondary(float x_secondary[], float mouse_x, float mouse_y)
@@ -434,7 +337,6 @@ void Hand_Update_Hover_Secondary(float x_secondary[], float mouse_x, float mouse
 	}
 }
 
-
 // animates the hovered over card to rise up
 void Hand_Animate_Secondary(float dt)
 {
@@ -453,7 +355,6 @@ void Hand_Animate_Secondary(float dt)
 		}
 	}
 }
-
 
 // grabbing a card using the mouse
 void Mouse_Grab_Secondary(void)
@@ -484,14 +385,11 @@ void card_logic_init(void)
 	//Both players start a new chess game with empty ability hands
 	current_handsize = 0;
 	current_handsize_secondary = 0;
-	//Clear the waiting Blackjack rewards when starting a new chess game
-	//Clear both animated counters and both instant counters so rewards cannot carry over from the previous game
+	//Clear waiting Blackjack rewards for the new chess game
 	pending_blackjack_draws = 0;
 	pending_blackjack_draws_secondary = 0;
-	//Clear the saved animation owner and card before resetting the shared animation queue
-	drawingPlayer = -1;
-	drawingCard = {};
-	Reset_Draw(); //A draw from the previous chess game must not restart here
+
+	Reset_Draw(); //Clear card animations from the previous game
 	//-1 means neither player is holding or hovering over a card yet
 	held = -1;
 	hovered = -1;
@@ -528,7 +426,7 @@ void card_logic_init(void)
 	for (int i = 0; i < max_handsize; i++) { // assign y axis to each indiv card for secondary hand
 		card_ymovement_secondary[i] = height;
 	}
-	
+
 	DrawWithoutAnimation(0,0,4);
 	DrawWithoutAnimation(1,0,4);
 	for (int i = 0; i < 2; i++)
@@ -540,11 +438,11 @@ void card_logic_init(void)
 	bgCardBorder = CP_Image_Load(bgCardBorderPath);
 }
 
-
 // player 1
 void card_logic_update(Board_Settings boardSettings)
 {
 	CP_Settings_Fill(CP_Color_Create(255, 0, 0, 255));
+	CP_Settings_RectMode(CP_POSITION_CENTER);
 	CP_Graphics_DrawRect(primarydiscard.x, primarydiscard.y, discard_x, discard_y); // temporary square to show discard area
 
 	//This runs before the early return below so an off turn player can still receive a Blackjack reward
@@ -554,23 +452,23 @@ void card_logic_update(Board_Settings boardSettings)
 
 	if (gameTurnState == TURN_PLAYER)
 		Generate_Bubbles(primaryuser.x, primaryuser.y - cardheight / 2, 50.0f,
-		cardwidth * 3, 5.0f, 10, 40.0f, 5.0f, CP_Color_Create(255, 127, 39, 255));
+			cardwidth * 3, 5.0f, 10, 40.0f, 5.0f, CP_Color_Create(255, 127, 39, 255));
 
 	CP_Image_Draw_ScaledBy9Slice(bgCardBorder, primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4, cardheight, 255);
 
-	
 
-	if (gameTurnState == TURN_PLAYER) 
-		Draw_Glow(primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING, 
+
+	if (gameTurnState == TURN_PLAYER)
+		Draw_Glow(primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING,
 			cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
 
 	if (gameTurnState != TURN_PLAYER) { // player turn logic
 		Layout(x, current_handsize, primaryuser.x);
 		for (int i = 0; i < current_handsize; i++) {
 			CP_Image_Draw(back, x[i], card_ymovement[i], cardwidth, cardheight, 255);
+			
 		}
 
-	if (gameTurnState != TURN_PLAYER) { // player turn logic
 		return;
 	}
 
@@ -586,7 +484,6 @@ void card_logic_update(Board_Settings boardSettings)
 	float mouse_x = CP_Input_GetMouseX(); // mouse x location
 	float mouse_y = CP_Input_GetMouseY(); // mouse y location
 
-
 	// card usage
 	int boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
 	if (boardPos && held != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
@@ -595,11 +492,11 @@ void card_logic_update(Board_Settings boardSettings)
 			if (GetPieceTypeFromBoardPosition(boardPos) == EMPTY && isSummonOnValidPosition(boardPos, GetPieceByAbilityID(primaryhand[held].ability)))
 				ability_use(primaryhand[held].ability, boardPos);
 		}
-		else if(primaryhand[held].ability >= 8 || primaryhand[held].ability == ability_swap)
+		else if (primaryhand[held].ability >= 8 || primaryhand[held].ability == ability_swap)
 		{
-			if (GetPieceTypeFromBoardPosition(boardPos) != EMPTY && GetPieceTypeFromBoardPosition(boardPos) % 10 != 6 
+			if (GetPieceTypeFromBoardPosition(boardPos) != EMPTY && GetPieceTypeFromBoardPosition(boardPos) % 10 != 6
 				&& GetPieceTypeFromBoardPosition(boardPos) != GetPieceByAbilityID(primaryhand[held].ability, GetPieceTypeFromBoardPosition(boardPos)))
-			ability_use(primaryhand[held].ability, boardPos);
+				ability_use(primaryhand[held].ability, boardPos);
 		}
 		else
 		{
@@ -608,24 +505,33 @@ void card_logic_update(Board_Settings boardSettings)
 
 	}
 
-	//Draw a Blackjack reward card if one is waiting and the hand has space
-	if (pending_blackjack_draws > 0 && current_handsize < max_handsize) {
-		Draw_To_Hand(&current_handsize, primaryuser.x, primaryuser.y);//Add one random ability card
-		pending_blackjack_draws--; //One less reward waiting to be drawn
+	//Remove 1 waiting reward only after its animation was added
+	if (pending_blackjack_draws > 0)
+	{
+		if (Draw_To_Hand(current_handsize, primaryuser.x, primaryuser.y) == true)
+		{
+			pending_blackjack_draws--;
+		}
 	}
 
-
+	//Store the landed card here when its animation finishes
 	Card landed;
-	if (Update_Draw(&landed)) { // card has landed in hand
+	//If animation finished , put the landed card in this player's hand
+	if (Update_Draw(&landed) == true) { // card has landed in hand
+		//Add the card to primary hand's next empty slot
 		primaryhand[current_handsize] = landed; // increment handsize by adding drawn card
+		//Increase hand size after adding the card
 		++current_handsize;
 	}
 
-	int layout_count = current_handsize + (Card_Arriving() ? 1 : 0); // updating handsize based on when the card arrives
+	int layout_count = current_handsize;
+	if (Card_Arriving() == true)
+	{
+		layout_count++; //Leave 1 slot for the ability card still moving
+	}
 
 	// layout of cards on the x axis
 	Layout(x, layout_count, primaryuser.x);
-
 
 	// hand hover animations
 	Hand_Update_Hover(x, mouse_x, mouse_y);
@@ -656,7 +562,6 @@ void card_logic_update(Board_Settings boardSettings)
 	// click and drag cards
 	Mouse_Grab();
 
-
 	// draw card image onto mouse
 	if (held != -1 && !over_discard) {
 		int boardPos;
@@ -671,24 +576,23 @@ void card_logic_update(Board_Settings boardSettings)
 			{
 				switch (primaryhand[held].ability)
 				{
-					case ability_fireball:
-						isAOEActive = true;
-						break;
+				case ability_fireball:
+					isAOEActive = true;
+					break;
 				}
 			}
-			
+
 		}
 		else
 		{
 			Discard_Anim(mouse_x, mouse_y, primaryhand[held]); // discard anim is used to draw the held card at the mouse
 		}
-		
+
 	}
 	else
 	{
 		isAOEActive = false;
 	}
-
 
 	// draw the card images to hand
 	for (int i = 0; i < current_handsize; i++) {
@@ -711,7 +615,6 @@ void card_logic_update(Board_Settings boardSettings)
 	Draw_Anim();
 }
 
-
 // player 2
 void card_logic_update_player2(Board_Settings boardSettings)
 {
@@ -726,13 +629,14 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	if (gameTurnState == TURN_OPPONENT)
 		Draw_Glow(secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
 
+	//The secondary hand also returns early off turn , its pending wins wait for TURN_OPPONENT
+	//The ability queue is shared , its completed output is consumed by whichever hand update is active
 	if (gameTurnState != TURN_OPPONENT) {  // player turn logic
 		Layout(x_secondary, current_handsize_secondary, secondaryuser.x);
 		for (int i = 0; i < current_handsize_secondary; i++) {
 			CP_Image_Draw(back, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
 		}
 
-	if (gameTurnState != TURN_OPPONENT) {  // player turn logic
 		return;
 	}
 
@@ -747,7 +651,6 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	float dt = CP_System_GetDt(); // delta time
 	float mouse_x = CP_Input_GetMouseX(); // mouse x location
 	float mouse_y = CP_Input_GetMouseY(); // mouse y location
-
 
 	// card usage
 	int boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
@@ -769,26 +672,33 @@ void card_logic_update_player2(Board_Settings boardSettings)
 		}
 	}
 
-
-	//Draw a Blackjack reward card if one is waiting and the hand has space
-	if (pending_blackjack_draws_secondary > 0 && current_handsize_secondary < max_handsize) {
-		Draw_To_Hand(&current_handsize_secondary, secondaryuser.x, secondaryuser.y);//Add one random ability card
-		pending_blackjack_draws_secondary--; //One less reward waiting to be drawn
+	//Remove 1 waiting reward only after its animation was added
+	if (pending_blackjack_draws_secondary > 0)
+	{
+		if (Draw_To_Hand(current_handsize_secondary, secondaryuser.x, secondaryuser.y) == true)
+		{
+			pending_blackjack_draws_secondary--;
+		}
 	}
 
-
+	//Store the landed card here when its animation finishes
 	Card landed;
-	if (Update_Draw(&landed)) {
+	//If animation finished , put the landed card in this player's hand
+	if (Update_Draw(&landed) == true) {
+		//Add the card to secondary hand's next empty slot
 		secondaryhand[current_handsize_secondary] = landed;
+		//Increase hand size after adding the card
 		++current_handsize_secondary;
 	}
 
-	int layout_count = current_handsize_secondary + (Card_Arriving() ? 1 : 0);
-
+	int layout_count = current_handsize_secondary;
+	if (Card_Arriving() == true)
+	{
+		layout_count++; //Leave 1 slot for the card moving into secondary hand
+	}
 
 	// layout of cards on the x axis
 	Layout(x_secondary, layout_count, secondaryuser.x);
-
 
 	// hand hover animations
 	Hand_Update_Hover_Secondary(x_secondary, mouse_x, mouse_y);
@@ -819,7 +729,6 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	// click and drag cards
 	Mouse_Grab_Secondary();
 
-
 	// draw card image onto mouse
 	if (held_secondary != -1 && !over_discard) {
 	int boardPos;
@@ -849,7 +758,6 @@ void card_logic_update_player2(Board_Settings boardSettings)
 		isAOEActive = false;
 	}
 
-
 // draw the card images to hand
 	for (int i = 0; i < current_handsize_secondary; i++) {
 		if (i != held_secondary && i != hovered_secondary) { // draw cards while none are hovered upon
@@ -870,18 +778,40 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	Draw_Anim();
 }
 
-
 void card_logic_exit(void)
 {
 	//Clear the animation queue first so it cannot draw a card image after that image has been freed
 	Reset_Draw(); //Stop using card images before freeing them
-	//Discard the temporary owner and card , the next game will create fresh reward state
-	drawingPlayer = -1;
-	drawingCard = {};
+
 	for (int i = 0; i < deck_size; i++) {
 		CP_Image_Free(deck[i].image);
 	}
 	CP_Image_Free(back);
 
 	CP_Image_Free(bgCardBorder);
+}
+
+int bot_get_handsize()
+{
+	return current_handsize_secondary;
+}
+
+int bot_get_card_ability(int index, int boardPos)
+{
+	if (index >= 0 && index < current_handsize_secondary)
+	{
+		return secondaryhand[index].ability;
+	}
+	return -1;
+}
+
+void bot_use_card(int index, int boardPos)
+{
+	if (index >= 0 && index < current_handsize_secondary)
+	{
+		held_secondary = index;
+		ability_use(secondaryhand[index].ability, boardPos);
+		
+		held = -1;
+	}
 }
