@@ -7,8 +7,7 @@
 #include "animation.h"
 #include "../Utils/utils.h"
 
-//Belongs to Card Logic only
-//Ability cards use this state , each Blackjack game supplies a separate state
+
 static drawAnimation abilityAnimation = {};
 
 static float discard_timer = 0.0f; // timer that controls the rocking of the card
@@ -29,32 +28,32 @@ static drawAnimation beginDraw(drawAnimation animation)
     }
 
     drawRequest request = animation.queue[0];
-    //Belongs to Card Logic only , ability cards start by moving to the middle
+    //Belongs to Card Logic
     if (request.abilityCard == true)
     {
         animation.stage = 0;
     }
-    //Blackjack only , move the hidden dealer card face down
+    //Blackjack only , dealer card will go directly to stage 3 so we do not flip 
     else if (request.hiddenCard == true)
     {
-        animation.stage = 3; //Hidden dealer card does not flip yet
+        animation.stage = 3; 
     }
-    //Blackjack only , other cards flip first
+    //Blackjack only , every other card will start from stage 1 ( flip the card)
     else
     {
-        animation.stage = 1; //Start Blackjack cards at the deck flip position
+        animation.stage = 1; 
     }
     return animation;
 }
 
-//Used by Card Logic only in the current code , its Reset_Draw() wrapper calls this
+//Used by Card Logic 
 drawAnimation Reset_Draw(drawAnimation animation)
 {
-    animation = {}; //Clear only this game's queue and progress
+    animation = {}; 
     return animation;
 }
 
-//Used by Card Logic only in the current code , its Cards_In_Queue() wrapper calls this
+//Used by Card Logic 
 int Cards_In_Queue(drawAnimation animation)
 {
     return animation.count;
@@ -71,7 +70,8 @@ drawAnimation Start_Draw(drawAnimation animation, drawRequest request)
     animation.count++;
     if (animation.count == 1)
     {
-        animation = beginDraw(animation); //Set the starting stage for this card
+        drawAnimation updatedAnimation = beginDraw(animation); //Set the starting stage for this card
+        animation = updatedAnimation; //Save the updated animation copy
     }
     return animation;
 }
@@ -87,7 +87,8 @@ static drawAnimation finishDraw(drawAnimation animation)
     }
     animation.count--;
     animation.queue[animation.count] = {};
-    animation = beginDraw(animation); //Set the next card animation to start
+    drawAnimation updatedAnimation = beginDraw(animation); //Set the next card animation to start
+    animation = updatedAnimation; //Save the updated animation copy
     return animation; //Count went down so the caller knows a card finished
 }
 
@@ -154,11 +155,10 @@ drawAnimation Update_Draw(drawAnimation animation)
     //Blackjack cards use the 3 stages above
     if (request.abilityCard == false)
     {
-        return updateBlackjackDraw(animation); //Update Blackjack animation here
+        return updateBlackjackDraw(animation); //If card is blacjack call updateBlackjackDraw instead 
     }
 
     //Belongs to Card Logic only from here to the end of this function
-    //Blackjack returned above , so these stages handle ability cards
     float dt = CP_System_GetDt();
     float movespeed = 2.0f * dt; //Travel from 0 to 1 in about half a second
     float width = request.fromWidth;
@@ -259,14 +259,14 @@ void Draw_Anim(drawAnimation animation)
     float width = request.fromWidth * animation.flipWidth;  //Only width shrinks during a flip
     float height = request.fromWidth * request.heightRatio; //Keep height the same so the card looks like it is flipping
 
-    //Belongs to Card Logic only , Blackjack does not use stage 0
+    //Belongs to Card Logic only 
     if (animation.stage == 0)
     {
         x = CP_Math_LerpFloat(request.fromX, request.flipX, animation.movement);
         y = CP_Math_LerpFloat(request.fromY, request.flipY, animation.movement);
         width = request.fromWidth;
     }
-    //Only ability cards change zoom , Blackjack stays at 1
+    //Only ability cards change zoom 
     else if (animation.stage == 2)
     {
         width *= animation.zoom;
@@ -323,21 +323,19 @@ float Update_Dropdown(float panelProgress, bool panelOpen)
     return panelProgress;
 }
 
-//Belongs to Card Logic only
-//Build an ability request , its animation uses the middle travel and waits for a click
-//Return true only when the shared queue accepted it
+
 bool Start_Draw(int handsize, float target_x, float target_y, Card drawn)
 {
     if (handsize >= max_handsize)
     {
         return false;
     }
-    //Create a variable using the drawRequest struct defined in animation.h
+    
     drawRequest request = {};
     request.card = drawn;
     request.frontImage = drawn.image;
     request.backImage = back;
-    request.abilityCard = true; //Blackjack leaves this false for automatic deck-to-hand animation
+    request.abilityCard = true; 
     request.fromX = CP_System_GetWindowWidth() / 2.0f;
     request.fromY = (float)CP_System_GetWindowHeight();
     request.flipX = request.fromX;
@@ -347,47 +345,47 @@ bool Start_Draw(int handsize, float target_x, float target_y, Card drawn)
     request.fromWidth = cardwidth;
     request.toWidth = cardwidth;
     request.heightRatio = cardheight / cardwidth;
-    int cardsBefore = abilityAnimation.count; //Remember the count before trying to add this card
-    abilityAnimation = Start_Draw(abilityAnimation, request); //Save the returned queue
-    return abilityAnimation.count > cardsBefore; //True means the new request was accepted
+    int cardsBefore = abilityAnimation.count;
+    abilityAnimation = Start_Draw(abilityAnimation, request); 
+    return abilityAnimation.count > cardsBefore; 
 }
 
-//Belongs to Card Logic only , count its active and waiting ability cards
+
 int Cards_In_Queue()
 {
     return Cards_In_Queue(abilityAnimation);
 }
-//Belongs to Card Logic only , check if an ability card is moving into the hand
+
 bool Card_Arriving()
 {
     return abilityAnimation.count > 0 && abilityAnimation.stage == 3;
 }
 
-//Belongs to Card Logic only , clear its ability card animation
+
 void Reset_Draw()
 {
-    abilityAnimation = Reset_Draw(abilityAnimation); //Save the cleared copy
+    abilityAnimation = Reset_Draw(abilityAnimation); 
 }
 
-//Belongs to Card Logic only , return the ability card when its animation finishes
+
 bool Update_Draw(Card* landed)
 {
     if (abilityAnimation.count == 0)
     {
         return false;
     }
-    Card card = abilityAnimation.queue[0].card; //Save this card before the update can remove its request
+    Card card = abilityAnimation.queue[0].card; 
     int cardsBefore = abilityAnimation.count;
-    abilityAnimation = Update_Draw(abilityAnimation); //Save this frame's progress
-    bool complete = abilityAnimation.count < cardsBefore; //One fewer request means the first card finished
+    abilityAnimation = Update_Draw(abilityAnimation); 
+    bool complete = abilityAnimation.count < cardsBefore; 
     if (complete == true)
     {
-        *landed = card; //Keep Card Logic's original output pointer interface
+        *landed = card; 
     }
     return complete;
 }
 
-//Belongs to Card Logic only , draw its ability card using the shared drawing function
+
 void Draw_Anim()
 {
     Draw_Anim(abilityAnimation);
