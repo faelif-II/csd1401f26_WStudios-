@@ -151,6 +151,13 @@ void vsplayergame_update()
 		if (vsPlayerGameWinState != EVENT_WIN)
 		{
 			player1Life--;
+
+			for (int i = 0; i < 3; i++)
+			{
+				card_logic_award_blackjack_win(1);
+				card_logic_award_blackjack_win(0);
+			}
+
 			vsPlayerGameWinState = EVENT_WIN;
 			
 		}
@@ -161,6 +168,13 @@ void vsplayergame_update()
 		if (vsPlayerGameWinState != EVENT_LOSE)
 		{
 			player2Life--;
+
+			for (int i = 0; i < 3; i++)
+			{
+				card_logic_award_blackjack_win(1);
+				card_logic_award_blackjack_win(0);
+			}
+
 			vsPlayerGameWinState = EVENT_LOSE;
 		}
 	}
@@ -198,7 +212,7 @@ void vsplayergame_update()
 		{
 			ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard));
 			player1Life = 3;
-			player2Life = 3;
+			player2Life = 3;			
 		}
 		else if (mainMenuClicked)
 		{

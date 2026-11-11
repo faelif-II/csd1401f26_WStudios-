@@ -15,7 +15,7 @@ typedef struct Particle {
 };
 
 typedef struct ParticleSystem {
-	Particle particles[MAX_PARTICLES];
+	Particle particles[MAX_PARTICLES] = {0};
 	int count = 0;
 };
 

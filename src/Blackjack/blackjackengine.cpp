@@ -343,6 +343,10 @@ static blackjackGame finishRound(blackjackGame game)
     else if (game.playerTotal < game.dealerTotal)
     {
         game.playerLost = true;
+        sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] LOST in Blackjack", game.rewardPlayerId ? "PLAYER" : "OPPONENT");
+    }
+    else
+    {
         sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] DRAW in Blackjack", game.rewardPlayerId ? "PLAYER" : "OPPONENT");
     }
     //Same total means draw , neither hand loses and there is no reward

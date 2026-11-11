@@ -41,7 +41,7 @@ void DrawHistoryMessageBoard()
 	float yOffset = 0.0f;
 
 	CP_Image_Draw(bg1Image, centerX, centerY, BG_HISTORY_WIDTH, BG_HISTORY_HEIGHT, 255);
-
+		
 	// Will add fade background in the future
 	for (int i = 0; i < HISTORY_MAXSIZE && (centerY + height / 2 - padding) - (i * textSize) - yOffset >= (centerY + height / 2 - padding) - ((HISTORY_MAXSIZE + 2) * textSize); i++)
 	{
