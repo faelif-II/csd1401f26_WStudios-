@@ -111,6 +111,7 @@
   <ItemGroup>
     <ClCompile Include="src\Blackjack\blackjackengine.cpp" />
     <ClCompile Include="src\Animation\animation.cpp" />
+    <ClCompile Include="src\bot\difficulty_menu.cpp" />
     <ClCompile Include="src\ChessEngine\chessengine.cpp" />
     <ClCompile Include="src\Game\game.cpp" />
     <ClCompile Include="src\bot\bot_ai.cpp" />
@@ -251,7 +252,9 @@
       <LinkCompiled>true</LinkCompiled>
     </ClCompile>
     <ClCompile Include="src\Settings\settings.cpp" />
+    <ClCompile Include="src\SplashScreen\SplashScreen.cpp" />
     <ClCompile Include="src\Utils\utils.cpp" />
+    <ClCompile Include="src\VFX\vfx.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Assets\DigiPen_Singapore_WEB_RED.png" />
@@ -268,6 +271,7 @@
     <Content Include="Extern\CProcessing\lib\x86\CProcessingd.lib" />
     <Content Include="Extern\CProcessing\lib\x86\fmod.dll" />
     <Content Include="Extern\CProcessing\lib\x86\fmodL.dll" />
+    <Content Include="src\bot\difficulty_menu.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Blackjack\blackjackengine.h" />
@@ -275,6 +279,7 @@
     <ClInclude Include="Extern\CProcessing\inc\cprocessing_common.h" />
     <ClInclude Include="src\Animation\animation.h" />
     <ClInclude Include="src\bot\bot_ai.h" />
+    <ClInclude Include="src\bot\difficulty_menu.h" />
     <ClInclude Include="src\ChessEngine\chessengine.h" />
     <ClInclude Include="src\Game\game.h" />
     <ClInclude Include="src\CardLogic\cardlogic.h" />
@@ -283,7 +288,9 @@
     <ClInclude Include="src\History\history.h" />
     <ClInclude Include="src\MainMenu\mainmenu.h" />
     <ClInclude Include="src\Settings\settings.h" />
+    <ClInclude Include="src\SplashScreen\SplashScreen.h" />
     <ClInclude Include="src\Utils\utils.h" />
+    <ClInclude Include="src\VFX\vfx.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

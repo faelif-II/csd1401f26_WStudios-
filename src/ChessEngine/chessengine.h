@@ -90,6 +90,7 @@ void ClearCooldownOnBoardPosition(int boardPos);
 void DrawCooldownOnBoard(Board_Settings boardset);
 void StartSwap(int startPos);
 void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard);
+void DrawMoves(int moves, float posX, float posY);
 
 void NewTurn();
 

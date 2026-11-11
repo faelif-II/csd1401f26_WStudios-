@@ -1,8 +1,9 @@
 ﻿#include  "cprocessing.h"
 #include "mainmenu.h"
+#include "../SplashScreen/SplashScreen.h"
 #include "../Settings/settings.h"
 #include "../Utils/utils.h"
-#include "../Game/game.h"
+#include "../bot/difficulty_menu.h"
 #include "../Game/vsplayergame.h"
 #include <cstdio>
 
@@ -10,12 +11,14 @@
 button menuButtons[NUM_BUTTONS];
 
 CP_Sound background_music = NULL;
+CP_Font mainMenuFont;
 
 void main_menu_init(void)
 {
     load_settings();
     
-    CP_Font_Load("Assets/Exo2-Regular.ttf");
+    mainMenuFont = CP_Font_Load("Assets/Exo2-Regular.ttf");
+    CP_Font_Set(mainMenuFont);
 
     if (background_music == NULL)
     {
@@ -66,8 +69,8 @@ void main_menu_update(void)
     CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
     CP_Font_DrawText("GAME TITLE", (float)CP_System_GetWindowWidth() / 2.0f, 120.0f);
     
-    float mx = CP_Input_GetMouseX();
-    float my = CP_Input_GetMouseY();
+    float mx = (float)CP_Input_GetMouseX();
+    float my = (float)CP_Input_GetMouseY();
     int clicked = (int)CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT);
     
     CP_Settings_TextSize(35.0);
@@ -83,12 +86,12 @@ void main_menu_update(void)
             {
                 if (i == 0)
                 {
-                    printf("Play Game triggered.\n");
-                    CP_Engine_SetNextGameState(game_init, game_update, game_exit);
+                    //printf("Play Game triggered.\n");
+                    CP_Engine_SetNextGameState(difficulty_menu_init, difficulty_menu_update, difficulty_menu_exit);
                 }
                 else if (i == 1)
                 {
-                    printf("Continue Game.\n");
+                    //printf("Continue Game.\n");
                     CP_Engine_SetNextGameState(vsplayergame_init, vsplayergame_update, vsplayergame_exit);
                 }
                 else if (i == 2)
@@ -114,5 +117,5 @@ void main_menu_update(void)
 
 void main_menu_exit(void)
 {
-    CP_Font_Load("Assets/Exo2-Regular.ttf");
+    CP_Font_Free(mainMenuFont);
 }

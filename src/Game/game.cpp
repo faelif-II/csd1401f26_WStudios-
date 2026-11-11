@@ -6,25 +6,27 @@
 #include "../CardLogic/cardlogic.h"
 #include "../Animation/animation.h"
 #include "../History/history.h"
+#include "../bot/bot_ai.h"
 #include <stdio.h>
+
 
 CP_Color backgroundColor;
 
 char** board = NULL;
 
 char gameBoard[GRID][GRID] = {
-					{ 'R' , 'N' , 'B' , 'K' , 'Q' , 'B' , 'N' , 'R' },
-					{ 'F' , 'F' , 'F' , 'F' , 'F' , 'F' , 'F' , 'F' },
 					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
 					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
 					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
 					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
-					{ 'f' , 'f' , 'f' , 'f' , 'f' , 'f' , 'f' , 'f' },
-					{ 'r' , 'n' , 'b' , 'k' , 'q' , 'b' , 'n' , 'r' }
+					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
+					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
+					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
+					{ ' ' , ' ' , ' ' , 'k' , ' ' , ' ' , ' ' , ' ' }
 };
 
 int playerLife = 3;
-int enemyLife = 3;
+// int enemyLife = 3;
 EVENT_WINSTATE gameWinState;
 
 // End turn button
@@ -52,7 +54,7 @@ void DrawEnemyProfile()
 	CP_Graphics_DrawRect(windowWidth / 2 + boardSettings.squareSize, 180.0f + paddingY, width, height);
 
 	// Enemy Health
-	DrawHealth(enemyLife, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f + paddingY + height - 10.0f);
+	DrawHealth(bot.lives, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f + paddingY + height - 10.0f, 1);
 }
 
 void DrawGameHistory()
@@ -101,8 +103,10 @@ void game_init()
 
 	board = InitBoard(gameBoard);
 	chessEngine_init(board);
-	//Set up the ability hand for Blackjack rewards
-	//Clear old rewards and card animations for the new chess game
+	bot_init(3);
+	bot_place_king();
+	//Set up the ability hand so Blackjack wins can give it a card
+	//This also clears old rewards and ability animations before starting the new chess game
 	card_logic_init();
 	//Single player , start with 1 coin and the right Blackjack tab closed
 	blackjackInit(false);
@@ -143,12 +147,14 @@ void game_update()
 	//Update ability cards and any waiting Blackjack reward
 	//Update rewards and the card animation
 	card_logic_update(boardSettings);
-
+	//Run once per frame , otherwise a reward can start an animation but never move towards the hand
+	//Update_Draw(); //Play own turn ability card animations in single player too
+	bot_update();
 	if (isWhiteKingEaten)
 	{
 		if (gameWinState != EVENT_WIN)
 		{
-			enemyLife--;
+			playerLife--;
 			gameWinState = EVENT_WIN;
 		}
 		CP_Settings_TextSize(60.0f);
@@ -159,7 +165,7 @@ void game_update()
 	{
 		if (gameWinState != EVENT_LOSE)
 		{
-			playerLife--;
+			bot.lives--;
 			gameWinState = EVENT_LOSE;
 		}
 		CP_Settings_TextSize(60.0f);
@@ -172,7 +178,7 @@ void game_update()
 	}
 
 	// Player health
-	DrawHealth(playerLife, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f);
+	//DrawHealth(playerLife, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f);
 
 	// Enemy profile
 	DrawEnemyProfile();
@@ -207,7 +213,6 @@ void game_update()
 
 	//Update Blackjack beside the board , draw it last so it stays on top
 	blackjackUpdate(boardSettings.positionX, boardSettings.squareSize);
-
 }
 
 void game_exit()
