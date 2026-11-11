@@ -84,13 +84,22 @@ int Card_Arriving()
 }
 
 
+
+// easing in and out animation
+// starts slow, picks up speed in the middle, then slows down again as it reaches the end
+float Ease_In_Out(float time)
+{
+	return time * time * (3.0f - 2.0f * time);
+}
+
+
 int Drawing_Anim(float fromX, float fromY, float toX, float toY, Card drawncard, Card* landed)
 {
 	float width = CP_System_GetWindowWidth();
 	float height = CP_System_GetWindowHeight();
 	float dt = CP_System_GetDt();
 
-	float movespeed = 2.0f * dt; // movement speed of card
+	float movespeed = 0.75f * dt; // movement speed of card
 	float flipspeed = 500.0f * dt; // flipping speed of card
 	float increase = 10.0f * dt; // hover expand speed
 
@@ -159,8 +168,11 @@ int Drawing_Anim(float fromX, float fromY, float toX, float toY, Card drawncard,
 	if (animation_stage == 0 || animation_stage == 3) {
 		movement += movespeed;
 		if (movement > 1.0f) movement = 1.0f;
-		fly_x = CP_Math_LerpFloat(from_target_x, to_target_x, movement);
-		fly_y = CP_Math_LerpFloat(from_target_y, to_target_y, movement);
+
+		float eased = Ease_In_Out(movement);
+
+		fly_x = CP_Math_LerpFloat(from_target_x, to_target_x, eased);
+		fly_y = CP_Math_LerpFloat(from_target_y, to_target_y, eased);
 
 		if (movement >= 1.0f) {
 			movement = 0.0f;
