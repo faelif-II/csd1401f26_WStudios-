@@ -5,7 +5,6 @@
 int main(void)
 {
     
-    // CP_System_SetWindowSize(1920, 1080);
     CP_System_SetWindowSize(1600, 900);
 
     
