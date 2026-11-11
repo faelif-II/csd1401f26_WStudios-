@@ -1,9 +1,18 @@
+#include <stdio.h>
+#include <cprocessing.h>
+#include <math.h>
+#include <stdbool.h>
+#include "../ChessEngine/chessengine.h"
+#include "../CardLogic/cardlogic.h"
 #include "animation.h"
 #include "../Utils/utils.h"
 
 //Belongs to Card Logic only
 //Ability cards use this state , each Blackjack game supplies a separate state
 static drawAnimation abilityAnimation = {};
+
+static float discard_timer = 0.0f; // timer that controls the rocking of the card
+static float discard_scale = 1.0f; // card size multiplier, 1.0 is normal size, shrinking is adjustable
 
 //Used by Blackjack and Card Logic
 //Set the first animation stage for the current card
@@ -382,4 +391,33 @@ bool Update_Draw(Card* landed)
 void Draw_Anim()
 {
     Draw_Anim(abilityAnimation);
+}
+
+
+// if check inZone is true, given by cardlogic.cpp
+void Discard_Anim_Update(bool inZone) // if inZone is true means user mouse holding card is within discard zone
+{
+	float dt = CP_System_GetDt();
+	float target = inZone ? 0.6f : 1.0f; // size transformation, left desired size : right original size outside zone
+	float timing = CP_Math_ClampFloat(12.0f * dt, 0.0f, 1.0f); // scaling timing
+	discard_scale = CP_Math_LerpFloat(discard_scale, target, timing); // scaling of based on original size and target size
+
+	if (inZone) discard_timer += dt; // card rotation timer that runs when within discard zone
+}
+
+
+void Discard_Anim(float cardX, float cardY, Card heldcard)
+{
+	float strength = (1.0f - discard_scale) / 0.4f; // strength of card rotation based on scale
+
+	float angle = sinf(discard_timer * 4.0f) * 10.0f * strength; // card rotation from left to right
+
+	// drawing of card within discard zone
+	CP_Image_DrawAdvanced(heldcard.image, cardX, cardY, cardwidth * discard_scale, cardheight * discard_scale, 255, angle);
+}
+
+void Discard_Anim_Reset(void) // reset values
+{
+	discard_timer = 0.0f;
+	discard_scale = 1.0f;
 }

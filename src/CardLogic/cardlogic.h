@@ -46,3 +46,10 @@ void card_logic_award_blackjack_win(int id);
 void card_logic_exit(void);
 
 void DrawWithoutAnimation(int player, int upperlimit, int lowerlimit);
+
+void Player_Primary_Hand(int lowerLimit, int upperLimit);
+void Player_Secondary_Hand(int weightLimit, int upperLimit);
+
+int bot_get_handsize(void);
+int bot_get_card_ability(int index);
+void bot_use_card(int index, int boardPos);

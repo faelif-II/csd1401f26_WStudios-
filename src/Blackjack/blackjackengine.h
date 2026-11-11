@@ -11,3 +11,6 @@ void blackjackUpdate(float boardCenterX, float squareSize);
 void blackjackExit(void);
 //Give a coin to the player whose turn ended , 0 for primary and 1 for secondary
 void blackjackAddCoin(int chessTurn);
+
+void blackjackBotPlay(void);
+

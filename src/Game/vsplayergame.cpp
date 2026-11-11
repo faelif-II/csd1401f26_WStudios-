@@ -7,6 +7,7 @@
 #include "../Utils/utils.h"
 #include "../Game/gamemechanics.h"
 #include "../History/history.h"
+#include "../VFX/vfx.h"
 #include <stdbool.h>
 #include <stdlib.h>
 
@@ -32,6 +33,16 @@ Board_Settings vsPlayerBoardSettings = {
 
 CP_Color vsPlayerBackgroundColor;
 
+
+const char* bgNextTurnBtnPath = "Assets/Background/Background_Change_Button.png";
+const char* bgNextTurnBtnHoverPath = "Assets/Background/Background_Change_Hover.png";
+const char* vsPlayerFontPath = "Assets/Fonts/Knewave-Regular.ttf";
+
+CP_Image bgNextTurnBtn;
+CP_Image bgNextTurnBtnHover;
+
+CP_Font vsPlayerFont;
+
 button vsPlayerTurnButton;
 
 EVENT_WINSTATE vsPlayerGameWinState;
@@ -53,18 +64,33 @@ void vsplayergame_init()
 
 	chessEngine_init(vsPlayerBoard);
 
+
+	bgNextTurnBtn = CP_Image_Load(bgNextTurnBtnPath);
+	bgNextTurnBtnHover = CP_Image_Load(bgNextTurnBtnHoverPath);
+	vsPlayerFont = CP_Font_Load(vsPlayerFontPath);
+
 	vsPlayerTurnButton.baseColor = CP_Color_Create(255, 255, 255, 255);
 	vsPlayerTurnButton.hoverColor = CP_Color_Create(100, 100, 100, 255);
-	vsPlayerTurnButton.height = 80.0f;
-	vsPlayerTurnButton.width = 400.0f;
+	vsPlayerTurnButton.height = CP_Image_GetHeight(bgNextTurnBtn);
+	vsPlayerTurnButton.width = CP_Image_GetWidth(bgNextTurnBtn);
 	vsPlayerTurnButton.x = CP_System_GetWindowWidth() / 2;
 	vsPlayerTurnButton.y = CP_System_GetWindowHeight() - 100.0f;
+
 
 	//Set up both ability hands for Blackjack rewards
 	//Black is primary on the right , White is secondary on the left
 	card_logic_init();
 	//Two players , each starts with 1 coin and their own Blackjack tab closed
 	blackjackInit(true);
+
+	// Initialize History Background
+	InitHistoryBackground();
+
+	// Initialize Utils Background
+	initUtilsBackground(1);
+
+	// Initialize VFX
+	VFX_Init();
 }
 
 void vsplayergame_update()
@@ -85,6 +111,11 @@ void vsplayergame_update()
 	vsPlayerTurnButton.x = CP_System_GetWindowWidth() / 2;
 	vsPlayerTurnButton.y = CP_System_GetWindowHeight() - 100.0f;
 
+	CP_Image_Draw(bgNextTurnBtn, vsPlayerTurnButton.x, vsPlayerTurnButton.y, CP_Image_GetWidth(bgNextTurnBtn), CP_Image_GetHeight(bgNextTurnBtn), 255);
+
+	
+	CP_Settings_TextSize(60.0f);
+	
 	if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), vsPlayerTurnButton))
 	{
 		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT))
@@ -92,28 +123,28 @@ void vsplayergame_update()
 			NewTurn();
 		}
 
-		CP_Settings_Fill(vsPlayerTurnButton.hoverColor);
+		CP_Image_Draw(bgNextTurnBtnHover, vsPlayerTurnButton.x, vsPlayerTurnButton.y, vsPlayerTurnButton.width, vsPlayerTurnButton.height, 255);
+		CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
 	}
 	else
 	{
-		CP_Settings_Fill(vsPlayerTurnButton.baseColor);
+		CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
 	}
 
-	CP_Settings_RectMode(CP_POSITION_CENTER);
-	CP_Graphics_DrawRect(vsPlayerTurnButton.x, vsPlayerTurnButton.y, vsPlayerTurnButton.width, vsPlayerTurnButton.height);
-
-	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-	CP_Settings_TextSize(50.0f);
+	CP_Font_Set(vsPlayerFont);
 	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? "BLACK TURN" : "WHITE TURN", vsPlayerTurnButton.x, vsPlayerTurnButton.y);
+
 	// CHESS FUNCTIONS END ==========================================================================
 
 	// HEALTH =======================================================================================
 	// Player 1 health
-	DrawHealth(player1Life, 100.0f , CP_System_GetWindowHeight() / 2);
-
+	DrawHealth(player1Life, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH / 2 - BG_PADDING / 2, CP_System_GetWindowHeight() / 2 + BG_PADDING, 0);
+	
 	// Player 2 health
-	DrawHealth(player2Life, CP_System_GetWindowWidth() - 300, CP_System_GetWindowHeight() / 2);
+	DrawHealth(player2Life, BG_UTILS_HLTH_WIDTH / 2 + BG_PADDING / 2, CP_System_GetWindowHeight() / 2 + BG_PADDING, 1);
 
+	DrawMoves(moves, gameTurnState == TURN_PLAYER ? CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH + BG_PADDING * 0.5f : 
+		BG_UTILS_HLTH_WIDTH - BG_PADDING * 0.6f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 0.8f);
 
 	if (isWhiteKingEaten)
 	{
@@ -145,7 +176,13 @@ void vsplayergame_update()
 	card_logic_update_player2(vsPlayerBoardSettings);
 	// CARD LOGIC ===============================================================================
 
+
+
+	// HISTORY BOARD ============================================================================
 	DrawHistoryMessageBoard();
+	// HISTORY BOARD ============================================================================
+
+
 
 	// BLACKJACK LOGIC ==========================================================================
 	//Update both Blackjack games , one on each side of the board
@@ -188,4 +225,18 @@ void vsplayergame_exit()
 	card_logic_exit();
 	//Free Blackjack images and clear both games
 	blackjackExit();
+
+	// Unload vsplayergame
+	CP_Image_Free(bgNextTurnBtn);
+	CP_Image_Free(bgNextTurnBtnHover);
+	CP_Font_Free(vsPlayerFont);
+
+	// Unload History Background
+	UnloadHistoryBackground();
+
+	// Unload Utils Background
+	UnloadUtilsBackground(1);
+
+	// Unload VFX Background
+	VFX_Exit();
 }

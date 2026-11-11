@@ -155,7 +155,7 @@ void settings_update(void)
     {
         if (clicked)
         {
-            isFullscreen ? CP_System_SetWindowSize(1920, 1080) : CP_System_Fullscreen();
+            isFullscreen ? CP_System_SetWindowSize(1600, 900) : CP_System_Fullscreen();
 
             center_x = (float)CP_System_GetWindowWidth() / 2.0f;
             volume_button.x = center_x;
