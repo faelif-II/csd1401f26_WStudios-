@@ -9,5 +9,5 @@ void blackjackInit(bool useTwoPlayers);
 void blackjackUpdate(float boardCenterX, float squareSize);
 //Free Blackjack images and clear both games when leaving
 void blackjackExit(void);
-//Give primary a coin for turn 0 , secondary for turn 1 in two player mode
+//Give a coin to the player whose turn ended , 0 for primary and 1 for secondary
 void blackjackAddCoin(int chessTurn);

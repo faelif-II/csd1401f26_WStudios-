@@ -800,19 +800,20 @@ static void drawResultText(blackjackGame game, blackjackLayout layout)
     {
         image = blackjackWinImage;
     }
-    if (image != NULL)
+    if (image == NULL)
     {
-        //Fade progress 0 means just started , 1 means finished
-        float fadeProgress = game.resultElapsedSeconds / resultFadeSeconds;
-        float visibleAmount = 1.0f - fadeProgress;
-        int opacity = (int)(255.0f * visibleAmount);
-        float width = layout.width * 0.80f;
-        float imageHeight = (float)CP_Image_GetHeight(image);
-        float imageWidth = (float)CP_Image_GetWidth(image);
-        float height = width * imageHeight / imageWidth; //Keep the image ratio
-        //Result uses the same middle Y as the deck
-        drawBlackjackImage(image, layout.centerX, layout.deckY, width, height, opacity);
+        return; //No result image to draw
     }
+    //Fade progress 0 means just started , 1 means finished
+    float fadeProgress = game.resultElapsedSeconds / resultFadeSeconds;
+    float visibleAmount = 1.0f - fadeProgress;
+    int opacity = (int)(255.0f * visibleAmount);
+    float width = layout.width * 0.80f;
+    float imageHeight = (float)CP_Image_GetHeight(image);
+    float imageWidth = (float)CP_Image_GetWidth(image);
+    float height = width * imageHeight / imageWidth; //Keep the image ratio
+    //Result uses the same middle Y as the deck
+    drawBlackjackImage(image, layout.centerX, layout.deckY, width, height, opacity);
 }
 
 //Draw the deck in the middle of Blackjack
@@ -902,7 +903,7 @@ static void drawBlackjackControls(blackjackGame game, blackjackLayout layout)
             drawButton(blackjackBlueButton, game.playAgainButton, false);
             CP_Settings_Fill(CP_Color_Create(246, 240, 201, 255));
             CP_Settings_TextSize(15.0f * layout.textScale);
-            CP_Font_DrawText("Earn a coin on your next turn", layout.centerX,
+            CP_Font_DrawText("End your chess turn to earn a coin", layout.centerX,
                              layout.buttonY - layout.buttonHeight * 0.8f);
         }
         else
@@ -981,13 +982,9 @@ static blackjackGame checkBlackjackButtons(blackjackGame game, float mouseX, flo
         }
         return game; //Spade was clicked so skip the other buttons
     }
-    if (game.panelOpen == false)
+    if (game.panelOpen == false || game.panelProgress < 1.0f)
     {
-        return game; //Tab is closed so skip the buttons inside
-    }
-    if (game.panelProgress < 1.0f)
-    {
-        return game; //Wait for the tab to finish opening
+        return game; //Skip the inside buttons while the tab is closed or opening
     }
 
     if (game.roundActive == false)
@@ -1217,7 +1214,7 @@ void blackjackExit(void)
     blackjackSecondary = {};
 }
 
-//Give a coin when the player's chess turn starts
+//Give a coin when the player's chess turn ends
 void blackjackAddCoin(int chessTurn)
 {
     //Chess turn 0 means TURN_PLAYER , 1 means TURN_OPPONENT

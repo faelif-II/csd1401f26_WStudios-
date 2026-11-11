@@ -1214,27 +1214,15 @@ int moves = 1;
 
 void NewTurn()
 {
+    //Give a coin to the player whose chess turn is ending
+    blackjackAddCoin(gameTurnState);
+
     gameTurnState = gameTurnState == TURN_PLAYER ? TURN_OPPONENT : TURN_PLAYER;
 
     turnCount++;
     UpdateCooldownOnNewTurn();
     moves = 1;
 
-    //Award a coin to the player whose chess turn has just started
-    //Give primary player a coin when their turn starts
-    //TURN_PLAYER is Black , 0 gives a coin to right Blackjack
-    if (gameTurnState == TURN_PLAYER)
-    {
-        //Pass the turn value so the correct Blackjack gets a coin
-        blackjackAddCoin(0);
-    }
-    else if (gameTurnState == TURN_OPPONENT)
-    {
-        //Only give secondary player a coin in two player mode
-        //TURN_OPPONENT is White , single player AI turns do not give coins
-        //Pass the turn value so the correct Blackjack gets a coin
-        blackjackAddCoin(1);
-    }
 }
 
 void chessEngine_init(char** gameBoard)
