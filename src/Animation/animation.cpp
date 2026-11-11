@@ -94,22 +94,32 @@ static drawAnimation finishDraw(drawAnimation animation)
 //Blackjack only , update the card flip and movement here
 static drawAnimation updateBlackjackDraw(drawAnimation animation)
 {
-    float dt = CP_System_GetDt(); //Time since last frame
-    float cardWidth = animation.queue[0].fromWidth;
-    if (cardWidth < 1.0f)
+    float frameSeconds = CP_System_GetDt(); //Time since last frame
+
+    //Stage 3 , move up to dealer or down to player
+    if (animation.stage == 3)
     {
-        cardWidth = 1.0f; //Use at least 1 so we do not divide by 0
+        animation.movement += 2.0f * frameSeconds; //2 x frameSeconds makes movement take about half a second
+        if (animation.movement >= 1.0f)
+        {
+            return finishDraw(animation); //Card arrived , start the next animation
+        }
+        return animation; //Moving cards do not need the flip calculations below
     }
-    //500 x dt gives how many pixels to flip this frame
-    float flipPixels = 500.0f * dt;
+
+    float startCardWidth = animation.queue[0].fromWidth;
+    if (startCardWidth < 1.0f)
+    {
+        startCardWidth = 1.0f; //Use at least 1 so we do not divide by 0
+    }
+    //500 x frameSeconds gives how many pixels to flip this frame
     //Divide by card width to get how much of its width to flip
-    float flipStep = flipPixels / cardWidth;
-    float moveStep = 2.0f * dt; //2 x dt makes movement take about half a second
+    float flipAmount = 500.0f * frameSeconds / startCardWidth;
 
     if (animation.stage == 1)
     {
         //Stage 1 , make the card back thinner
-        animation.flipWidth -= flipStep;
+        animation.flipWidth -= flipAmount;
         if (animation.flipWidth <= 0.0f)
         {
             animation.flipWidth = 0.0f;
@@ -119,27 +129,15 @@ static drawAnimation updateBlackjackDraw(drawAnimation animation)
     else if (animation.stage == 2)
     {
         //Stage 2 , make the card front wider
-        animation.flipWidth += flipStep;
+        animation.flipWidth += flipAmount;
         if (animation.flipWidth >= 1.0f)
         {
             animation.flipWidth = 1.0f;
             if (animation.queue[0].revealCard == true)
             {
-                animation = finishDraw(animation); //Dealer reveal stays in the same slot
+                return finishDraw(animation); //Dealer reveal stays in the same slot
             }
-            else
-            {
-                animation.stage = 3; //Move a new card to its hand next
-            }
-        }
-    }
-    else if (animation.stage == 3)
-    {
-        //Stage 3 , move up to dealer or down to player
-        animation.movement += moveStep;
-        if (animation.movement >= 1.0f)
-        {
-            animation = finishDraw(animation); //Card arrived , start the next animation
+            animation.stage = 3; //Move a new card to its hand next
         }
     }
     return animation; //Return this frame's animation progress
@@ -286,18 +284,10 @@ void Draw_Anim(drawAnimation animation)
     }
 
     //Get the card front image first
-    bool faceDown = false;
-    if (animation.stage <= 1)
-    {
-        faceDown = true; //Show the card back before it flips to the front
-    }
-    //Keep the hidden dealer card face down during movement
-    if (request.hiddenCard == true)
-    {
-        faceDown = true;
-    }
     CP_Image image = request.frontImage;
-    if (faceDown == true)
+    //Show the card back before it flips to the front
+    //Keep the hidden dealer card face down during movement
+    if (animation.stage <= 1 || request.hiddenCard == true)
     {
         image = request.backImage;
     }
@@ -310,27 +300,27 @@ void Draw_Anim(drawAnimation animation)
 }
 
 //Blackjack only , move the tab open or closed
-float Update_Dropdown(float progress, bool open)
+float Update_Dropdown(float panelProgress, bool panelOpen)
 {
     //Return the changed progress so the tab can save it
-    float speed = 2.0f * CP_System_GetDt();
-    if (open == true)
+    float progressStep = 2.0f * CP_System_GetDt();
+    if (panelOpen == true)
     {
-        progress += speed;
+        panelProgress += progressStep;
     }
     else
     {
-        progress -= speed;
+        panelProgress -= progressStep;
     }
-    if (progress > 1.0f)
+    if (panelProgress > 1.0f)
     {
-        progress = 1.0f;
+        panelProgress = 1.0f;
     }
-    if (progress < 0.0f)
+    else if (panelProgress < 0.0f)
     {
-        progress = 0.0f;
+        panelProgress = 0.0f;
     }
-    return progress;
+    return panelProgress;
 }
 
 //Belongs to Card Logic only
