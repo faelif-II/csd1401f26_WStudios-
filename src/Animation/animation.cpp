@@ -13,6 +13,15 @@ static drawAnimation abilityAnimation = {};
 static float discard_timer = 0.0f; // timer that controls the rocking of the card
 static float discard_scale = 1.0f; // card size multiplier, 1.0 is normal size, shrinking is adjustable
 
+
+// ease in and out scalar movement
+// TODO edit it into all movement, need somehow add it into animation.movement
+float easeInOut(float time)
+{
+    return time * time * (3.0f - 2.0f * time);
+}
+
+
 //Used by Blackjack and Card Logic
 //Set the first animation stage for the current card
 //Return the changed animation so the caller can save it
@@ -36,7 +45,7 @@ static drawAnimation beginDraw(drawAnimation animation)
     //Blackjack only , dealer card will go directly to stage 3 so we do not flip 
     else if (request.hiddenCard == true)
     {
-        animation.stage = 3; 
+        animation.stage = 3;
     }
     //Blackjack only , every other card will start from stage 1 ( flip the card)
     else
