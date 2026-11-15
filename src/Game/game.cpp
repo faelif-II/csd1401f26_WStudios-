@@ -7,6 +7,7 @@
 #include "../Animation/animation.h"
 #include "../History/history.h"
 #include "../bot/bot_ai.h"
+#include "../Settings/settings.h"
 #include <stdio.h>
 
 
@@ -110,6 +111,7 @@ void game_init()
 	card_logic_init();
 	//Single player , start with 1 coin and the right Blackjack tab closed
 	blackjackInit(false);
+    game_menu_init();
 
 	gameTurnState = TURN_PLAYER;
 
@@ -124,6 +126,7 @@ void game_init()
 
 void game_update()
 {
+    if (game_menu_update() == true) return; //Settings pauses the match without resetting it
 	windowWidth = CP_System_GetWindowWidth();
 	windowHeight = CP_System_GetWindowHeight();
 
@@ -213,6 +216,7 @@ void game_update()
 
 	//Update Blackjack beside the board , draw it last so it stays on top
 	blackjackUpdate(boardSettings.positionX, boardSettings.squareSize);
+    game_menu_draw();
 }
 
 void game_exit()
@@ -223,4 +227,5 @@ void game_exit()
 	card_logic_exit();
 	//Free Blackjack images and clear its game
 	blackjackExit();
+    game_menu_exit();
 }

@@ -8,3 +8,9 @@ void save_settings(void);
 void settings_init(void);
 void settings_update(void);
 void settings_exit(void);
+
+//The icon opens a pause menu , Settings returns to the paused match
+void game_menu_init(void);
+bool game_menu_update(void); //True means the game should skip the rest of this frame
+void game_menu_draw(void);
+void game_menu_exit(void);

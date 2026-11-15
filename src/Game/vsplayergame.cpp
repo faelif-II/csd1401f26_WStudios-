@@ -8,6 +8,7 @@
 #include "../Game/gamemechanics.h"
 #include "../History/history.h"
 #include "../VFX/vfx.h"
+#include "../Settings/settings.h"
 #include <stdbool.h>
 #include <stdlib.h>
 
@@ -82,6 +83,7 @@ void vsplayergame_init()
 	card_logic_init();
 	//Two players , each starts with 1 coin and their own Blackjack tab closed
 	blackjackInit(true);
+    game_menu_init();
 
 	// Initialize History Background
 	InitHistoryBackground();
@@ -95,6 +97,7 @@ void vsplayergame_init()
 
 void vsplayergame_update()
 {
+    if (game_menu_update() == true) return; //Settings pauses both players and their animations
 	basicFrameRateCounter();
 
 	if (CP_Input_KeyDown(KEY_Q))
@@ -214,6 +217,7 @@ void vsplayergame_update()
 
 	
 	// WINSCREEN ================================================================================
+    game_menu_draw();
 }
 
 void vsplayergame_exit()
@@ -225,6 +229,7 @@ void vsplayergame_exit()
 	card_logic_exit();
 	//Free Blackjack images and clear both games
 	blackjackExit();
+    game_menu_exit();
 
 	// Unload vsplayergame
 	CP_Image_Free(bgNextTurnBtn);
