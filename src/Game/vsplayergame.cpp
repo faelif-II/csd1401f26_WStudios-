@@ -152,7 +152,7 @@ void vsplayergame_update()
 		{
 			player1Life--;
 
-			for (int i = 0; i < 3; i++)
+			for (int i = 0; i < 2 + (3 - player1Life); i++)
 			{
 				card_logic_award_blackjack_win(1);
 				card_logic_award_blackjack_win(0);
@@ -169,7 +169,7 @@ void vsplayergame_update()
 		{
 			player2Life--;
 
-			for (int i = 0; i < 3; i++)
+			for (int i = 0; i < 2 + (3 - player2Life); i++)
 			{
 				card_logic_award_blackjack_win(1);
 				card_logic_award_blackjack_win(0);

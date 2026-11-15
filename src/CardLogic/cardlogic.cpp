@@ -562,6 +562,26 @@ void card_logic_update(Board_Settings boardSettings)
 	// click and drag cards
 	Mouse_Grab();
 
+
+	// draw the card images to hand
+	for (int i = 0; i < current_handsize; i++) {
+		if (i != held && i != hovered) { // draw cards while none are hovered upon
+			CP_Image_Draw(primaryhand[i].image, x[i], card_ymovement[i], cardwidth, cardheight, 255);
+		}
+	}
+	if (hovered != -1 && hovered != held) { // draw a card that is hovered upon
+		CP_Image_Draw(primaryhand[hovered].image, x[hovered], card_ymovement[hovered], cardwidth, cardheight, 255);
+		if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) {
+			CP_Settings_Fill(CP_Color_Create(0, 0, 0, 200));
+			CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height);
+			CP_Image_Draw(primaryhand[hovered].image, width / 2.0f, height / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255);
+		}
+	}
+	if (over_discard && held != -1) { // if card is grabbed and within discard zone
+		Discard_Anim(mouse_x, mouse_y, primaryhand[held]); // call function discard animation
+	}
+
+
 	// draw card image onto mouse
 	if (held != -1 && !over_discard) {
 		int boardPos;
@@ -594,23 +614,6 @@ void card_logic_update(Board_Settings boardSettings)
 		isAOEActive = false;
 	}
 
-	// draw the card images to hand
-	for (int i = 0; i < current_handsize; i++) {
-		if (i != held && i != hovered) { // draw cards while none are hovered upon
-			CP_Image_Draw(primaryhand[i].image, x[i], card_ymovement[i], cardwidth, cardheight, 255);
-		}
-	}
-	if (hovered != -1 && hovered != held) { // draw a card that is hovered upon
-		CP_Image_Draw(primaryhand[hovered].image, x[hovered], card_ymovement[hovered], cardwidth, cardheight, 255);
-		if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) {
-			CP_Settings_Fill(CP_Color_Create(0, 0, 0, 200));
-			CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height);
-			CP_Image_Draw(primaryhand[hovered].image, width / 2.0f, height / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255);
-		}
-	}
-	if (over_discard && held != -1) { // if card is grabbed and within discard zone
-		Discard_Anim(mouse_x, mouse_y, primaryhand[held]); // call function discard animation
-	}
 
 	Draw_Anim();
 }
@@ -730,6 +733,26 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	// click and drag cards
 	Mouse_Grab_Secondary();
 
+
+	// draw the card images to hand
+	for (int i = 0; i < current_handsize_secondary; i++) {
+		if (i != held_secondary && i != hovered_secondary) { // draw cards while none are hovered upon
+			CP_Image_Draw(secondaryhand[i].image, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
+		}
+	}
+	if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
+		CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
+		if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) {
+			CP_Settings_Fill(CP_Color_Create(0, 0, 0, 200));
+			CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height);
+			CP_Image_Draw(secondaryhand[hovered_secondary].image, width / 2.0f, height / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255);
+		}
+	}
+	if (over_discard && held_secondary != -1) { // if card is grabbed and within discard zone
+		Discard_Anim(mouse_x, mouse_y, secondaryhand[held_secondary]); // call function discard animation
+	}
+
+
 	// draw card image onto mouse
 	if (held_secondary != -1 && !over_discard) {
 	int boardPos;
@@ -759,23 +782,7 @@ void card_logic_update_player2(Board_Settings boardSettings)
 		isAOEActive = false;
 	}
 
-// draw the card images to hand
-	for (int i = 0; i < current_handsize_secondary; i++) {
-		if (i != held_secondary && i != hovered_secondary) { // draw cards while none are hovered upon
-			CP_Image_Draw(secondaryhand[i].image, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
-		}
-	}
-	if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
-		CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
-		if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) {
-			CP_Settings_Fill(CP_Color_Create(0, 0, 0, 200));
-			CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height);
-			CP_Image_Draw(secondaryhand[hovered_secondary].image, width / 2.0f, height / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255);
-		}
-	}
-	if (over_discard && held_secondary != -1) { // if card is grabbed and within discard zone
-		Discard_Anim(mouse_x, mouse_y, secondaryhand[held_secondary]); // call function discard animation
-	}
+
 	Draw_Anim();
 }
 

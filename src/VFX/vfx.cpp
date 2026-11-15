@@ -4,7 +4,7 @@
 #include <math.h>
 
 #define GLOW_OFFSET 50.0f
-#define MAX_PARTICLES 1000
+#define MAX_PARTICLES 100
 
 typedef struct Particle {
 	float x, y;
