@@ -1066,11 +1066,25 @@ void SwapPiece(int fromPos, int toPos)
 
 int isSwapping = 0;
 int startSwapPos = 0;
+void StopSwap();
 
 void StartSwap(int startPos)
 {
     startSwapPos = startPos;
     isSwapping = 1;
+}
+
+void CompleteBotSwap(int startPos, int endPos)
+{
+    if (GetPieceTypeFromBoardPosition(startPos) != EMPTY &&
+        GetPieceTypeFromBoardPosition(startPos) % 10 != 6 &&
+        GetPieceTypeFromBoardPosition(endPos) != EMPTY &&
+        GetPieceTypeFromBoardPosition(endPos) % 10 != 6)
+    {
+        SwapPiece(startPos, endPos);
+    }
+
+    StopSwap();
 }
 
 

@@ -89,6 +89,7 @@ int CheckIfPieceHasACooldown(int boardPos);
 void ClearCooldownOnBoardPosition(int boardPos);
 void DrawCooldownOnBoard(Board_Settings boardset);
 void StartSwap(int startPos);
+void CompleteBotSwap(int startPos, int endPos);
 void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard);
 void DrawMoves(int moves, float posX, float posY);
 

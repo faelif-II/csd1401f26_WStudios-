@@ -110,7 +110,7 @@ void game_init()
 	//This also clears old rewards and ability animations before starting the new chess game
 	card_logic_init();
 	//Single player , start with 1 coin and the right Blackjack tab closed
-	blackjackInit(false);
+	blackjackInit(true);
 
 	gameTurnState = TURN_PLAYER;
 
@@ -158,6 +158,8 @@ void game_update()
 	//Update ability cards and any waiting Blackjack reward
 	//Update rewards and the card animation
 	card_logic_update(boardSettings);
+	//The bot uses an automatic secondary-hand update so rewards do not need a click.
+	card_logic_update_bot(boardSettings);
 	//Run once per frame , otherwise a reward can start an animation but never move towards the hand
 	//Update_Draw(); //Play own turn ability card animations in single player too
 	bot_update();
@@ -205,7 +207,10 @@ void game_update()
 	{
 		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT))
 		{
-			NewTurn();
+			if (gameTurnState == TURN_PLAYER || blackjackBotTurnComplete() == true)
+			{
+			    NewTurn();
+			}
 		}
 
 		CP_Settings_Fill(TurnButton.hoverColor);
