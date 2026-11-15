@@ -13,6 +13,7 @@ struct drawRequest
     bool revealCard;     //True flips dealer first card at its current position
     bool hiddenCard;     //True keeps the card face down while moving
     bool abilityCard;    //True for ability animation , false for Blackjack animation
+    bool automatic;       //True when the card should move to the hand without a click
     float fromX;         //Starting centre X
     float fromY;         //Starting centre Y
     float flipX;         //X where card flips
@@ -48,7 +49,7 @@ drawAnimation Reset_Draw(drawAnimation animation);
 float Update_Dropdown(float panelProgress, bool panelOpen);
 
 //These versions use the ability state kept inside animation.cpp
-bool Start_Draw(int handsize, float target_x, float target_y, Card drawn);
+bool Start_Draw(int handsize, float target_x, float target_y, Card drawn, bool automatic = false);
 bool Card_Arriving(); //True only while the active ability card is travelling into its hand
 void Reset_Draw();
 int Cards_In_Queue();
