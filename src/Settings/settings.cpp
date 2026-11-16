@@ -123,7 +123,7 @@ void settings_update(void)
         }
     }
     
-    sprintf_s(volume_label, "Master Volume: %d%%", volume_level);
+    sprintf_s(volume_label, "Music Volume: %d%%", volume_level);
     CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
     CP_Font_DrawText(volume_label, center_x, slider_y - 40.0f);
     
