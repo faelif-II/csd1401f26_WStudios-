@@ -26,7 +26,8 @@ void main_menu_init(void)
         CP_Sound_PlayMusic(background_music);
     }
     
-    CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)volume_level / 100.0f);
+    CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)music_volume_level / 100.0f);
+    CP_Sound_SetGroupVolume(CP_SOUND_GROUP_SFX, (float)sound_effects_volume_level / 100.0f);
     isFullscreen ? CP_System_Fullscreen() : CP_System_SetWindowSize(1920, 1080);
     
     float centerX = (float)CP_System_GetWindowWidth() / 2.0f;

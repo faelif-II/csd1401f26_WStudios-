@@ -7,12 +7,14 @@
 
 CP_Font custom_font;
 
-int volume_level = 100;
+int music_volume_level = 100;
+int sound_effects_volume_level = 100;
 int isFullscreen = 0;
 
-button back_button, volume_button;
+button back_button, music_button, sound_effects_button;
 button fullscreen_button;
-char volume_label[32];
+char music_volume_label[32];
+char sound_effects_volume_label[32];
 
 float center_x;
 float text_size = 35.0f;
@@ -23,17 +25,21 @@ float padding_y = 60.0f;
 void load_settings(void)
 {
     FILE* file;
+    music_volume_level = 100;
+    sound_effects_volume_level = 100;
     if (fopen_s(&file, "config.txt", "r") == 0)
     {
-        fscanf_s(file, "Music Volume Level = %d\n", &volume_level);
-        if (volume_level < 0) volume_level = 0;
-        if (volume_level > 100) volume_level = 100;
+        fscanf_s(file, "Music Volume Level = %d\n", &music_volume_level);
+        if (music_volume_level < 0) music_volume_level = 0;
+        if (music_volume_level > 100) music_volume_level = 100;
         
+        fscanf_s(file, "Sound Effects Volume Level = %d\n", &sound_effects_volume_level);
+        if (sound_effects_volume_level < 0) sound_effects_volume_level = 0;
+        if (sound_effects_volume_level > 100) sound_effects_volume_level = 100;
         fclose(file);
     }
     else
     {
-        volume_level = 100;
         isFullscreen = 0;
     }
 }
@@ -43,8 +49,8 @@ void save_settings(void)
     FILE* file;
     if (fopen_s(&file, "config.txt", "w") == 0)
     {
-        fprintf(file, "Music Volume Level = %d\n", volume_level);
-        fprintf(file, "Sound Effects Volume Level = %d\n", volume_level);
+        fprintf(file, "Music Volume Level = %d\n", music_volume_level);
+        fprintf(file, "Sound Effects Volume Level = %d\n", sound_effects_volume_level);
         fclose(file);
     }
 }
@@ -61,12 +67,17 @@ void settings_init(void)
     CP_Color hover_color = CP_Color_Create(100, 150, 200, 255);
     CP_Color back_hover_color = CP_Color_Create(200, 100, 100, 255);
     
-    volume_button.x = center_x;
-    volume_button.y = 300.0f;
-    volume_button.height = button_text_size + padding_y;
-    volume_button.baseColor = base_color;
-    volume_button.hoverColor = hover_color;
+    music_button.x = center_x;
+    music_button.y = 280.0f;
+    music_button.height = button_text_size + padding_y;
+    music_button.baseColor = base_color;
+    music_button.hoverColor = hover_color;
     
+    sound_effects_button.x = center_x;
+    sound_effects_button.y = 450.0f;
+    sound_effects_button.height = button_text_size + padding_y;
+    sound_effects_button.baseColor = base_color;
+    sound_effects_button.hoverColor = hover_color;
     
     back_button.label = (char*)"Back to Menu";
     back_button.x = center_x;
@@ -99,43 +110,51 @@ void settings_update(void)
     
     float slider_width = 300.0f;
     float slider_height = 30.0f;
-    float slider_y = volume_button.y;
     float slider_left = center_x - (slider_width / 2.0f);
     float slider_right = center_x + (slider_width / 2.0f);
-    float slider_top = slider_y - (slider_height / 2.0f);
+    float music_slider_top = music_button.y - (slider_height / 2.0f);
+    float sound_effects_slider_top = sound_effects_button.y - (slider_height / 2.0f);
 
-    if (CP_Input_MouseDown(MOUSE_BUTTON_LEFT))
+    if (mouse_down && mouse_x >= slider_left && mouse_x <= slider_right)
     {
-        if (mouse_down && mouse_x >= slider_left && mouse_x <= slider_right && mouse_y >= slider_top && mouse_y <= slider_top + slider_height)
+        if (mouse_y >= music_slider_top && mouse_y <= music_slider_top + slider_height)
         {
             float normalized_x = (mouse_x - slider_left) / slider_width;
-            volume_level = (int)(normalized_x * 100.0f);
-
-            if (volume_level < 0) volume_level = 0;
-            if (volume_level > 100) volume_level = 100;
-            CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)volume_level / 100.0f);
+            music_volume_level = (int)(normalized_x * 100.0f);
+            if (music_volume_level < 0) music_volume_level = 0;
+            if (music_volume_level > 100) music_volume_level = 100;
+            CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)music_volume_level / 100.0f);
+        }
+        else if (mouse_y >= sound_effects_slider_top && mouse_y <= sound_effects_slider_top + slider_height)
+        {
+            float normalized_x = (mouse_x - slider_left) / slider_width;
+            sound_effects_volume_level = (int)(normalized_x * 100.0f);
+            if (sound_effects_volume_level < 0) sound_effects_volume_level = 0;
+            if (sound_effects_volume_level > 100) sound_effects_volume_level = 100;
+            CP_Sound_SetGroupVolume(CP_SOUND_GROUP_SFX, (float)sound_effects_volume_level / 100.0f);
         }
     }
-    
-    sprintf_s(volume_label, "Music Volume: %d%%", volume_level);
+
+    sprintf_s(music_volume_label, "Music Volume: %d%%", music_volume_level);
     CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
-    CP_Font_DrawText(volume_label, center_x, slider_y - 40.0f);
+    CP_Font_DrawText(music_volume_label, center_x, music_button.y - 40.0f);
+    sprintf_s(sound_effects_volume_label, "Sound Effects Volume: %d%%", sound_effects_volume_level);
+    CP_Font_DrawText(sound_effects_volume_label, center_x, sound_effects_button.y - 40.0f);
     
     CP_Settings_RectMode(CP_POSITION_CORNER);
     
-    CP_Settings_Fill(volume_button.baseColor);
-    CP_Graphics_DrawRect(slider_left, slider_top, slider_width, slider_height);
+    CP_Settings_Fill(music_button.baseColor);
+    CP_Graphics_DrawRect(slider_left, music_slider_top, slider_width, slider_height);
     
-    float fill_width = ((float)volume_level / 100.0f) * slider_width;
-    if (mouse_x >= slider_left && mouse_x <= slider_right && mouse_y >= slider_top && mouse_y <= slider_top + slider_height)
-    {
-        CP_Settings_Fill(CP_Color_Create(200, 200, 200, 255));
-    }
-    else
-    {
-        CP_Settings_Fill(CP_Color_Create(200, 200, 200, 255));
-    }
-    CP_Graphics_DrawRect(slider_left, slider_top, fill_width, slider_height);
+    float music_fill_width = ((float)music_volume_level / 100.0f) * slider_width;
+    CP_Settings_Fill(CP_Color_Create(200, 200, 200, 255));
+    CP_Graphics_DrawRect(slider_left, music_slider_top, music_fill_width, slider_height);
+    
+    CP_Settings_Fill(sound_effects_button.baseColor);
+    CP_Graphics_DrawRect(slider_left, sound_effects_slider_top, slider_width, slider_height);
+    float sound_effects_fill_width = ((float)sound_effects_volume_level / 100.0f) * slider_width;
+    CP_Settings_Fill(CP_Color_Create(200, 200, 200, 255));
+    CP_Graphics_DrawRect(slider_left, sound_effects_slider_top, sound_effects_fill_width, slider_height);
     
     CP_Settings_RectMode(CP_POSITION_CENTER);
 
@@ -284,7 +303,7 @@ static void drawPausedMatch(void)
         CP_Settings_TextSize(height / 40.0f);
         CP_Font_DrawText("Volume", width / 2.0f, height * 0.39f);
         char text[32];
-        sprintf_s(text, 32, "%d%%", volume_level);
+        sprintf_s(text, 32, "%d%%", music_volume_level);
         CP_Font_DrawText(text, width / 2.0f, height * 0.46f);
         drawGameMenuButton(matchVolumeDown);
         drawGameMenuButton(matchVolumeUp);
@@ -386,13 +405,13 @@ bool game_menu_update(void)
         }
         else if (mouseInsideGameMenuButton(matchVolumeDown) == true)
         {
-            volume_level -= 10;
-            if (volume_level < 0) volume_level = 0;
+            music_volume_level -= 10;
+            if (music_volume_level < 0) music_volume_level = 0;
         }
         else if (mouseInsideGameMenuButton(matchVolumeUp) == true)
         {
-            volume_level += 10;
-            if (volume_level > 100) volume_level = 100;
+            music_volume_level += 10;
+            if (music_volume_level > 100) music_volume_level = 100;
         }
         else if (mouseInsideGameMenuButton(matchFullscreenButton) == true)
         {
@@ -407,7 +426,8 @@ bool game_menu_update(void)
                 isFullscreen = 0;
             }
         }
-        CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)volume_level / 100.0f);
+        CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)music_volume_level / 100.0f);
+        CP_Sound_SetGroupVolume(CP_SOUND_GROUP_SFX, (float)sound_effects_volume_level / 100.0f);
     }
     return true;
 }
