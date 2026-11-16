@@ -36,6 +36,8 @@ struct drawAnimation
     float zoom;            //Zoom for ability cards , Blackjack stays at 1
 };
 
+extern bool complete; // check for completion of card drawing animation, used in pvp
+
 //Save the returned animation using animation = functionName(animation)
 drawAnimation Start_Draw(drawAnimation animation, drawRequest request);
 //Count goes down when an animation finishes

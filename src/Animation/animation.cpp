@@ -12,7 +12,7 @@ static drawAnimation abilityAnimation = {};
 
 static float discard_timer = 0.0f; // timer that controls the rocking of the card
 static float discard_scale = 1.0f; // card size multiplier, 1.0 is normal size, shrinking is adjustable
-
+bool complete = true; // check whether the card drawing animation is completed, true = complete, false = not complete
 
 // ease in and out scalar movement
 // TODO edit it into all movement, need somehow add it into animation.movement
@@ -393,7 +393,7 @@ bool Update_Draw(Card* landed)
     Card card = abilityAnimation.queue[0].card; 
     int cardsBefore = abilityAnimation.count;
     abilityAnimation = Update_Draw(abilityAnimation); 
-    bool complete = abilityAnimation.count < cardsBefore; 
+    complete = abilityAnimation.count < cardsBefore; 
     if (complete == true)
     {
         *landed = card; 
