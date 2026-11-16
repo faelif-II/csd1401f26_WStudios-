@@ -11,6 +11,7 @@
 
 #define COOLDOWN_MAXSIZE 32
 
+
 // Uppercase represent white / Lowercase represent black
 // Using FEN string to store board data
 //char init_board[] = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";

@@ -67,7 +67,7 @@ void main_menu_update(void)
     
     CP_Settings_TextSize(70.0);
     CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
-    CP_Font_DrawText("GAME TITLE", (float)CP_System_GetWindowWidth() / 2.0f, 120.0f);
+    CP_Font_DrawText("HOUSE OF KINGS", (float)CP_System_GetWindowWidth() / 2.0f, 120.0f);
     
     float mx = (float)CP_Input_GetMouseX();
     float my = (float)CP_Input_GetMouseY();

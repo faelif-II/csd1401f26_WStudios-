@@ -4,7 +4,7 @@
 #include <math.h>
 
 #define GLOW_OFFSET 50.0f
-#define MAX_PARTICLES 1000
+#define MAX_PARTICLES 100
 
 typedef struct Particle {
 	float x, y;
@@ -15,7 +15,7 @@ typedef struct Particle {
 };
 
 typedef struct ParticleSystem {
-	Particle particles[MAX_PARTICLES];
+	Particle particles[MAX_PARTICLES] = {0};
 	int count = 0;
 };
 
