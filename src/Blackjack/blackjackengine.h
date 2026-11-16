@@ -13,4 +13,4 @@ void blackjackExit(void);
 void blackjackAddCoin(int chessTurn);
 
 void blackjackBotPlay(void);
-
+bool blackjackBotTurnComplete(void);

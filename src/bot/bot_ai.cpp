@@ -1,8 +1,8 @@
 ﻿#include "cprocessing.h"
-#include "bot_ai.h"
 #include "../ChessEngine/chessengine.h"
 #include "../CardLogic/cardlogic.h"
 #include "../Blackjack/blackjackengine.h"
+#include "bot_ai.h"
 #include <stdlib.h>
 #include <time.h>
 #include <stdio.h>
@@ -14,7 +14,7 @@ void bot_init(int difficulty_level)
     srand((unsigned int)time(NULL));
     bot.difficulty = difficulty_level;
     bot.lives = 3;
-    bot.action_timer = 120;
+    bot.action_timer = 360;
 }
 
 void bot_place_king(void)
@@ -30,9 +30,17 @@ void bot_update(void)
 {
     if (gameTurnState != TURN_OPPONENT) return;
 
+    //Single-player bot Blackjack is progressed independently of chess moves.
+    blackjackBotPlay();
+
     if (moves <= 0)
     {
-        NewTurn();
+        //Do not give the player control until the bot has finished Blackjack
+        //and its winning card has landed in the secondary hand.
+        if (blackjackBotTurnComplete() == true)
+        {
+            NewTurn();
+        }
         return;
     }
 
@@ -43,27 +51,62 @@ void bot_update(void)
     }
     bot.action_timer = 50;
 
-    if (bot_get_handsize() > 0)
+    if (bot_get_handsize() > 0 && !card_logic_secondary_blackjack_draw_active())
     {
-        int best_summon_position = 0;
+        int selected_card = -1;
+        int selected_position = 0;
 
-        for (int c = 1; c <= 2; c++)
+        for (int card = 0; card < bot_get_handsize(); card++)
         {
-            for (int r = 1; r <= 8; r++)
+            abilityID ability = (abilityID)bot_get_card_ability(card);
+            for (int row = 1; row <= 8 && selected_position == 0; row++)
             {
-                int position = c * 10 + r;
-                if (GetPieceTypeFromBoardPosition(position) == EMPTY)
+                for (int column = 1; column <= 8; column++)
                 {
-                    best_summon_position = position;
-                    break;
+                    int position = row * 10 + column;
+                    PIECE_TYPE piece = GetPieceTypeFromBoardPosition(position);
+                    bool valid_target = false;
+
+                    if (ability <= ability_summonqueen)
+                    {
+                        valid_target = piece == EMPTY &&
+                            isSummonOnValidPosition(position, GetPieceByAbilityID(ability));
+                    }
+                    else if (ability >= ability_promotepawn &&
+                             ability <= ability_promotequeen)
+                    {
+                        valid_target = piece != EMPTY && piece != W_KING &&
+                            piece != B_KING && piece >= W_PAWN && piece <= W_KING;
+                    }
+                    else if (ability == ability_fireball)
+                    {
+                        valid_target = piece == B_PAWN || piece == B_FIRSTPAWN ||
+                            piece == B_KNIGHT || piece == B_BISHOP ||
+                            piece == B_ROOK || piece == B_QUEEN;
+                    }
+                    else if (ability == ability_swap)
+                    {
+                        valid_target = piece >= W_PAWN && piece <= W_QUEEN;
+                    }
+                    else if (ability == ability_extraturn)
+                    {
+                        valid_target = true;
+                    }
+
+                    if (valid_target)
+                    {
+                        selected_card = card;
+                        selected_position = position;
+                        break;
+                    }
                 }
             }
-            if (best_summon_position != 0) break;
+            if (selected_card != -1) break;
         }
 
-        if (best_summon_position != 0)
+        if (selected_card != -1)
         {
-            bot_use_card(0, best_summon_position);
+            bot_use_card(selected_card, selected_position);
             moves--;
             return;
         }
@@ -173,6 +216,4 @@ void bot_update(void)
     {
         moves = 0;
     }
-    
-    blackjackBotPlay();
 }

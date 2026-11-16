@@ -8,6 +8,7 @@
 #include "../History/history.h"
 #include "../bot/bot_ai.h"
 #include "../VFX/vfx.h"
+#include "../Settings/settings.h"
 #include <stdio.h>
 
 
@@ -111,6 +112,7 @@ void game_init()
 	card_logic_init();
 	//Single player , start with 1 coin and the right Blackjack tab closed
 	blackjackInit(false);
+    game_menu_init();
 
 	gameTurnState = TURN_PLAYER;
 
@@ -135,6 +137,7 @@ void game_init()
 
 void game_update()
 {
+    if (game_menu_update() == true) return; //Settings pauses the match without resetting it
 	windowWidth = CP_System_GetWindowWidth();
 	windowHeight = CP_System_GetWindowHeight();
 
@@ -155,12 +158,7 @@ void game_update()
 	//if (CP_Input_MouseDown(MOUSE_BUTTON_1))
 	// RUNS CHESS SYSTEM
 	chessEngine_update(boardSettings);
-	//Update ability cards and any waiting Blackjack reward
-	//Update rewards and the card animation
-	card_logic_update(boardSettings, 1);
-	//Run once per frame , otherwise a reward can start an animation but never move towards the hand
-	//Update_Draw(); //Play own turn ability card animations in single player too
-	bot_update();
+
 	if (isWhiteKingEaten)
 	{
 		if (gameWinState != EVENT_WIN)
@@ -205,7 +203,10 @@ void game_update()
 	{
 		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT))
 		{
-			NewTurn();
+			if (gameTurnState == TURN_PLAYER || blackjackBotTurnComplete() == true)
+			{
+			    NewTurn();
+			}
 		}
 
 		CP_Settings_Fill(TurnButton.hoverColor);
@@ -222,8 +223,20 @@ void game_update()
 	CP_Settings_TextSize(50.0f);
 	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? turn_labels[0] : turn_labels[1], TurnButton.x, TurnButton.y);
 
+
+	//Update ability cards and any waiting Blackjack reward
+//Update rewards and the card animation
+	card_logic_update(boardSettings, 1);
+
+	//The bot uses an automatic secondary-hand update so rewards do not need a click.
+	card_logic_update_secondary(boardSettings, 1);
+	//Run once per frame , otherwise a reward can start an animation but never move towards the hand
+	//Update_Draw(); //Play own turn ability card animations in single player too
+	bot_update();
+
 	//Update Blackjack beside the board , draw it last so it stays on top
 	blackjackUpdate(boardSettings.positionX, boardSettings.squareSize);
+    game_menu_draw();
 }
 
 void game_exit()
@@ -243,4 +256,5 @@ void game_exit()
 
 	// Unload VFX Background
 	VFX_Exit();
+    game_menu_exit();
 }
