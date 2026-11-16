@@ -25,7 +25,7 @@ void load_settings(void)
     FILE* file;
     if (fopen_s(&file, "config.txt", "r") == 0)
     {
-        fscanf_s(file, "Volume Level = %d\n", &volume_level);
+        fscanf_s(file, "Music Volume Level = %d\n", &volume_level);
         if (volume_level < 0) volume_level = 0;
         if (volume_level > 100) volume_level = 100;
         
