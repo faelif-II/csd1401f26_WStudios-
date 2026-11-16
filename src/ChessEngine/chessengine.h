@@ -91,6 +91,7 @@ void ClearCooldownOnBoardPosition(int boardPos);
 void DrawCooldownOnBoard(Board_Settings boardset);
 void StartSwap(int startPos);
 void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard, int player1Health, int player2Health);
+void CompleteBotSwap(int startPos, int endPos);
 void DrawMoves(int moves, float posX, float posY);
 
 void NewTurn();

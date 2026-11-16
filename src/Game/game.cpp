@@ -160,7 +160,10 @@ void game_update()
 	chessEngine_update(boardSettings);
 	//Update ability cards and any waiting Blackjack reward
 	//Update rewards and the card animation
-	card_logic_update(boardSettings, 1);
+	card_logic_update(boardSettings, 0);
+
+	//The bot uses an automatic secondary-hand update so rewards do not need a click.
+	card_logic_update_bot(boardSettings);
 	//Run once per frame , otherwise a reward can start an animation but never move towards the hand
 	//Update_Draw(); //Play own turn ability card animations in single player too
 	bot_update();
@@ -208,7 +211,10 @@ void game_update()
 	{
 		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT))
 		{
-			NewTurn();
+			if (gameTurnState == TURN_PLAYER || blackjackBotTurnComplete() == true)
+			{
+			    NewTurn();
+			}
 		}
 
 		CP_Settings_Fill(TurnButton.hoverColor);

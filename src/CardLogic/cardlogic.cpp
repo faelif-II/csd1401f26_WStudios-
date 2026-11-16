@@ -121,30 +121,35 @@ static const abilityID card_ability[deck_size] = {
 };
 
 
-PIECE_TYPE GetPieceByAbilityID(abilityID id, PIECE_TYPE ptype = EMPTY)
+PIECE_TYPE GetPieceByAbilityID(abilityID id, PIECE_TYPE ptype)
 {
 
 	switch (id) {
 	case ability_summonrook:
 		return (gameTurnState == TURN_PLAYER) ? B_ROOK : W_ROOK;
 	case ability_promoterook:
-		return (ptype >= 10) ? W_ROOK : B_ROOK;
+		return (ptype >= W_PAWN && ptype <= W_KING) ? W_ROOK :
+			(ptype >= B_PAWN && ptype <= B_KING) ? B_ROOK : EMPTY;
 	case ability_summonbishop:
 		return (gameTurnState == TURN_PLAYER) ? B_BISHOP : W_BISHOP;
 	case ability_promotebishop:
-		return (ptype >= 10) ? W_BISHOP : B_BISHOP;
+		return (ptype >= W_PAWN && ptype <= W_KING) ? W_BISHOP :
+			(ptype >= B_PAWN && ptype <= B_KING) ? B_BISHOP : EMPTY;
 	case ability_summonknight:
 		return (gameTurnState == TURN_PLAYER) ? B_KNIGHT : W_KNIGHT;
 	case ability_promoteknight:
-		return (ptype >= 10) ? W_KNIGHT : B_KNIGHT;
+		return (ptype >= W_PAWN && ptype <= W_KING) ? W_KNIGHT :
+			(ptype >= B_PAWN && ptype <= B_KING) ? B_KNIGHT : EMPTY;
 	case ability_summonqueen:
 		return (gameTurnState == TURN_PLAYER) ? B_QUEEN : W_QUEEN;
 	case ability_promotequeen:
-		return (ptype >= 10) ? W_QUEEN : B_QUEEN;
+		return (ptype >= W_PAWN && ptype <= W_KING) ? W_QUEEN :
+			(ptype >= B_PAWN && ptype <= B_KING) ? B_QUEEN : EMPTY;
 	case ability_summonpawn:
 		return (gameTurnState == TURN_PLAYER) ? B_FIRSTPAWN : W_FIRSTPAWN;
 	case ability_promotepawn:
-		return (ptype >= 10) ? W_FIRSTPAWN : B_FIRSTPAWN;
+		return (ptype >= W_PAWN && ptype <= W_KING) ? W_FIRSTPAWN :
+			(ptype >= B_PAWN && ptype <= B_KING) ? B_FIRSTPAWN : EMPTY;
 	default:
 		return EMPTY;
 	}
@@ -153,6 +158,14 @@ PIECE_TYPE GetPieceByAbilityID(abilityID id, PIECE_TYPE ptype = EMPTY)
 // list of abilities that cards will do
 void ability_use(abilityID id, int boardPos)
 {
+	const bool isPromotion = id >= ability_promotepawn && id <= ability_promotequeen;
+	const PIECE_TYPE targetPiece = GetPieceTypeFromBoardPosition(boardPos);
+
+	if (isPromotion && (targetPiece == EMPTY || targetPiece % 10 == W_KING % 10))
+	{
+		return;
+	}
+
 	if (gameTurnState == TURN_PLAYER)
 	{
 		for (int i = held; i < max_handsize - 1; i++) {
@@ -181,8 +194,14 @@ void ability_use(abilityID id, int boardPos)
 	case ability_promotequeen:
 	case ability_summonpawn:
 	case ability_promotepawn:
-		AddPieceToBoard(GetPieceByAbilityID(id, GetPieceTypeFromBoardPosition(boardPos)), boardPos);
+	{
+		const PIECE_TYPE replacement = GetPieceByAbilityID(id, targetPiece);
+		if (replacement != EMPTY)
+		{
+			AddPieceToBoard(replacement, boardPos);
+		}
 		break;
+	}
 	case ability_fireball:
 		for (int boardPos : boardPosList)
 		{
@@ -220,7 +239,7 @@ void Card_Weight(int lowerLimit = 0, int upperLimit = deck_size - 1)
 
 //Queue the ability card animation , return true if it was added
 //Only read handsize here so a normal int is enough
-static bool Draw_To_Hand(int handsize, float center_x, float rest_y)
+static bool Draw_To_Hand(int handsize, float center_x, float rest_y, bool automatic = false)
 {
 	int waiting = Cards_In_Queue(); // number of cards in draw queue
 	if (handsize + waiting >= max_handsize)
@@ -232,7 +251,7 @@ static bool Draw_To_Hand(int handsize, float center_x, float rest_y)
 	float next_x[max_handsize] = {};
 	Layout(next_x, handsize + waiting + 1, center_x);
 	float target_x = next_x[handsize + waiting]; //Put the new card after cards already held or waiting
-	return Start_Draw(handsize, target_x, rest_y, deck[drawn]);
+	return Start_Draw(handsize, target_x, rest_y, deck[drawn], automatic);
 }
 
 
@@ -257,6 +276,11 @@ void card_logic_award_blackjack_win(int id)
     {
         pending_blackjack_draws_secondary++;
     }
+}
+
+bool card_logic_secondary_blackjack_draw_active(void)
+{
+    return pending_blackjack_draws_secondary > 0 || Cards_In_Queue() > 0;
 }
 
 // measurements to draw cards onto hand
@@ -650,8 +674,9 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	Draw_Anim();
 }
 
-// player 2
-void card_logic_update_player2(Board_Settings boardSettings)
+// Update the secondary hand. Bot rewards use automatic animations; two-player
+// rewards retain the player's click-to-continue animation.
+static void card_logic_update_secondary(Board_Settings boardSettings, bool automaticReward)
 {
 	CP_Settings_Fill(CP_Color_Create(162, 55, 62, 150));
 	CP_Settings_NoStroke();
@@ -704,7 +729,7 @@ void card_logic_update_player2(Board_Settings boardSettings)
 
 	// card usage
 	int boardPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
-	if (boardPos && held_secondary != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
+	if (!automaticReward && boardPos && held_secondary != -1 && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // check that user is holding a card
 		if (secondaryhand[held_secondary].ability <= 4)
 		{
 			if (GetPieceTypeFromBoardPosition(boardPos) == EMPTY && isSummonOnValidPosition(boardPos, GetPieceByAbilityID(secondaryhand[held_secondary].ability)))
@@ -725,7 +750,7 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	//Remove 1 waiting reward only after its animation was added
 	if (pending_blackjack_draws_secondary > 0)
 	{
-		if (Draw_To_Hand(current_handsize_secondary, secondaryuser.x, secondaryuser.y) == true)
+		if (Draw_To_Hand(current_handsize_secondary, secondaryuser.x, secondaryuser.y, automaticReward) == true)
 		{
 			pending_blackjack_draws_secondary--;
 		}
@@ -760,7 +785,7 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	bool over_discard = (held_secondary != -1) && card_selection(secondarydiscard.x, secondarydiscard.y, discard_x, discard_y, mouse_x, mouse_y);
 
 	// card removal
-	if (over_discard && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // 
+	if (!automaticReward && over_discard && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // 
 		blackjackAddCoin(1); // give the user a coin when card is removed
 		Remove_Card(secondaryhand, &current_handsize_secondary, held_secondary); // removal of card from hand
 		held_secondary = -1; // reset held and hovered values
@@ -777,7 +802,10 @@ void card_logic_update_player2(Board_Settings boardSettings)
 
 
 	// click and drag cards
-	Mouse_Grab_Secondary();
+	if (!automaticReward)
+	{
+		Mouse_Grab_Secondary();
+	}
 
 
 	// draw the card images to hand
@@ -832,6 +860,16 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	Draw_Anim();
 }
 
+void card_logic_update_player2(Board_Settings boardSettings)
+{
+	card_logic_update_secondary(boardSettings, false);
+}
+
+void card_logic_update_bot(Board_Settings boardSettings)
+{
+	card_logic_update_secondary(boardSettings, true);
+}
+
 void card_logic_exit(void)
 {
 	//Clear the animation queue first so it cannot draw a card image after that image has been freed
@@ -852,7 +890,7 @@ int bot_get_handsize()
 	return current_handsize_secondary;
 }
 
-int bot_get_card_ability(int index, int boardPos)
+int bot_get_card_ability(int index)
 {
 	if (index >= 0 && index < current_handsize_secondary)
 	{
@@ -865,9 +903,31 @@ void bot_use_card(int index, int boardPos)
 {
 	if (index >= 0 && index < current_handsize_secondary)
 	{
+		const abilityID ability = secondaryhand[index].ability;
+		int swapTarget = 0;
+		if (ability == ability_swap)
+		{
+			for (int row = 1; row <= 8 && swapTarget == 0; row++)
+			{
+				for (int column = 1; column <= 8; column++)
+				{
+					int candidate = row * 10 + column;
+					PIECE_TYPE piece = GetPieceTypeFromBoardPosition(candidate);
+					if (candidate != boardPos && piece != EMPTY && piece % 10 != 6)
+					{
+						swapTarget = candidate;
+						break;
+					}
+				}
+			}
+		}
+
 		held_secondary = index;
-		ability_use(secondaryhand[index].ability, boardPos);
-		
-		held = -1;
+		ability_use(ability, boardPos);
+		if (ability == ability_swap && swapTarget != 0)
+		{
+			CompleteBotSwap(boardPos, swapTarget);
+		}
+		held_secondary = -1;
 	}
 }
