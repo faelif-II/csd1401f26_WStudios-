@@ -43,8 +43,8 @@ void save_settings(void)
     FILE* file;
     if (fopen_s(&file, "config.txt", "w") == 0)
     {
-        fprintf(file, "Volume Level = %d\n", volume_level);
-        fprintf(file, "IsFullscreen = %d\n", isFullscreen);
+        fprintf(file, "Music Volume Level = %d\n", volume_level);
+        fprintf(file, "Sound Effects Volume Level = %d\n", volume_level);
         fclose(file);
     }
 }
