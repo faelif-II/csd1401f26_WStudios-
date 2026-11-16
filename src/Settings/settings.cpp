@@ -28,8 +28,7 @@ void load_settings(void)
         fscanf_s(file, "Volume Level = %d\n", &volume_level);
         if (volume_level < 0) volume_level = 0;
         if (volume_level > 100) volume_level = 100;
-
-        fscanf_s(file, "IsFullscreen = %d\n", &isFullscreen);
+        
         fclose(file);
     }
     else
