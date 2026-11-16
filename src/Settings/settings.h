@@ -1,6 +1,7 @@
 ﻿#pragma once
 
-extern int volume_level;
+extern int music_volume_level;
+extern int sound_effects_volume_level;
 extern int isFullscreen;
 
 void load_settings(void);
