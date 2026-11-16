@@ -10,6 +10,7 @@ struct drawRequest
     CP_Image backImage;  //Card back image
     bool dealerCard;     //True for dealer card , false for player card
     int cardIndex;       //Hand array index , 0 is the first card
+    int blackjackHandIndex; //Blackjack only , 0 is first hand and 1 is split hand
     bool revealCard;     //True flips dealer first card at its current position
     bool hiddenCard;     //True keeps the card face down while moving
     bool abilityCard;    //True for ability animation , false for Blackjack animation

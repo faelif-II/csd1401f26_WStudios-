@@ -56,12 +56,6 @@ Card deck[deck_size]; // defines array deck as type "card", it contains values u
 
 Card primaryhand[max_handsize]; // player 1 hand
 Card secondaryhand[max_handsize]; // for player 2
-//Remember which hand owns the moving ability card , 1 is Black , 0 is White , -1 means no animation
-//Only one ability card animation runs at a time , this owner stays the same even if another player wins
-static int drawingPlayer = -1;
-//Save the actual card because an opponent reward can change the shared drawn number while this card is moving
-//A Card stores its image , name , number and ability , {} clears those values before the first draw
-static Card drawingCard = {};
 
 const char* bgCardBorderPath = "Assets/Background/Background_Card_Border.png";
 CP_Image bgCardBorder;
