@@ -68,6 +68,7 @@ char** InitBoard(char board[GRID][GRID]);
 void DrawChessBoard(Board_Settings boardSettings);
 void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign);
 int MouseToBoardPosition(Board_Settings boardSettings, float mousePosX, float mousePosY);
+CP_Vector BoardPositionToScreenCoordinates(Board_Settings boardSettings, int boardPos);
 PIECE_TYPE GetPieceType(char piece);
 PIECE_TYPE GetPieceTypeFromBoardPosition(int boardPos);
 //char** UpdateBoardPosition(char** boardData, int fromPos, int toPos);
@@ -89,7 +90,7 @@ int CheckIfPieceHasACooldown(int boardPos);
 void ClearCooldownOnBoardPosition(int boardPos);
 void DrawCooldownOnBoard(Board_Settings boardset);
 void StartSwap(int startPos);
-void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard);
+void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard, int player1Health, int player2Health);
 void DrawMoves(int moves, float posX, float posY);
 
 void NewTurn();

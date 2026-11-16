@@ -25,6 +25,7 @@ CP_Image chessPiecesAtlas;
 char** universalGameBoard = NULL;
 
 int isAOEActive = 0;
+int lastMove = 0;
 
 PieceCooldown cooldownList[COOLDOWN_MAXSIZE] = { { 0, 0 } }; // Max size
 
@@ -801,6 +802,7 @@ void UpdateBoardPosition(int fromPos, int toPos)
                 GetPieceName(GetPieceTypeFromBoardPosition(toPos))
                     , 'a' + selectedPosition / 10 - 1, selectedPosition % 10);
             LogHistoryMessage(buffer);
+            lastMove = toPos;
         }
 
         universalGameBoard[rowOld][columnOld] = ' ';
@@ -877,7 +879,7 @@ int isKingEaten(char kingType)
     int foundRow;
     int foundColumn;
 
-    return LinearSearch2D(universalGameBoard, kingType, &foundRow, &foundColumn) ? 0 : 1;
+    return LinearSearch2D(universalGameBoard, kingType, &foundRow, &foundColumn) ? 0 : lastMove;
 }
 
 int isSummonOnValidPosition(int boardPos, PIECE_TYPE pType)
@@ -1099,7 +1101,7 @@ void StopSwap()
     isSwapping = 0;
 }
 
-void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard)
+void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard, int player1Health, int player2Health)
 {
     button resetButton;
     resetButton.baseColor = CP_Color_Create(225, 232, 240, 255);
@@ -1117,6 +1119,16 @@ void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard)
 
         if (DrawButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), resetButton))
         {
+            for (int i = 0; i < 2 + (3 - player1Health); i++)
+            {
+                card_logic_award_blackjack_win(1);
+            }
+
+            for (int i = 0; i < 2 + (3 - player2Health); i++)
+            {
+                card_logic_award_blackjack_win(0);
+            }
+
             chessEngine_init(gameBoard);
             ClearAllCooldownOnBoard();
             *event = EVENT_INPROGRESS;

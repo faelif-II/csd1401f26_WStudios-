@@ -28,7 +28,7 @@ float card_gap = -80.0f; // dist between each card in the hand
 unsigned int drawn = 0; // drawn card from deck
 unsigned int weight = 0; // weight for card rarity
 float discard_x = 250.0f;
-float discard_y = 250.0f;
+float discard_y = 200.0f;
 
 // primary player hand
 float card_ymovement[max_handsize]; // individual card movement based on hover
@@ -66,7 +66,11 @@ static int drawingPlayer = -1;
 static Card drawingCard = {};
 
 const char* bgCardBorderPath = "Assets/Background/Background_Card_Border.png";
+const char* bgDiscardIconPath = "Assets/Background/Background_Trash_Icon.png";
+const char* bgExtraDrawPath = "Assets/Background/Background_Extra_Counter.png";
 CP_Image bgCardBorder;
+CP_Image bgDiscardIcon;
+CP_Image bgExtraDraw;
 
 //Cards have to be ordered from lowest rarity to highest rarity
 static const char* card_files[deck_size] = { // list of card locations, to be called upon
@@ -234,7 +238,7 @@ static bool Draw_To_Hand(int handsize, float center_x, float rest_y)
 
 // first initialisation when new game starts
 // drawing of a single card into user hand
-void DrawWithoutAnimation(int player, int upperlimit = 0, int lowerlimit = deck_size - 1)
+void DrawWithoutAnimation(int player, int upperlimit, int lowerlimit)
 {
 	Card_Weight(upperlimit, lowerlimit);
 	player ? primaryhand[current_handsize] = deck[drawn] : secondaryhand[current_handsize_secondary] = deck[drawn];
@@ -381,6 +385,12 @@ void Remove_Card(Card hand[], int* handsize, int index)
 	(*handsize)--;
 }
 
+void ClearAllDecks()
+{
+	while (--current_handsize > 0);
+	while (--current_handsize_secondary > 0);
+}
+
 
 void card_logic_init(void)
 {
@@ -438,14 +448,19 @@ void card_logic_init(void)
 	}
 
 	bgCardBorder = CP_Image_Load(bgCardBorderPath);
+	bgDiscardIcon = CP_Image_Load(bgDiscardIconPath);
+	bgExtraDraw = CP_Image_Load(bgExtraDrawPath);
 }
 
 // player 1
 void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 {
-	CP_Settings_Fill(CP_Color_Create(255, 0, 0, 255));
+	// DISCARD PILE ===========================================================================================================
+	CP_Settings_Fill(CP_Color_Create(162, 55, 62, 150));
+	CP_Settings_NoStroke();
 	CP_Settings_RectMode(CP_POSITION_CENTER);
 	CP_Graphics_DrawRect(primarydiscard.x, primarydiscard.y, discard_x, discard_y); // temporary square to show discard area
+	CP_Image_Draw(bgDiscardIcon, primarydiscard.x, primarydiscard.y, CP_Image_GetWidth(bgDiscardIcon), CP_Image_GetHeight(bgDiscardIcon), 255);
 	zoom_primary_on = false;
 	CP_Settings_Fill(CP_Color_Create(255, 0, 0, 255));
 
@@ -461,7 +476,18 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 
 	CP_Image_Draw_ScaledBy9Slice(bgCardBorder, primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4, cardheight, 255);
 
-
+	// Draw Pending card counters
+	if (pending_blackjack_draws)
+	{
+		float posX = primaryuser.x + cardwidth + BG_PADDING;
+		float posY = primaryuser.y - cardheight / 2 - BG_PADDING / 2;
+		CP_Image_Draw(bgExtraDraw, posX, posY, CP_Image_GetWidth(bgExtraDraw), CP_Image_GetHeight(bgExtraDraw), 255);
+		char buffer[3];
+		sprintf_s(buffer, 3, "%d", pending_blackjack_draws);
+		CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+		CP_Settings_TextSize(70.0f);
+		CP_Font_DrawText(buffer, posX, posY);
+	}
 
 	if (gameTurnState == TURN_PLAYER)
 		Draw_Glow(primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING,
@@ -627,14 +653,31 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 // player 2
 void card_logic_update_player2(Board_Settings boardSettings)
 {
-	CP_Settings_Fill(CP_Color_Create(255, 0, 0, 255));
+	CP_Settings_Fill(CP_Color_Create(162, 55, 62, 150));
+	CP_Settings_NoStroke();
 	CP_Graphics_DrawRect(secondarydiscard.x, secondarydiscard.y, discard_x, discard_y); // temporary square to show discard area
+	CP_Image_Draw(bgDiscardIcon, secondarydiscard.x, secondarydiscard.y, CP_Image_GetWidth(bgDiscardIcon), CP_Image_GetHeight(bgDiscardIcon), 255);
 
 	if (gameTurnState == TURN_OPPONENT)
 		Generate_Bubbles(secondaryuser.x, secondaryuser.y - cardheight / 2, 50.0f,
 			cardwidth * 3, 5.0f, 10, 40.0f, 5.0f, CP_Color_Create(255, 127, 39, 255));
 
 	CP_Image_Draw(bgCardBorder, secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4 - BG_PADDING, cardheight, 255);
+	//CP_Image_Draw_ScaledBy9Slice(bgCardBorder, secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4 - BG_PADDING, cardheight, 255);
+
+		// Draw Pending card counters
+		if (pending_blackjack_draws_secondary)
+		{
+			float posX = secondaryuser.x - cardwidth - BG_PADDING;
+			float posY = secondaryuser.y - cardheight / 2 - BG_PADDING / 2;
+			CP_Image_Draw(bgExtraDraw, posX, posY, CP_Image_GetWidth(bgExtraDraw), CP_Image_GetHeight(bgExtraDraw), 255);
+			char buffer[3];
+			sprintf_s(buffer, 3, "%d", pending_blackjack_draws_secondary);
+			CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+			CP_Settings_TextSize(70.0f);
+			CP_Font_DrawText(buffer, posX, posY);
+		}
+
 	if (gameTurnState == TURN_OPPONENT)
 		Draw_Glow(secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
 
@@ -761,7 +804,7 @@ void card_logic_update_player2(Board_Settings boardSettings)
 			if (secondaryhand[held_secondary].ability <= 4)
 			{
 				DrawPiece(GetPieceByAbilityID(secondaryhand[held_secondary].ability), boardSettings.squareSize, mouse_x, mouse_y, 0);
-				DrawValidSummonArea(boardSettings, GetPieceByAbilityID(secondaryhand[held].ability));
+				DrawValidSummonArea(boardSettings, GetPieceByAbilityID(secondaryhand[held_secondary].ability));
 			}
 			else
 			{
@@ -800,6 +843,8 @@ void card_logic_exit(void)
 	CP_Image_Free(back);
 
 	CP_Image_Free(bgCardBorder);
+	CP_Image_Free(bgDiscardIcon);
+	CP_Image_Free(bgExtraDraw);
 }
 
 int bot_get_handsize()

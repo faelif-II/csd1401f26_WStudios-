@@ -53,6 +53,9 @@ int player2Life = 3;
 
 int frameTimeElapsedVsPlayer;
 
+int shakeScreen = 0;
+
+
 void vsplayergame_init()
 {
 	vsPlayerBackgroundColor = CP_Color_Create(43, 23, 23, 255);
@@ -105,6 +108,14 @@ void vsplayergame_update()
 		CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
 	}
 
+
+	if (CP_Input_KeyDown(KEY_S))
+	{
+		shakeScreen = 1;
+	}
+
+	PostEffect_ScreenShake(0.5f, 30.0f, &shakeScreen);
+
 	CP_Graphics_ClearBackground(vsPlayerBackgroundColor);
 
 	// CHESS FUNCTIONS ==========================================================================
@@ -149,17 +160,19 @@ void vsplayergame_update()
 	DrawMoves(moves, gameTurnState == TURN_PLAYER ? CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH + BG_PADDING * 0.5f : 
 		BG_UTILS_HLTH_WIDTH - BG_PADDING * 0.6f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 0.8f);
 
+	static CP_Vector explPos = {0};
+	static int explosionToGenerate = 0;
+
 	if (isWhiteKingEaten)
 	{
+		
 		if (vsPlayerGameWinState != EVENT_WIN)
 		{
-			player1Life--;
-
-			for (int i = 0; i < 2 + (3 - player1Life); i++)
-			{
-				card_logic_award_blackjack_win(1);
-				card_logic_award_blackjack_win(0);
-			}
+			printf("BLACK WINS!");
+			shakeScreen = 1;
+			player2Life--;
+			explosionToGenerate++;
+			explPos = BoardPositionToScreenCoordinates(vsPlayerBoardSettings, isWhiteKingEaten);
 
 			vsPlayerGameWinState = EVENT_WIN;
 			
@@ -168,15 +181,17 @@ void vsplayergame_update()
 	}
 	else if (isBlackKingEaten)
 	{
+		
 		if (vsPlayerGameWinState != EVENT_LOSE)
 		{
-			player2Life--;
+			printf("WHITE WINS!");
+			shakeScreen = 1;
+			player1Life--;
+			explosionToGenerate++;
+			printf("%d\n", isWhiteKingEaten);
+			explPos = BoardPositionToScreenCoordinates(vsPlayerBoardSettings, isBlackKingEaten);
 
-			for (int i = 0; i < 2 + (3 - player2Life); i++)
-			{
-				card_logic_award_blackjack_win(1);
-				card_logic_award_blackjack_win(0);
-			}
+
 
 			vsPlayerGameWinState = EVENT_LOSE;
 		}
@@ -185,20 +200,20 @@ void vsplayergame_update()
 	{
 		vsPlayerGameWinState = EVENT_INPROGRESS;
 	}
-
 	
-	// CARD LOGIC ===============================================================================
-	card_logic_update(vsPlayerBoardSettings, 0);
-	//Then update White's hand , inactive hands display their card backs
-	card_logic_update_player2(vsPlayerBoardSettings);
-	// CARD LOGIC ===============================================================================
-
-
+	Generate_Explosion(explPos.x + vsPlayerBoardSettings.squareSize / 2, explPos.y + vsPlayerBoardSettings.squareSize / 2, 40.0f, 1.0f, &explosionToGenerate, CP_Color_Create(255,255,255,255));
+	
 
 	// HISTORY BOARD ============================================================================
 	DrawHistoryMessageBoard();
 	// HISTORY BOARD ============================================================================
 
+
+	// CARD LOGIC ===============================================================================
+	card_logic_update(vsPlayerBoardSettings, 0);
+	//Then update White's hand , inactive hands display their card backs
+	card_logic_update_player2(vsPlayerBoardSettings);
+	// CARD LOGIC ===============================================================================
 
 
 	// BLACKJACK LOGIC ==========================================================================
@@ -213,9 +228,21 @@ void vsplayergame_update()
 		DrawWinLoseScreen((player1Life <= 0) ? 1 : 0, &retryClicked, &mainMenuClicked);
 		if (retryClicked)
 		{
-			ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard));
+			ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard), player1Life, player2Life);
 			player1Life = 3;
 			player2Life = 3;			
+			ResetHealth();
+
+
+			ClearAllDecks();
+
+			DrawWithoutAnimation(0, 0, 4);
+			DrawWithoutAnimation(1, 0, 4);
+			for (int i = 0; i < 3; i++)
+			{
+				DrawWithoutAnimation(1);
+				DrawWithoutAnimation(0);
+			}
 		}
 		else if (mainMenuClicked)
 		{
@@ -225,13 +252,15 @@ void vsplayergame_update()
 	}
 	else
 	{
-		ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard));
+		ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard), player1Life, player2Life);
 	}
 
 
 	
 	// WINSCREEN ================================================================================
     game_menu_draw();
+
+
 }
 
 void vsplayergame_exit()
