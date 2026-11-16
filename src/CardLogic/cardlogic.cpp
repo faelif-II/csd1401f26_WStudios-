@@ -499,11 +499,16 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	{
 		Generate_Bubbles(primaryuser.x, primaryuser.y - cardheight / 2, 50.0f,
 			cardwidth * 3, 5.0f, 10, 40.0f, 5.0f, CP_Color_Create(255, 127, 39, 255));
-		Draw_Glow(primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING,
-			cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
+		
 	}
 	
 	CP_Image_Draw_ScaledBy9Slice(bgCardBorder, primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4, cardheight, 255);
+
+	if (gameTurnState == TURN_PLAYER)
+	{
+		Draw_Glow(primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING,
+			cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
+	}
 
 	// Draw Pending card counters
 	if (pending_blackjack_draws)
@@ -692,7 +697,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 
 	if (gameTurnState == TURN_OPPONENT && !automaticReward)
 	{
-		Draw_Glow(secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
+		
 		Generate_Bubbles(secondaryuser.x, secondaryuser.y - cardheight / 2, 50.0f,
 			cardwidth * 3, 5.0f, 10, 40.0f, 5.0f, CP_Color_Create(255, 127, 39, 255));
 	}
@@ -701,6 +706,13 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 	if (!automaticReward)
 	CP_Image_Draw(bgCardBorder, secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4 - BG_PADDING, cardheight, 255);
 	//CP_Image_Draw_ScaledBy9Slice(bgCardBorder, secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4 - BG_PADDING, cardheight, 255);
+
+
+	if (gameTurnState == TURN_OPPONENT && !automaticReward)
+	{
+		Draw_Glow(secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
+	}
+	
 
 		// Draw Pending card counters
 		if (pending_blackjack_draws_secondary && !automaticReward)
