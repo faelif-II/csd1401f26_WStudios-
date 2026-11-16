@@ -146,33 +146,6 @@ void settings_update(void)
     
     CP_Settings_RectMode(CP_POSITION_CENTER);
 
-    // FULLSCREEN MODE =========================================================
-    CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
-    CP_Font_DrawText("Fullscreen Mode", center_x - (padding_x / 2), slider_y + padding_y);
-
-
-    if (settings_is_mouse_over(mouse_x, mouse_y, fullscreen_button))
-    {
-        if (clicked)
-        {
-            isFullscreen ? CP_System_SetWindowSize(1600, 900) : CP_System_Fullscreen();
-
-            center_x = (float)CP_System_GetWindowWidth() / 2.0f;
-            volume_button.x = center_x;
-            fullscreen_button.x = center_x + (padding_x * 2);
-            back_button.x = center_x;
-            back_button.y = (float)CP_System_GetWindowHeight() - 100.0f;
-
-            isFullscreen = isFullscreen ? 0 : 1;
-        }
-    }
-    
-    CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 255));
-    isFullscreen ? CP_Settings_Fill(fullscreen_button.baseColor) : CP_Settings_NoFill();
-    CP_Graphics_DrawRect(fullscreen_button.x, fullscreen_button.y, fullscreen_button.width, fullscreen_button.height);
-    // =========================================================================
-
-
     if (settings_is_mouse_over(mouse_x, mouse_y, back_button))
     {
         CP_Settings_Fill(back_button.hoverColor);
