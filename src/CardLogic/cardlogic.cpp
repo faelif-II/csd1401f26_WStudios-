@@ -494,10 +494,15 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	//updateBlackjackRewards(); //Deliver rewards for either player on every turn
 	float x[max_handsize] = { 0 }; // store each cards x position
 
+	
 	if (gameTurnState == TURN_PLAYER)
+	{
 		Generate_Bubbles(primaryuser.x, primaryuser.y - cardheight / 2, 50.0f,
 			cardwidth * 3, 5.0f, 10, 40.0f, 5.0f, CP_Color_Create(255, 127, 39, 255));
-
+		Draw_Glow(primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING,
+			cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
+	}
+	
 	CP_Image_Draw_ScaledBy9Slice(bgCardBorder, primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4, cardheight, 255);
 
 	// Draw Pending card counters
@@ -513,9 +518,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 		CP_Font_DrawText(buffer, posX, posY);
 	}
 
-	if (gameTurnState == TURN_PLAYER)
-		Draw_Glow(primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING,
-			cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
+
 
 	if (singlePlayer == 1) { // enlarge and view card function for singleplayer mode
 		if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) {
@@ -676,22 +679,31 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 
 // Update the secondary hand. Bot rewards use automatic animations; two-player
 // rewards retain the player's click-to-continue animation.
-static void card_logic_update_secondary(Board_Settings boardSettings, bool automaticReward)
+void card_logic_update_secondary(Board_Settings boardSettings, int automaticReward)
 {
-	CP_Settings_Fill(CP_Color_Create(162, 55, 62, 150));
-	CP_Settings_NoStroke();
-	CP_Graphics_DrawRect(secondarydiscard.x, secondarydiscard.y, discard_x, discard_y); // temporary square to show discard area
-	CP_Image_Draw(bgDiscardIcon, secondarydiscard.x, secondarydiscard.y, CP_Image_GetWidth(bgDiscardIcon), CP_Image_GetHeight(bgDiscardIcon), 255);
+	if (!automaticReward)
+	{
+		CP_Settings_Fill(CP_Color_Create(162, 55, 62, 150));
+		CP_Settings_NoStroke();
+		CP_Graphics_DrawRect(secondarydiscard.x, secondarydiscard.y, discard_x, discard_y); // temporary square to show discard area
+		CP_Image_Draw(bgDiscardIcon, secondarydiscard.x, secondarydiscard.y, CP_Image_GetWidth(bgDiscardIcon), CP_Image_GetHeight(bgDiscardIcon), 255);
+	}
 
-	if (gameTurnState == TURN_OPPONENT)
+
+	if (gameTurnState == TURN_OPPONENT && !automaticReward)
+	{
+		Draw_Glow(secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
 		Generate_Bubbles(secondaryuser.x, secondaryuser.y - cardheight / 2, 50.0f,
 			cardwidth * 3, 5.0f, 10, 40.0f, 5.0f, CP_Color_Create(255, 127, 39, 255));
+	}
+		
 
+	if (!automaticReward)
 	CP_Image_Draw(bgCardBorder, secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4 - BG_PADDING, cardheight, 255);
 	//CP_Image_Draw_ScaledBy9Slice(bgCardBorder, secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4 - BG_PADDING, cardheight, 255);
 
 		// Draw Pending card counters
-		if (pending_blackjack_draws_secondary)
+		if (pending_blackjack_draws_secondary && !automaticReward)
 		{
 			float posX = secondaryuser.x - cardwidth - BG_PADDING;
 			float posY = secondaryuser.y - cardheight / 2 - BG_PADDING / 2;
@@ -703,12 +715,10 @@ static void card_logic_update_secondary(Board_Settings boardSettings, bool autom
 			CP_Font_DrawText(buffer, posX, posY);
 		}
 
-	if (gameTurnState == TURN_OPPONENT)
-		Draw_Glow(secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
 
 	//The secondary hand also returns early off turn , its pending wins wait for TURN_OPPONENT
 	//The ability queue is shared , its completed output is consumed by whichever hand update is active
-	if (gameTurnState != TURN_OPPONENT) {  // player turn logic
+	if (gameTurnState != TURN_OPPONENT && !automaticReward) {  // player turn logic
 		Layout(x_secondary, current_handsize_secondary, secondaryuser.x);
 		for (int i = 0; i < current_handsize_secondary; i++) {
 			CP_Image_Draw(back, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
@@ -809,11 +819,15 @@ static void card_logic_update_secondary(Board_Settings boardSettings, bool autom
 
 
 	// draw the card images to hand
+
+	if (!automaticReward)
 	for (int i = 0; i < current_handsize_secondary; i++) {
 		if (i != held_secondary && i != hovered_secondary) { // draw cards while none are hovered upon
 			CP_Image_Draw(secondaryhand[i].image, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
 		}
 	}
+
+	if (!automaticReward)
 	if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
 		CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
 		if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) { // enlarge and view card
@@ -860,15 +874,15 @@ static void card_logic_update_secondary(Board_Settings boardSettings, bool autom
 	Draw_Anim();
 }
 
-void card_logic_update_player2(Board_Settings boardSettings)
-{
-	card_logic_update_secondary(boardSettings, false);
-}
-
-void card_logic_update_bot(Board_Settings boardSettings)
-{
-	card_logic_update_secondary(boardSettings, true);
-}
+//void card_logic_update_player2(Board_Settings boardSettings)
+//{
+//	card_logic_update_secondary(boardSettings, false);
+//}
+//
+//void card_logic_update_bot(Board_Settings boardSettings)
+//{
+//	card_logic_update_secondary(boardSettings, true);
+//}
 
 void card_logic_exit(void)
 {

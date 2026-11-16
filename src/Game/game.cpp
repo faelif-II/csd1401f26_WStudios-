@@ -158,15 +158,7 @@ void game_update()
 	//if (CP_Input_MouseDown(MOUSE_BUTTON_1))
 	// RUNS CHESS SYSTEM
 	chessEngine_update(boardSettings);
-	//Update ability cards and any waiting Blackjack reward
-	//Update rewards and the card animation
-	card_logic_update(boardSettings, 0);
 
-	//The bot uses an automatic secondary-hand update so rewards do not need a click.
-	card_logic_update_bot(boardSettings);
-	//Run once per frame , otherwise a reward can start an animation but never move towards the hand
-	//Update_Draw(); //Play own turn ability card animations in single player too
-	bot_update();
 	if (isWhiteKingEaten)
 	{
 		if (gameWinState != EVENT_WIN)
@@ -230,6 +222,17 @@ void game_update()
 	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
 	CP_Settings_TextSize(50.0f);
 	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? turn_labels[0] : turn_labels[1], TurnButton.x, TurnButton.y);
+
+
+	//Update ability cards and any waiting Blackjack reward
+//Update rewards and the card animation
+	card_logic_update(boardSettings, 1);
+
+	//The bot uses an automatic secondary-hand update so rewards do not need a click.
+	card_logic_update_secondary(boardSettings, 1);
+	//Run once per frame , otherwise a reward can start an animation but never move towards the hand
+	//Update_Draw(); //Play own turn ability card animations in single player too
+	bot_update();
 
 	//Update Blackjack beside the board , draw it last so it stays on top
 	blackjackUpdate(boardSettings.positionX, boardSettings.squareSize);
