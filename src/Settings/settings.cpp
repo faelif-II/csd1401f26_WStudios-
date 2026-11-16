@@ -66,13 +66,7 @@ void settings_init(void)
     volume_button.height = button_text_size + padding_y;
     volume_button.baseColor = base_color;
     volume_button.hoverColor = hover_color;
-
-    fullscreen_button.x = center_x + (padding_x * 2);
-    fullscreen_button.y = volume_button.y + padding_y;
-    fullscreen_button.height = button_text_size;
-    fullscreen_button.width = button_text_size;
-    fullscreen_button.baseColor = CP_Color_Create(200, 200, 200, 255);
-    fullscreen_button.hoverColor = hover_color;
+    
     
     back_button.label = (char*)"Back to Menu";
     back_button.x = center_x;
