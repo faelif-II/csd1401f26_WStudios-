@@ -157,7 +157,7 @@ void game_update()
 	chessEngine_update(boardSettings);
 	//Update ability cards and any waiting Blackjack reward
 	//Update rewards and the card animation
-	card_logic_update(boardSettings);
+	card_logic_update(boardSettings, 1);
 	//Run once per frame , otherwise a reward can start an animation but never move towards the hand
 	//Update_Draw(); //Play own turn ability card animations in single player too
 	bot_update();

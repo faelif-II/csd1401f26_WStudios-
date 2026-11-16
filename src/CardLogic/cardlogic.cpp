@@ -36,6 +36,8 @@ int current_handsize = 0; // adjustable handsize
 int held = -1; // define what card is being held, -1 means no card, 0 1 2 etc means have card
 int hovered = -1; // define what card is hovered over, -1 means no card, 0 1 2 etc means have card
 static float x[max_handsize] = { 0 }; // store each cards x position
+static bool zoom_primary_on = false; // check to enlarge and view primary player card in pvp mode
+static CP_Image zoom_primary_image; // drawing of the enlarged card in pvp mode
 
 // secondary player hand
 float card_ymovement_secondary[max_handsize]; // individual card movement based on hover
@@ -149,14 +151,14 @@ void ability_use(abilityID id, int boardPos)
 {
 	if (gameTurnState == TURN_PLAYER)
 	{
-		for (int i = held; i < max_handsize; i++) {
+		for (int i = held; i < max_handsize - 1; i++) {
 			primaryhand[i] = primaryhand[i + 1];
 		}
 		current_handsize--;
 	}
 	else
 	{
-		for (int i = held_secondary; i < max_handsize; i++) {
+		for (int i = held_secondary; i < max_handsize - 1; i++) {
 			secondaryhand[i] = secondaryhand[i + 1];
 		}
 		current_handsize_secondary--;
@@ -439,11 +441,14 @@ void card_logic_init(void)
 }
 
 // player 1
-void card_logic_update(Board_Settings boardSettings)
+void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 {
 	CP_Settings_Fill(CP_Color_Create(255, 0, 0, 255));
 	CP_Settings_RectMode(CP_POSITION_CENTER);
 	CP_Graphics_DrawRect(primarydiscard.x, primarydiscard.y, discard_x, discard_y); // temporary square to show discard area
+	zoom_primary_on = false;
+	CP_Settings_Fill(CP_Color_Create(255, 0, 0, 255));
+
 
 	//This runs before the early return below so an off turn player can still receive a Blackjack reward
 	//Call it once here for both hands , card_logic_update_player2 does not need to call it again
@@ -462,7 +467,15 @@ void card_logic_update(Board_Settings boardSettings)
 		Draw_Glow(primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING,
 			cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
 
-	if (gameTurnState != TURN_PLAYER) { // player turn logic
+	if (singlePlayer == 1) { // enlarge and view card function for singleplayer mode
+		if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) {
+			CP_Settings_Fill(CP_Color_Create(0, 0, 0, 200));
+			CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height); // translucent black background
+			CP_Image_Draw(primaryhand[hovered].image, width / 2.0f, height / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255); // BIG card
+		}
+	}
+
+	if (gameTurnState != TURN_PLAYER && singlePlayer != 1) { // player turn logic
 		Layout(x, current_handsize, primaryuser.x);
 		for (int i = 0; i < current_handsize; i++) {
 			CP_Image_Draw(back, x[i], card_ymovement[i], cardwidth, cardheight, 255);
@@ -470,13 +483,6 @@ void card_logic_update(Board_Settings boardSettings)
 		}
 
 		return;
-	}
-
-	if (gameTurnState != TURN_OPPONENT) {  // player turn logic
-		Layout(x_secondary, current_handsize_secondary, secondaryuser.x);
-		for (int i = 0; i < current_handsize_secondary; i++) {
-			CP_Image_Draw(back, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
-		}
 	}
 
 
@@ -571,14 +577,10 @@ void card_logic_update(Board_Settings boardSettings)
 	}
 	if (hovered != -1 && hovered != held) { // draw a card that is hovered upon
 		CP_Image_Draw(primaryhand[hovered].image, x[hovered], card_ymovement[hovered], cardwidth, cardheight, 255);
-		if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) {
-			CP_Settings_Fill(CP_Color_Create(0, 0, 0, 200));
-			CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height);
-			CP_Image_Draw(primaryhand[hovered].image, width / 2.0f, height / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255);
+		if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) { // enlarge and view card function for pvp mode
+			zoom_primary_on = true;
+			zoom_primary_image = primaryhand[hovered].image;
 		}
-	}
-	if (over_discard && held != -1) { // if card is grabbed and within discard zone
-		Discard_Anim(mouse_x, mouse_y, primaryhand[held]); // call function discard animation
 	}
 
 
@@ -615,6 +617,10 @@ void card_logic_update(Board_Settings boardSettings)
 	}
 
 
+	if (over_discard && held != -1) { // if card is grabbed and within discard zone
+		Discard_Anim(mouse_x, mouse_y, primaryhand[held]); // call function discard animation
+	}
+
 	Draw_Anim();
 }
 
@@ -640,15 +646,12 @@ void card_logic_update_player2(Board_Settings boardSettings)
 			CP_Image_Draw(back, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
 		}
 
-		return;
-	}
-
-
-	if (gameTurnState != TURN_PLAYER) { // player turn logic
-		Layout(x, current_handsize, primaryuser.x);
-		for (int i = 0; i < current_handsize; i++) {
-			CP_Image_Draw(back, x[i], card_ymovement[i], cardwidth, cardheight, 255);
+		if (zoom_primary_on) { // enlarge and view card for player 1 hand, drawn at the very top
+			CP_Settings_Fill(CP_Color_Create(0, 0, 0, 200));
+			CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height); // translucent black background
+			CP_Image_Draw(zoom_primary_image, width / 2.0f, height / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255); // BIG card
 		}
+		return;
 	}
 
 
@@ -742,14 +745,11 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	}
 	if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
 		CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
-		if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) {
+		if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) { // enlarge and view card
 			CP_Settings_Fill(CP_Color_Create(0, 0, 0, 200));
-			CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height);
-			CP_Image_Draw(secondaryhand[hovered_secondary].image, width / 2.0f, height / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255);
+			CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height); // translucent black background
+			CP_Image_Draw(secondaryhand[hovered_secondary].image, width / 2.0f, height / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255); // BIG card
 		}
-	}
-	if (over_discard && held_secondary != -1) { // if card is grabbed and within discard zone
-		Discard_Anim(mouse_x, mouse_y, secondaryhand[held_secondary]); // call function discard animation
 	}
 
 
@@ -783,6 +783,9 @@ void card_logic_update_player2(Board_Settings boardSettings)
 	}
 
 
+	if (over_discard && held_secondary != -1) { // if card is grabbed and within discard zone
+		Discard_Anim(mouse_x, mouse_y, secondaryhand[held_secondary]); // call function discard animation
+	}
 	Draw_Anim();
 }
 
