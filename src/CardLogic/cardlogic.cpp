@@ -191,7 +191,6 @@ void ability_use(abilityID id, int boardPos)
 	case ability_summonknight:
 	case ability_promoteknight:
 	case ability_summonqueen:
-	case ability_promotequeen:
 	case ability_summonpawn:
 	case ability_promotepawn:
 	{
@@ -202,17 +201,33 @@ void ability_use(abilityID id, int boardPos)
 		}
 		break;
 	}
+	case ability_promotequeen:
+	{
+		const PIECE_TYPE replacement = GetPieceByAbilityID(id, targetPiece);
+		if (replacement != EMPTY)
+		{
+			AddPieceToBoard(replacement, boardPos, B_FIRSTPAWN);
+		}
+		break;
+	}
 	case ability_fireball:
+	{
+		isShaking = 1;
+		CP_Vector explPos = BoardPositionToScreenCoordinates(activeBoard, boardPos);
+		toGenerateExplosionAmount++;
+		Generate_Explosion(explPos.x + activeBoard.squareSize / 2, explPos.y + activeBoard.squareSize / 2, 100.0f, 0.5f, CP_Color_Create(255, 127, 39, 255), 1);
 		for (int boardPos : boardPosList)
 		{
 			RemovePieceFromBoard(boardPos);
 		}
 		break;
+	}
 	case ability_swap:
 		StartSwap(boardPos);
 		break;
 	case ability_extraturn:
 		moves++;
+		isKingProtected = 1;
 		break;
 	// add more ability types
 	//default:
@@ -242,7 +257,7 @@ void Card_Weight(int lowerLimit = 0, int upperLimit = deck_size - 1)
 static bool Draw_To_Hand(int handsize, float center_x, float rest_y, bool automatic = false)
 {
 	int waiting = Cards_In_Queue(); // number of cards in draw queue
-	if (handsize + waiting >= max_handsize)
+	if (handsize + waiting >= max_handsize || isSwapping)
 	{
 		return false; //Hand is full so keep the reward waiting
 	}
@@ -507,7 +522,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	if (gameTurnState == TURN_PLAYER)
 	{
 		Draw_Glow(primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING,
-			cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
+			cardwidth * 5, cardheight + BG_PADDING, 4.0f, ORANGE);
 	}
 
 	// Draw Pending card counters
@@ -608,10 +623,11 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 
 	// card removal
 	if (over_discard && CP_Input_MouseReleased(MOUSE_BUTTON_LEFT)) { // 
-		blackjackAddCoin(1); // give the user a coin when card is removed
+		blackjackAddCoin(0); // give the user a coin when card is removed
 		Remove_Card(primaryhand, &current_handsize, held); // removal of card from hand
 		held = -1; // reset held and hovered values
 		hovered = -1;
+		addPopupToGenerateAmount++;
 		over_discard = false; // reset discard hover check
 		Discard_Anim_Reset(); // reset discard animation
 	}
@@ -652,14 +668,27 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 				DrawPiece(GetPieceByAbilityID(primaryhand[held].ability), boardSettings.squareSize, mouse_x, mouse_y, 0);
 				DrawValidSummonArea(boardSettings, GetPieceByAbilityID(primaryhand[held].ability));
 			}
+			else if (primaryhand[held].ability == ability_swap)
+			{
+				Draw_Glow(mouse_x, mouse_y,200.0f, 200.0f, 4.0f, PURPLE);
+			}
+			else if (primaryhand[held].ability == ability_fireball)
+			{
+				Draw_Glow(mouse_x, mouse_y, 200.0f, 200.0f, 4.0f, ORANGE);
+				isAOEActive = true;
+				isFlamesRunning = 1;
+			}
+			else if (primaryhand[held].ability == ability_extraturn)
+			{
+				Draw_Glow(mouse_x, mouse_y, 200.0f, 200.0f, 4.0f, WHITE);
+			}
 			else
 			{
-				switch (primaryhand[held].ability)
-				{
-				case ability_fireball:
-					isAOEActive = true;
-					break;
-				}
+				PIECE_TYPE piece = GetPieceTypeFromBoardPosition(boardPos);
+				if (piece != W_KING && piece != B_KING && piece != GetPieceByAbilityID(primaryhand[held].ability, piece))
+					DrawPiece(GetPieceByAbilityID(primaryhand[held].ability, piece), boardSettings.squareSize, mouse_x, mouse_y, 0, 170);
+				else
+					Draw_Glow(mouse_x, mouse_y, 200.0f, 200.0f, 4.0f, WHITE);
 			}
 
 		}
@@ -672,6 +701,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	else
 	{
 		isAOEActive = false;
+		isFlamesRunning = 0;
 	}
 
 
@@ -680,6 +710,8 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	}
 
 	Draw_Anim();
+
+	Generate_AddPopup(CP_Random_RangeFloat(-10, 10) + primarydiscard.x, CP_Random_RangeFloat(-10, 10) + primarydiscard.y, 60.0f, 50.0f, 2.0f, CP_Color_Create(209, 160, 91, 255));
 }
 
 // Update the secondary hand. Bot rewards use automatic animations; two-player
@@ -693,7 +725,6 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 		CP_Graphics_DrawRect(secondarydiscard.x, secondarydiscard.y, discard_x, discard_y); // temporary square to show discard area
 		CP_Image_Draw(bgDiscardIcon, secondarydiscard.x, secondarydiscard.y, CP_Image_GetWidth(bgDiscardIcon), CP_Image_GetHeight(bgDiscardIcon), 255);
 	}
-
 
 	if (gameTurnState == TURN_OPPONENT && !automaticReward)
 	{
@@ -710,7 +741,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 
 	if (gameTurnState == TURN_OPPONENT && !automaticReward)
 	{
-		Draw_Glow(secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 5, cardheight + BG_PADDING, 4.0f, CP_Color_Create(255, 127, 39, 255));
+		Draw_Glow(secondaryuser.x, secondaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 5, cardheight + BG_PADDING, 4.0f, ORANGE);
 	}
 	
 
@@ -813,6 +844,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 		held_secondary = -1; // reset held and hovered values
 		hovered_secondary = -1;
 		over_discard = false; // reset discard hover check
+		addPopupToGenerateAmount++;
 		Discard_Anim_Reset(); // reset discard animation
 	}
 	if (held_secondary != -1) {
@@ -822,6 +854,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 		Discard_Anim_Reset(); // basically dont call for discard animation at all if discard check is false
 	}
 
+	
 
 	// click and drag cards
 	if (!automaticReward)
@@ -860,13 +893,27 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 				DrawPiece(GetPieceByAbilityID(secondaryhand[held_secondary].ability), boardSettings.squareSize, mouse_x, mouse_y, 0);
 				DrawValidSummonArea(boardSettings, GetPieceByAbilityID(secondaryhand[held_secondary].ability));
 			}
+			else if (secondaryhand[held_secondary].ability == ability_swap)
+			{
+				Draw_Glow(mouse_x, mouse_y, 200.0f, 200.0f, 4.0f, PURPLE);
+			}
+			else if (secondaryhand[held_secondary].ability == ability_fireball)
+			{
+				Draw_Glow(mouse_x, mouse_y, 200.0f, 200.0f, 4.0f, ORANGE);
+				isAOEActive = true;
+				isFlamesRunning = 1;
+			}
+			else if (secondaryhand[held_secondary].ability == ability_extraturn)
+			{
+				Draw_Glow(mouse_x, mouse_y, 200.0f, 200.0f, 4.0f, WHITE);
+			}
 			else
 			{
-				switch (secondaryhand[held_secondary].ability)
-				{
-				case ability_fireball:
-					isAOEActive = true;
-				}
+				PIECE_TYPE piece = GetPieceTypeFromBoardPosition(boardPos);
+				if (piece != W_KING && piece != B_KING && piece != GetPieceByAbilityID(secondaryhand[held_secondary].ability, piece))
+					DrawPiece(GetPieceByAbilityID(secondaryhand[held_secondary].ability, piece), boardSettings.squareSize, mouse_x, mouse_y, 0, 170);
+				else
+					Draw_Glow(mouse_x, mouse_y, 200.0f, 200.0f, 4.0f, WHITE);
 			}
 		}
 		else
@@ -877,6 +924,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 	else
 	{
 		isAOEActive = false;
+		isFlamesRunning = 0;
 	}
 
 
@@ -884,6 +932,8 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 		Discard_Anim(mouse_x, mouse_y, secondaryhand[held_secondary]); // call function discard animation
 	}
 	Draw_Anim();
+
+	Generate_AddPopup(CP_Random_RangeFloat(-10,10) + secondarydiscard.x, CP_Random_RangeFloat(-10, 10) + secondarydiscard.y, 60.0f, 50.0f, 2.0f, CP_Color_Create(209, 160, 91, 255));
 }
 
 //void card_logic_update_player2(Board_Settings boardSettings)

@@ -21,6 +21,13 @@ float easeInOut(float time)
     return time * time * (3.0f - 2.0f * time);
 }
 
+// from time(0,1)
+float easeOutCubic(float time)
+{
+    float easeOut = 1.0f - time;
+    return 1.0 - easeOut * easeOut * easeOut;
+}
+
 
 //Used by Blackjack and Card Logic
 //Set the first animation stage for the current card

@@ -17,6 +17,8 @@ static const int dealerStandScore = 20;
 //Set how many seconds the result takes to fade
 static const float resultFadeSeconds = 3.0f;
 
+int roundInProgress = 0;
+
 //Struct for blackjack game that has the needed variables
 struct blackjackGame
 {
@@ -356,6 +358,7 @@ static blackjackGame finishRound(blackjackGame game)
     //Set these after Blackjack finishes
     game.resultElapsedSeconds = 0.0f;          //Start the result fade timer at 0
     game.roundActive = false;             //Game has finished so start it to false
+    roundInProgress = 0;
     game.dealerRevealed = true;      //Show dealer first card and full total
     return game;
 }
@@ -438,6 +441,7 @@ static blackjackGame startRound(blackjackGame game)
 
     game.coins--;               //Spend one coin
     game.roundActive = true;         //Set game to active
+    roundInProgress = 1;
     game.roundFinished = false; 
     game.playerLost = false;    //So neither player nor dealer hand will be faded
     game.dealerLost = false;

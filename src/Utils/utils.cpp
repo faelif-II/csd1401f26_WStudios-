@@ -201,6 +201,11 @@ void DrawHealth(int health, int posX, int posY, int isSecondPlayer = 0)
 
 		CP_Image_UpdatePixelData(bgHealRFill, colorArray);
 
+		if (health < 2)
+		{
+			Draw_Glow(posX + offsetX, posY + offsetY, BG_UTILS_HLTH_WIDTH + BG_PADDING, BG_UTILS_HLTH_HEIGHT, 8.0f, RED);
+		}
+
 		CP_Image_Draw(bgHealRFill, posX + offsetX, posY + offsetY, BG_UTILS_HLTH_WIDTH, BG_UTILS_HLTH_HEIGHT, 255);
 		CP_Image_Draw(bgHealRBorder, posX + offsetX, posY + offsetY, BG_UTILS_HLTH_WIDTH, BG_UTILS_HLTH_HEIGHT, 255);
 		CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
@@ -243,6 +248,12 @@ void DrawHealth(int health, int posX, int posY, int isSecondPlayer = 0)
 		}
 
 		CP_Image_UpdatePixelData(bgHealLFill, colorArray);
+
+
+		if (health < 2)
+		{
+			Draw_Glow(posX + offsetX, posY + offsetY, BG_UTILS_HLTH_WIDTH + BG_PADDING, BG_UTILS_HLTH_HEIGHT, 8.0f, RED);
+		}
 
 		CP_Image_Draw(bgHealLFill, posX + offsetX, posY + offsetY, BG_UTILS_HLTH_WIDTH, CP_Image_GetHeight(bgHealLFill), 255);
 		CP_Image_Draw(bgHealLBorder, posX + offsetX, posY + offsetY, BG_UTILS_HLTH_WIDTH, CP_Image_GetHeight(bgHealLBorder), 255);

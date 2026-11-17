@@ -4,13 +4,14 @@
 #include "../CardLogic/cardlogic.h"
 #include "../Utils/utils.h"
 #include "../History/history.h"
+#include "../VFX/vfx.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <list>
 
 #define COOLDOWN_MAXSIZE 32
-
+#define MAXTIME_TURN 30.0f
 
 // Uppercase represent white / Lowercase represent black
 // Using FEN string to store board data
@@ -23,6 +24,9 @@
 
 CP_Image chessPiecesAtlas;
 char** universalGameBoard = NULL;
+EVENT_WINSTATE currentGameState;
+
+Board_Settings activeBoard = { 0 };
 
 int isAOEActive = 0;
 int lastMove = 0;
@@ -203,6 +207,11 @@ int CheckIfValidMove(int piecePos, int moveToPos)
     int moveToRow = moveToPos % 10;
     int a = 1;
     int b = 0;
+
+    if (isKingProtected && (moveTypePosition == B_KING || moveTypePosition == W_KING))
+    {
+        return 0;
+    }
 
     switch (GetPieceTypeFromBoardPosition(piecePos))
     {
@@ -592,7 +601,7 @@ void DrawValidChessMoves(Board_Settings boardSettings, int piecePos, char** boar
         for (int column = 0; column < GRID; column++)
         {
             int moveToPos = (row + 1) + ((column + 1) * 10);
-            if (CheckIfValidMove(piecePos, moveToPos))
+            if (CheckIfValidMove(piecePos, moveToPos) && moves && CheckIfPieceHasACooldown(piecePos) == -1)
             {
                 CP_Settings_Fill(highlightedSquare);
                 CP_Graphics_DrawRect(boardSettings.positionX + ((row - (GRID / 2)) * boardSettings.squareSize), boardSettings.positionY + ((column - (GRID / 2)) * boardSettings.squareSize),
@@ -688,7 +697,7 @@ void DrawKingCheckWarning(Board_Settings boardSettings, char** board)
 
 }
 
-void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign)
+void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign, int alpha)
 {
     float imgPieceSize = 281.5f;
     int color = 0; // 0 - white, 1 - black
@@ -768,7 +777,7 @@ void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCo
         }
         
         CP_Image_DrawSubImage(chessPiecesAtlas, posX, posY, rectSize, rectSize, typeOfPiece * imgPieceSize,
-            color * imgPieceSize, (typeOfPiece + 1) * imgPieceSize, (color + 1) * imgPieceSize, 255);
+            color * imgPieceSize, (typeOfPiece + 1) * imgPieceSize, (color + 1) * imgPieceSize, alpha);
     }
    
 }
@@ -803,6 +812,10 @@ void UpdateBoardPosition(int fromPos, int toPos)
                     , 'a' + selectedPosition / 10 - 1, selectedPosition % 10);
             LogHistoryMessage(buffer);
             lastMove = toPos;
+            CP_Vector boardPosXY = BoardPositionToScreenCoordinates(activeBoard, toPos);
+            groundPlacePosX = boardPosXY.x + activeBoard.squareSize / 2;
+            groundPlacePosY = boardPosXY.y + activeBoard.squareSize / 2;
+            groundPlaceToGenerateAmount = 20;
         }
 
         universalGameBoard[rowOld][columnOld] = ' ';
@@ -810,14 +823,19 @@ void UpdateBoardPosition(int fromPos, int toPos)
     }
 }
 
-void AddPieceToBoard(PIECE_TYPE ptype, int boardPos)
+void AddPieceToBoard(PIECE_TYPE ptype, int boardPos, PIECE_TYPE cooldownType)
 {
     int row = boardPos / 10 - 1;
     int column = boardPos % 10 - 1;
 
     universalGameBoard[row][column] = GetCharPiece(ptype);
 
-    AddToListCooldown(boardPos, ptype);
+    CP_Vector boardPosXY = BoardPositionToScreenCoordinates(activeBoard, boardPos);
+    groundPlacePosX = boardPosXY.x + activeBoard.squareSize / 2;
+    groundPlacePosY = boardPosXY.y + activeBoard.squareSize / 2;
+    groundPlaceToGenerateAmount = 20;
+
+    cooldownType == EMPTY ? AddToListCooldown(boardPos, ptype) : AddToListCooldown(boardPos, cooldownType);
 }
 
 // NO REMOVING KING
@@ -919,8 +937,6 @@ void DrawValidSummonArea(Board_Settings boardSettings, PIECE_TYPE pType)
 
 void AddToListCooldown(int boardPos, PIECE_TYPE ptype)
 {
-
-
     PieceCooldown pieceCooldown;
     pieceCooldown.boardPosition = boardPos;
     
@@ -943,9 +959,12 @@ void AddToListCooldown(int boardPos, PIECE_TYPE ptype)
         pieceCooldown.cooldownCount = 4;
         break;
     case B_KING:
+    case W_KING:
         pieceCooldown.cooldownCount = 0;
         break;
     }
+
+
 
     int exists = CheckIfPieceHasACooldown(boardPos);
     if (exists >= 0 && exists < COOLDOWN_MAXSIZE)
@@ -1028,7 +1047,7 @@ void DrawCooldownOnBoard(Board_Settings boardset)
             char buffer[4] = { 0 };
 
             float posX = boardset.positionX + ((row - (GRID / 2)) * boardset.squareSize) + (boardset.squareSize / 2);
-            float posY = boardset.positionY + ((column - (GRID / 2)) * boardset.squareSize) + (boardSettings.squareSize / 2);
+            float posY = boardset.positionY + ((column - (GRID / 2)) * boardset.squareSize) + (boardset.squareSize / 2);
             sprintf_s(buffer, 4, "%d", cooldownList[i].cooldownCount);
             CP_Settings_TextSize(boardset.squareSize);
             CP_Settings_Fill(CP_Color_Create(255, 82, 27, 255)); // Best color so far: 255, 82, 27, 255 
@@ -1118,7 +1137,7 @@ void StopSwap()
 void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard, int player1Health, int player2Health)
 {
     button resetButton;
-    resetButton.baseColor = CP_Color_Create(225, 232, 240, 255);
+    resetButton.baseColor = CP_Color_Create(219, 184, 152, 255);
     resetButton.hoverColor = CP_Color_Create(225 / 2, 232 / 2, 240 / 2, 255);
     resetButton.x = CP_System_GetWindowWidth() / 2;
     resetButton.y = CP_System_GetWindowHeight() / 2 + 50.0f;
@@ -1126,9 +1145,13 @@ void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard, int player1Health, i
     resetButton.height = 80.0f;
     resetButton.label = "Next Round";
 
+    currentGameState = *event;
+
     if (*event != EVENT_INPROGRESS)
     {
-        CP_Settings_Fill(CP_Color_Create(225, 232, 240, 255));
+        CP_Settings_Fill(CP_Color_Create(219, 184, 152, 255));
+        CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 255));
+        CP_Settings_StrokeWeight(5.0f);
         CP_Graphics_DrawRect(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2, 500.0f, 300.0f);
 
         if (DrawButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), resetButton))
@@ -1166,7 +1189,7 @@ void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard, int player1Health, i
 
 void DrawPawnPromotion(PIECE_TYPE pawnType, Board_Settings boardsettings, int boardPos)
 {
-    float scale = 0.8f * boardSettings.squareSize;
+    float scale = 0.8f * boardsettings.squareSize;
 
     CP_Vector pos = BoardPositionToScreenCoordinates(boardsettings, boardPos);
 
@@ -1176,8 +1199,8 @@ void DrawPawnPromotion(PIECE_TYPE pawnType, Board_Settings boardsettings, int bo
         button pieceButton;
         pieceButton.baseColor = CP_Color_Create(225, 232, 240, 255);
         pieceButton.hoverColor = CP_Color_Create(255, 220, 0, 255);
-        pieceButton.x = pos.x + (i - 2) * scale + boardSettings.squareSize;
-        pieceButton.y = pos.y + boardSettings.squareSize;
+        pieceButton.x = pos.x + (i - 2) * scale + boardsettings.squareSize;
+        pieceButton.y = pos.y + boardsettings.squareSize;
         pieceButton.width = scale;
         pieceButton.height = scale;
         pieceButton.label = "";
@@ -1187,7 +1210,7 @@ void DrawPawnPromotion(PIECE_TYPE pawnType, Board_Settings boardsettings, int bo
 
         if (clicked)
         {
-            AddPieceToBoard((PIECE_TYPE)(i + (white * 10)), boardPos);
+            AddPieceToBoard((PIECE_TYPE)(i + (white * 10)), boardPos, B_FIRSTPAWN);
         }
 
         DrawPiece((PIECE_TYPE)(i + (white * 10)), scale, pieceButton.x, pieceButton.y, 0);
@@ -1216,11 +1239,11 @@ int CheckIfPawnReachedEnd(PIECE_TYPE pawnType, int boardPos)
 // Chess engine behaviour while in game
 // ======================================================================================================================================
 
-Board_Settings boardSettings = {
-    130.0f,
-    0.0f,
-    0.0f
-};
+//Board_Settings boardSettings = {
+//    130.0f,
+//    0.0f,
+//    0.0f
+//};
 
 
 
@@ -1240,9 +1263,11 @@ char turn_label[32];
 int isWhiteKingEaten = 0;
 int isBlackKingEaten = 0;
 
-int turnCount = 0;
+int turnCount = 1;
 int moves = 1;
+float turnTimer = MAXTIME_TURN;
 
+int isKingProtected = 0;
 
 void NewTurn()
 {
@@ -1255,6 +1280,17 @@ void NewTurn()
     UpdateCooldownOnNewTurn();
     moves = 1;
 
+    if (turnCount % 4 == 0)
+    {
+        card_logic_award_blackjack_win(1);
+    }
+    else if ((turnCount - 1) % 4 == 0)
+    {
+        card_logic_award_blackjack_win(0);
+    }
+
+    turnTimer = MAXTIME_TURN + 1;
+    isKingProtected = 0;
 }
 
 void chessEngine_init(char** gameBoard)
@@ -1267,12 +1303,16 @@ void chessEngine_init(char** gameBoard)
     isWhiteKingEaten = 0;
     isBlackKingEaten = 0;
     gameTurnState = TURN_PLAYER;
+    turnCount = 1;
 
     universalGameBoard = gameBoard;
+    ClearAllCooldownOnBoard();
 }
 
 void chessEngine_update(Board_Settings boardSettings)
 {
+    activeBoard = boardSettings;
+
     mousePosX = CP_Input_GetMouseX();
     mousePosY = CP_Input_GetMouseY();
 
@@ -1344,6 +1384,17 @@ void chessEngine_update(Board_Settings boardSettings)
     DrawAllPositions(boardSettings, selectedPosition);
     DrawCooldownOnBoard(boardSettings);
     
+    // Draw visual shield
+    if (isKingProtected)
+    {
+        int row, column;
+        if (LinearSearch2D(universalGameBoard, GetCharPiece(gameTurnState == TURN_PLAYER ? W_KING : B_KING), &row, &column))
+        {
+            CP_Vector boardPos = BoardPositionToScreenCoordinates(boardSettings, (column+1) + (row +1) * 10);
+            CP_Settings_Fill(CP_Color_Create(100, 100, 255, 80));
+            CP_Graphics_DrawCircle(boardPos.x + boardSettings.squareSize / 2, boardPos.y + boardSettings.squareSize / 2, boardSettings.squareSize + 10.0f);
+        }
+    }
 
     if (isSwapping && MouseToBoardPosition(boardSettings, mousePosX, mousePosY) != 0)
     {
@@ -1370,23 +1421,23 @@ void chessEngine_update(Board_Settings boardSettings)
         DrawPiece(selectedPiece,
             boardSettings.squareSize, mousePosX, mousePosY, 0);
     }
-    
-    for (int i = 10; i <= 80; i += 70)
+  
+    // switch turn when timer runs out
+    if (turnTimer > 0 && !roundInProgress && currentGameState == EVENT_INPROGRESS)
     {
-        for (int j = 1; j <= 8; j++)
-        {
-            int boardPosition = i + j;
-            if (CheckIfPawnReachedEnd(GetPieceTypeFromBoardPosition(boardPosition), boardPosition))
-            {
-                DrawPawnPromotion(GetPieceTypeFromBoardPosition(boardPosition), boardSettings, boardPosition);
-            }
-        }
+        turnTimer -= CP_System_GetDt();
     }
-    
+    else if (turnTimer <= 0)
+    {
+        StopSwap();
+        gameTurnState == TURN_PLAYER ? DrawWithoutAnimation(1, 6, 6) : DrawWithoutAnimation(0, 6, 6);
+        NewTurn();
+    }
 }
 
 void chessEngine_exit(void)
 {
+   
     CP_Image_Free(chessPiecesAtlas);
 }
 

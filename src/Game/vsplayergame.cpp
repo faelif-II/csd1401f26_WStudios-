@@ -38,9 +38,11 @@ CP_Color vsPlayerBackgroundColor;
 const char* bgNextTurnBtnPath = "Assets/Background/Background_Change_Button.png";
 const char* bgNextTurnBtnHoverPath = "Assets/Background/Background_Change_Hover.png";
 const char* vsPlayerFontPath = "Assets/Fonts/Knewave-Regular.ttf";
+const char* bgTurnBannerPath = "Assets/Background/Background_Turn_Banner.png";
 
 CP_Image bgNextTurnBtn;
 CP_Image bgNextTurnBtnHover;
+CP_Image bgTurnBanner;
 
 CP_Font vsPlayerFont;
 
@@ -52,9 +54,6 @@ int player1Life = 3;
 int player2Life = 3;
 
 int frameTimeElapsedVsPlayer;
-
-int shakeScreen = 0;
-
 
 void vsplayergame_init()
 {
@@ -72,11 +71,13 @@ void vsplayergame_init()
 	bgNextTurnBtn = CP_Image_Load(bgNextTurnBtnPath);
 	bgNextTurnBtnHover = CP_Image_Load(bgNextTurnBtnHoverPath);
 	vsPlayerFont = CP_Font_Load(vsPlayerFontPath);
+	bgTurnBanner = CP_Image_Load(bgTurnBannerPath);
 
 	vsPlayerTurnButton.baseColor = CP_Color_Create(255, 255, 255, 255);
 	vsPlayerTurnButton.hoverColor = CP_Color_Create(100, 100, 100, 255);
 	vsPlayerTurnButton.height = CP_Image_GetHeight(bgNextTurnBtn);
 	vsPlayerTurnButton.width = CP_Image_GetWidth(bgNextTurnBtn);
+	vsPlayerTurnButton.label = "END TURN";
 	vsPlayerTurnButton.x = CP_System_GetWindowWidth() / 2;
 	vsPlayerTurnButton.y = CP_System_GetWindowHeight() - 100.0f;
 
@@ -111,12 +112,17 @@ void vsplayergame_update()
 
 	if (CP_Input_KeyDown(KEY_S))
 	{
-		shakeScreen = 1;
+		//Create_Glow_File(CP_Color_Create(180, 73, 82, 255));
+		isShaking = 1;
 	}
 
-	PostEffect_ScreenShake(0.5f, 30.0f, &shakeScreen);
+	PostEffect_ScreenShake(0.5f, 30.0f);
 
 	CP_Graphics_ClearBackground(vsPlayerBackgroundColor);
+
+	// HISTORY BOARD ============================================================================
+	DrawHistoryMessageBoard();
+	// HISTORY BOARD ============================================================================
 
 	// CHESS FUNCTIONS ==========================================================================
 	chessEngine_update(vsPlayerBoardSettings);
@@ -125,28 +131,58 @@ void vsplayergame_update()
 	vsPlayerTurnButton.x = CP_System_GetWindowWidth() / 2;
 	vsPlayerTurnButton.y = CP_System_GetWindowHeight() - 100.0f;
 
-	CP_Image_Draw(bgNextTurnBtn, vsPlayerTurnButton.x, vsPlayerTurnButton.y, CP_Image_GetWidth(bgNextTurnBtn), CP_Image_GetHeight(bgNextTurnBtn), 255);
+	static float sizeAnimTrigger = 1.0f;
+	float speed = 4.0f;
 
+	if (sizeAnimTrigger < 1.0f)
+		sizeAnimTrigger += CP_System_GetDt() * speed;
+
+	CP_Image_Draw(bgNextTurnBtn, vsPlayerTurnButton.x, vsPlayerTurnButton.y, CP_Image_GetWidth(bgNextTurnBtn) * sizeAnimTrigger, CP_Image_GetHeight(bgNextTurnBtn) * sizeAnimTrigger, 255);
 	
-	CP_Settings_TextSize(60.0f);
-	
+	CP_Settings_TextSize(60.0f * sizeAnimTrigger);
+	CP_Font_Set(vsPlayerFont);
+
 	if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), vsPlayerTurnButton))
 	{
 		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT))
 		{
 			NewTurn();
+			sizeAnimTrigger = 0.7f;
 		}
 
-		CP_Image_Draw(bgNextTurnBtnHover, vsPlayerTurnButton.x, vsPlayerTurnButton.y, vsPlayerTurnButton.width, vsPlayerTurnButton.height, 255);
+		CP_Image_Draw(bgNextTurnBtnHover, vsPlayerTurnButton.x, vsPlayerTurnButton.y, vsPlayerTurnButton.width * sizeAnimTrigger, vsPlayerTurnButton.height * sizeAnimTrigger, 255);
 		CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
 	}
 	else
 	{
 		CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
 	}
+	CP_Font_DrawText(vsPlayerTurnButton.label, vsPlayerTurnButton.x, vsPlayerTurnButton.y);
 
-	CP_Font_Set(vsPlayerFont);
-	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? "BLACK TURN" : "WHITE TURN", vsPlayerTurnButton.x, vsPlayerTurnButton.y);
+	char buffer[20];
+	
+	CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+	CP_Settings_TextSize(90.0f);
+	CP_Image_Draw(bgTurnBanner, CP_Image_GetWidth(bgTurnBanner) / 2 - 20.0f, CP_Image_GetHeight(bgTurnBanner) / 2 + 100.0f, CP_Image_GetWidth(bgTurnBanner), CP_Image_GetHeight(bgTurnBanner) - 50.0f, 255);
+	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? "BLACK TURN" : "WHITE TURN", CP_Image_GetWidth(bgTurnBanner) / 2 - 40.0f, CP_Image_GetHeight(bgTurnBanner) / 2 + 70.0f);
+
+	CP_Settings_TextSize(50.0f);
+	sprintf_s(buffer, 20, "Turn: %d", turnCount);
+	CP_Font_DrawText(buffer, CP_Image_GetWidth(bgTurnBanner) / 2 - 40.0f, CP_Image_GetHeight(bgTurnBanner) + 15.0f);
+
+	CP_Settings_TextSize(60.0f);
+
+	if (turnTimer <= 5.0f)
+	{
+		((int)turnTimer) % 2 == 0 ? CP_Settings_Fill(CP_Color_Create(162, 55, 62, 255)) : CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+	}
+	else
+	{
+		CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+	}
+
+	sprintf_s(buffer, 20, "%d", (int)turnTimer);
+	CP_Font_DrawText(buffer, vsPlayerTurnButton.x, vsPlayerTurnButton.y - vsPlayerTurnButton.height / 2 - 5.0f);
 
 	// CHESS FUNCTIONS END ==========================================================================
 
@@ -169,9 +205,9 @@ void vsplayergame_update()
 		if (vsPlayerGameWinState != EVENT_WIN)
 		{
 			printf("BLACK WINS!");
-			shakeScreen = 1;
+			isShaking = 1;
 			player2Life--;
-			explosionToGenerate++;
+			toGenerateExplosionAmount++;
 			explPos = BoardPositionToScreenCoordinates(vsPlayerBoardSettings, isWhiteKingEaten);
 
 			vsPlayerGameWinState = EVENT_WIN;
@@ -185,10 +221,9 @@ void vsplayergame_update()
 		if (vsPlayerGameWinState != EVENT_LOSE)
 		{
 			printf("WHITE WINS!");
-			shakeScreen = 1;
+			isShaking = 1;
 			player1Life--;
-			explosionToGenerate++;
-			printf("%d\n", isWhiteKingEaten);
+			toGenerateExplosionAmount++;
 			explPos = BoardPositionToScreenCoordinates(vsPlayerBoardSettings, isBlackKingEaten);
 
 
@@ -201,20 +236,35 @@ void vsplayergame_update()
 		vsPlayerGameWinState = EVENT_INPROGRESS;
 	}
 	
-	Generate_Explosion(explPos.x + vsPlayerBoardSettings.squareSize / 2, explPos.y + vsPlayerBoardSettings.squareSize / 2, 40.0f, 1.0f, &explosionToGenerate, CP_Color_Create(255,255,255,255));
-	
 
-	// HISTORY BOARD ============================================================================
-	DrawHistoryMessageBoard();
-	// HISTORY BOARD ============================================================================
+	// VFX ======================================================================================
+	Generate_Explosion(explPos.x + vsPlayerBoardSettings.squareSize / 2, explPos.y + vsPlayerBoardSettings.squareSize / 2, 40.0f, 1.0f, CP_Color_Create(255,255,255,255), 0);
+	Generate_GroundPlace(9.0f, 200.0f, 3.0f, CP_Color_Create(220, 220, 200, 255));
+	Generate_FlamesFlicker(CP_Input_GetMouseX(), CP_Input_GetMouseY(), 9.0f, 100.0f, 3.0f, 20, 0.3f, 
+		CP_Color_Create(CP_Random_RangeInt(220,255)/*255*/, CP_Random_RangeInt(120, 180)/*127*/, CP_Random_RangeInt(20, 50)/*39*/, 255));
+	// ==========================================================================================
 
 
-	// CARD LOGIC ===============================================================================
+	// CARD LOGIC ================================================================================
 	card_logic_update(vsPlayerBoardSettings, 0);
 	//Then update White's hand , inactive hands display their card backs
 	card_logic_update_secondary(vsPlayerBoardSettings, 0);
 	// CARD LOGIC ===============================================================================
 
+	
+	// CHESS PROMOTION DRAWING ==================================================================
+	for (int i = 10; i <= 80; i += 70)
+	{
+		for (int j = 1; j <= 8; j++)
+		{
+			int boardPosition = i + j;
+			if (CheckIfPawnReachedEnd(GetPieceTypeFromBoardPosition(boardPosition), boardPosition))
+			{
+				DrawPawnPromotion(GetPieceTypeFromBoardPosition(boardPosition), vsPlayerBoardSettings, boardPosition);
+			}
+		}
+	}
+	// CHESS PROMOTION DRAWING ==================================================================
 
 	// BLACKJACK LOGIC ==========================================================================
 	//Update both Blackjack games , one on each side of the board
@@ -254,13 +304,15 @@ void vsplayergame_update()
 	{
 		ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard), player1Life, player2Life);
 	}
-
-
-	
 	// WINSCREEN ================================================================================
+
+
     game_menu_draw();
 
-
+	if (turnTimer <= 5.0f)
+	{
+		PostEffect_Vignette(4.0f);
+	}
 }
 
 void vsplayergame_exit()

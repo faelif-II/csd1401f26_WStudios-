@@ -1,6 +1,7 @@
 #include "cprocessing.h"
 #include "../ChessEngine/chessengine.h"
 #include "../Blackjack/blackjackengine.h"
+#include "gamemechanics.h"
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"
 #include "../CardLogic/cardlogic.h"
@@ -27,12 +28,27 @@ char gameBoard[GRID][GRID] = {
 					{ ' ' , ' ' , ' ' , 'k' , ' ' , ' ' , ' ' , ' ' }
 };
 
+Board_Settings vsBotBoardSettings = {
+	130.0f,
+	0.0f,
+	0.0f
+};
+
+const char* bgTurnBtnPath = "Assets/Background/Background_Change_Button.png";
+const char* bgTurnBtnHoverPath = "Assets/Background/Background_Change_Hover.png";
+const char* vsBotFontPath = "Assets/Fonts/Knewave-Regular.ttf";
+
+CP_Image bgTurnBtn;
+CP_Image bgTurnBtnHover;
+
+CP_Font vsBotFont;
+
 int playerLife = 3;
-// int enemyLife = 3;
-EVENT_WINSTATE gameWinState;
+int enemyLife = 3;
+EVENT_WINSTATE vsBotWinState;
 
 // End turn button
-const char* turn_labels[2] = { "Next Turn", "Opponent's Turn" };
+const char* turn_labels[2] = { "END TURN", "AWAITING BOT..." };
 button TurnButton;
 
 // Game padding @TODO: Edit for both fullscreen and for 1920 x 1080 default setting
@@ -53,44 +69,11 @@ void DrawEnemyProfile()
 	CP_Settings_NoStroke();
 	CP_Settings_Fill(CP_Color_Create(13, 6, 6, 255));
 	CP_Settings_RectMode(CP_POSITION_CORNER);
-	CP_Graphics_DrawRect(windowWidth / 2 + boardSettings.squareSize, 180.0f + paddingY, width, height);
+	CP_Graphics_DrawRect(windowWidth / 2 + activeBoard.squareSize - 30.0f, 180.0f + paddingY, width, height);
 
 	// Enemy Health
-	DrawHealth(bot.lives, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f + paddingY + height - 10.0f, 1);
+	//DrawHealth(bot.lives, windowWidth / 2 + activeBoard.squareSize + paddingX, 180.0f + paddingY + height - 10.0f, 1);
 }
-
-void DrawGameHistory()
-{
-
-}
-
-// Next turn Button control
-//void DrawNextTurnButton(button TurnButton)
-//{
-//	TurnButton.x = windowWidth - 20.0f - (TurnButton.width / 2);
-//	TurnButton.y = windowHeight / 2;
-//
-//	if (IsMouseOverButton(mouseX, mouseY, TurnButton))
-//	{
-//		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT))
-//		{
-//			NewTurn(board);
-//		}
-//
-//		CP_Settings_Fill(TurnButton.hoverColor);
-//	}
-//	else
-//	{
-//		CP_Settings_Fill(TurnButton.baseColor);
-//	}
-//
-//	CP_Settings_RectMode(CP_POSITION_CENTER);
-//	CP_Graphics_DrawRect(TurnButton.x, TurnButton.y, TurnButton.width, TurnButton.height);
-//
-//	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-//	CP_Settings_TextSize(50.0f);
-//	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? turn_labels[0] : turn_labels[1], TurnButton.x, TurnButton.y);
-//}
 
 void game_init()
 {
@@ -99,11 +82,16 @@ void game_init()
 
 	backgroundColor = CP_Color_Create(43, 23, 23, 255);
 
-	boardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;
-	boardSettings.positionY = CP_System_GetWindowHeight() / 2.0f;
-	boardSettings.positionX = 20.0f + (boardSettings.squareSize * 4.0f);
+	vsBotBoardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;
+	vsBotBoardSettings.positionY = CP_System_GetWindowHeight() / 2.0f;
+	vsBotBoardSettings.positionX = 20.0f + (vsBotBoardSettings.squareSize * 4.0f);
 
 	board = InitBoard(gameBoard);
+
+	bgTurnBtn = CP_Image_Load(bgTurnBtnPath);
+	bgTurnBtnHover = CP_Image_Load(bgTurnBtnHoverPath);
+	vsBotFont = CP_Font_Load(vsBotFontPath);
+
 	chessEngine_init(board);
 	bot_init(3);
 	bot_place_king();
@@ -111,18 +99,18 @@ void game_init()
 	//This also clears old rewards and ability animations before starting the new chess game
 	card_logic_init();
 	//Single player , start with 1 coin and the right Blackjack tab closed
-	blackjackInit(false);
+	blackjackInit(true);
     game_menu_init();
 
 	gameTurnState = TURN_PLAYER;
 
 	TurnButton.baseColor = CP_Color_Create(255, 255, 255, 255);
 	TurnButton.hoverColor = CP_Color_Create(100, 100, 100, 255);
-	TurnButton.height = 80.0f;
-	TurnButton.width = 400.0f;
+	TurnButton.height = CP_Image_GetHeight(bgTurnBtn);
+	TurnButton.width = CP_Image_GetWidth(bgTurnBtn);
 	TurnButton.label = turn_labels[0];
 	TurnButton.x = windowWidth - 20.0f - (TurnButton.width / 2);
-	TurnButton.y = windowHeight / 2;
+	TurnButton.y = windowHeight / 2 + 50.0f;
 
 
 	// Initialize History Background
@@ -151,20 +139,88 @@ void game_update()
 		CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
 	}
 
+	PostEffect_ScreenShake(0.5f, 30.0f);
+
 	CP_Graphics_ClearBackground(backgroundColor);
 
-	//DrawChessBoard(boardSettings);
+	// HISTORY BOARD ============================================================================
+	DrawHistoryMessageBoard();
+	// HISTORY BOARD ============================================================================
 
-	//if (CP_Input_MouseDown(MOUSE_BUTTON_1))
-	// RUNS CHESS SYSTEM
-	chessEngine_update(boardSettings);
+
+	// CHESS FUNCTIONS ==========================================================================
+	chessEngine_update(vsBotBoardSettings);
+
+
+	// NEXT TURN
+	static float sizeAnimTrigger = 1.0f;
+	float speed = 4.0f;
+
+	if (sizeAnimTrigger < 1.0f)
+		sizeAnimTrigger += CP_System_GetDt() * speed;
+
+	CP_Image_Draw(bgTurnBtn, TurnButton.x, TurnButton.y, CP_Image_GetWidth(bgTurnBtn) * sizeAnimTrigger, CP_Image_GetHeight(bgTurnBtn) * sizeAnimTrigger, gameTurnState == TURN_PLAYER ? 255 : 100);
+
+	CP_Settings_TextSize(60.0f * sizeAnimTrigger);
+	CP_Font_Set(vsBotFont);
+
+	if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), TurnButton) && gameTurnState == TURN_PLAYER)
+	{
+		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT))
+		{
+			NewTurn();
+			sizeAnimTrigger = 0.7f;
+		}
+
+		CP_Image_Draw(bgTurnBtnHover, TurnButton.x, TurnButton.y, TurnButton.width * sizeAnimTrigger, TurnButton.height * sizeAnimTrigger, 255);
+		CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+	}
+	else
+	{
+		CP_Settings_Fill(CP_Color_Create(0, 0, 0, gameTurnState == TURN_PLAYER ? 255 : 100));
+	}
+
+	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? turn_labels[0] : turn_labels[1], TurnButton.x, TurnButton.y);
+
+	char buffer[20];
+
+	CP_Settings_TextSize(60.0f);
+
+	if (turnTimer <= 5.0f)
+	{
+		((int)turnTimer) % 2 == 0 ? CP_Settings_Fill(CP_Color_Create(162, 55, 62, 255)) : CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+	}
+	else
+	{
+		CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+	}
+
+	sprintf_s(buffer, 20, "%d", (int)turnTimer);
+	CP_Font_DrawText(buffer, TurnButton.x, TurnButton.y - TurnButton.height / 2 - 5.0f);
+
+
+	
+	// HEALTH =======================================================================================
+	// Player 1 health
+	DrawHealth(playerLife, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 2.5f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.5f, 0);
+
+	if (gameTurnState == TURN_PLAYER)
+		DrawMoves(moves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 4.2f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.3f);
+
+	// HEALTH =======================================================================================
+
+	static CP_Vector explPos = { 0 };
+	static int explosionToGenerate = 0;
 
 	if (isWhiteKingEaten)
 	{
-		if (gameWinState != EVENT_WIN)
+		if (vsBotWinState != EVENT_WIN)
 		{
 			playerLife--;
-			gameWinState = EVENT_WIN;
+			isShaking = 1;
+			toGenerateExplosionAmount++;
+			explPos = BoardPositionToScreenCoordinates(vsBotBoardSettings, isWhiteKingEaten);
+			vsBotWinState = EVENT_WIN;
 		}
 		CP_Settings_TextSize(60.0f);
 		CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
@@ -172,10 +228,13 @@ void game_update()
 	}
 	else if (isBlackKingEaten)
 	{
-		if (gameWinState != EVENT_LOSE)
+		if (vsBotWinState != EVENT_LOSE)
 		{
 			bot.lives--;
-			gameWinState = EVENT_LOSE;
+			isShaking = 1;
+			toGenerateExplosionAmount++;
+			explPos = BoardPositionToScreenCoordinates(vsBotBoardSettings, isWhiteKingEaten);
+			vsBotWinState = EVENT_LOSE;
 		}
 		CP_Settings_TextSize(60.0f);
 		CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
@@ -183,64 +242,98 @@ void game_update()
 	}
 	else
 	{
-		gameWinState = EVENT_INPROGRESS;
+		vsBotWinState = EVENT_INPROGRESS;
 	}
 
-	// Player health
-	//DrawHealth(playerLife, windowWidth / 2 + boardSettings.squareSize + paddingX, 180.0f);
+
+	// VFX ======================================================================================
+	Generate_Explosion(explPos.x + vsBotBoardSettings.squareSize / 2, explPos.y + vsBotBoardSettings.squareSize / 2, 40.0f, 1.0f, CP_Color_Create(255, 255, 255, 255), 0);
+	Generate_GroundPlace(9.0f, 200.0f, 3.0f, CP_Color_Create(220, 220, 200, 255));
+	Generate_FlamesFlicker(CP_Input_GetMouseX(), CP_Input_GetMouseY(), 9.0f, 100.0f, 3.0f, 20, 0.3f,
+		CP_Color_Create(CP_Random_RangeInt(220, 255)/*255*/, CP_Random_RangeInt(120, 180)/*127*/, CP_Random_RangeInt(20, 50)/*39*/, 255));
+	// ==========================================================================================
 
 	// Enemy profile
-	DrawEnemyProfile();
-
-	// History Chatboard
-	DrawHistoryMessageBoard();
-
-	// Next turn button
-	TurnButton.x = windowWidth - 20.0f - (TurnButton.width / 2);
-	TurnButton.y = windowHeight / 2;
-
-	if (IsMouseOverButton(mouseX, mouseY, TurnButton))
-	{
-		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT))
-		{
-			if (gameTurnState == TURN_PLAYER || blackjackBotTurnComplete() == true)
-			{
-			    NewTurn();
-			}
-		}
-
-		CP_Settings_Fill(TurnButton.hoverColor);
-	}
-	else
-	{
-		CP_Settings_Fill(TurnButton.baseColor);
-	}
-
-	CP_Settings_RectMode(CP_POSITION_CENTER);
-	CP_Graphics_DrawRect(TurnButton.x, TurnButton.y, TurnButton.width, TurnButton.height);
-
-	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-	CP_Settings_TextSize(50.0f);
-	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? turn_labels[0] : turn_labels[1], TurnButton.x, TurnButton.y);
-
+	//DrawEnemyProfile();
 
 	//Update ability cards and any waiting Blackjack reward
-//Update rewards and the card animation
-	card_logic_update(boardSettings, 1);
+	//Update rewards and the card animation
+	card_logic_update(vsBotBoardSettings, 1);
 
 	//The bot uses an automatic secondary-hand update so rewards do not need a click.
-	card_logic_update_secondary(boardSettings, 1);
+	card_logic_update_secondary(vsBotBoardSettings, 1);
 	//Run once per frame , otherwise a reward can start an animation but never move towards the hand
 	//Update_Draw(); //Play own turn ability card animations in single player too
 	bot_update();
 
+	// CHESS PROMOTION DRAWING ==================================================================
+	for (int i = 10; i <= 80; i += 70)
+	{
+		for (int j = 1; j <= 8; j++)
+		{
+			int boardPosition = i + j;
+			if (CheckIfPawnReachedEnd(GetPieceTypeFromBoardPosition(boardPosition), boardPosition))
+			{
+				DrawPawnPromotion(GetPieceTypeFromBoardPosition(boardPosition), vsBotBoardSettings, boardPosition);
+			}
+		}
+	}
+	// CHESS PROMOTION DRAWING ==================================================================
+
+
 	//Update Blackjack beside the board , draw it last so it stays on top
-	blackjackUpdate(boardSettings.positionX, boardSettings.squareSize);
-    game_menu_draw();
+	blackjackUpdate(vsBotBoardSettings.positionX, vsBotBoardSettings.squareSize);
+
+	// WINSCREEN ================================================================================
+	if (playerLife <= 0 || enemyLife <= 0)
+	{
+		int retryClicked = 0, mainMenuClicked = 0;
+		DrawWinLoseScreen((playerLife <= 0) ? 1 : 0, &retryClicked, &mainMenuClicked);
+		if (retryClicked)
+		{
+			ResetGameMenu(&vsBotWinState, InitBoard(gameBoard), playerLife, enemyLife);
+			playerLife = 3;
+			enemyLife = 3;
+			ResetHealth();
+
+
+			ClearAllDecks();
+
+			DrawWithoutAnimation(0, 0, 4);
+			DrawWithoutAnimation(1, 0, 4);
+			for (int i = 0; i < 3; i++)
+			{
+				DrawWithoutAnimation(1);
+				DrawWithoutAnimation(0);
+			}
+		}
+		else if (mainMenuClicked)
+		{
+			CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
+		}
+
+	}
+	else
+	{
+		ResetGameMenu(&vsBotWinState, InitBoard(gameBoard), playerLife, enemyLife);
+	}
+	// WINSCREEN ================================================================================
+
+
+	game_menu_draw();
+
+	if (turnTimer <= 5.0f)
+	{
+		PostEffect_Vignette(4.0f);
+	}
 }
 
 void game_exit()
 {
+	CP_Image_Free(bgTurnBtn);
+	CP_Image_Free(bgTurnBtnHover);
+	CP_Font_Free(vsBotFont);
+
 	chessEngine_exit();
 	//Free the ability card images
 	//Clear ability animations before freeing their images

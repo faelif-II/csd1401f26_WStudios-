@@ -1,8 +1,35 @@
 #pragma once
 
+extern float groundPlacePosX;
+extern float groundPlacePosY;
+extern int groundPlaceToGenerateAmount;
+extern int toGenerateExplosionAmount;
+extern int addPopupToGenerateAmount;
+extern int isFlamesRunning;
+extern int isShaking;
+
+typedef enum VFXGLOWCOLOR {
+	WHITE,
+	ORANGE,
+	PURPLE,
+	RED
+};
+
+
 void VFX_Init();
 void VFX_Exit();
-void Draw_Glow(float posX, float posY, float width, float height, float pulseRate, CP_Color color);
+
+void Draw_Glow(float posX, float posY, float width, float height, float pulseRate, VFXGLOWCOLOR color);
+
 void Generate_Bubbles(float posX, float posY, float particleSize, float width, float height, float generateAmount, float flySpeed, float deathTime, CP_Color color);
-void Generate_Explosion(float posX, float posY, float speed, float deathTime, int* toGenerateAmount, CP_Color color);
-void PostEffect_ScreenShake(float duration, float strength, int* isShaking);
+void Generate_Explosion(float posX, float posY, float speed, float deathTime, CP_Color color, int generateOnly);
+void Generate_GroundPlace(float size, float speed, float deathTime, CP_Color color);
+void Generate_FlamesFlicker(float posX, float posY, float size, float speed, float deathTime, float generateAmount, float generateRate, CP_Color color);
+void Generate_AddPopup(float posX, float posY, float size, float speed, float deathTime, CP_Color color);
+
+void PostEffect_ScreenShake(float duration, float strength);
+void PostEffect_Vignette(float pulseRate);
+
+
+// DEBUGGING
+//void Create_Glow_File(CP_Color color);
