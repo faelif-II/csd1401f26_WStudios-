@@ -12,7 +12,7 @@
 static const int maxHandSize = 5;
 static const int deckSize = 52;
 //Dealer stops at this score or when it has 5 cards
-static const int dealerStandScore = 20;
+static const int dealerStandScore = 18;
 //Set how many seconds the result takes to fade
 static const float resultFadeSeconds = 3.0f;
 
@@ -120,6 +120,18 @@ static void shuffleDeck(int deck[deckSize])
         deck[randomPosition] = savedCard;
     }
     //Swapping only changes positions , there are still 4 of each rank
+}
+
+//Keep the remaining cards , only shuffle again after all 52 cards were drawn
+//Return the next card position so the caller can save it
+static int checkDeck(int deck[deckSize], int nextDeckIndex)
+{
+    if (nextDeckIndex >= deckSize)
+    {
+        shuffleDeck(deck); //Shuffle the deck
+        nextDeckIndex = 0; //Check the upcoming card
+    }
+    return nextDeckIndex;
 }
 
 
@@ -247,8 +259,8 @@ static blackjackLayout setupBlackjackLayout(bool leftSide, float boardCenterX, f
     {
         availableWidth = CP_System_GetWindowWidth() - margin - boardRight - gapFromBoard;
     }
-    //Leave the top row free for Settings and Menu , leave space below the panel
-    layout.top = CP_System_GetWindowHeight() / 12.0f;
+    //Start at the top of the window , leave space below the panel
+    layout.top = 0.0f;
     layout.height = CP_System_GetWindowHeight() - layout.top - (CP_System_GetWindowHeight() / 54.0f);
     layout.width = layout.height * 429.0f / 878.0f;
     if (layout.width > availableWidth)
@@ -326,7 +338,7 @@ static blackjackGame setupBlackjackButtons(blackjackGame game, blackjackLayout l
     {
         game.tab.x = layout.left + layout.width * 0.24f;
     }
-    game.tab.y = layout.top + game.tab.height * 0.30f;
+    game.tab.y = game.tab.height / 2.0f; //Half the height puts the tab's top edge at 0
 
     game.hitButton.label = "HIT";
     game.hitButton.y = layout.buttonY;
@@ -526,9 +538,6 @@ static blackjackGame startRound(blackjackGame game)
         return game; 
     }
 
-    shuffleDeck(game.deck); //Shuffle the deck 
-    game.nextDeckIndex = 0;      //Check the upcoming card
-
     //Re intialise some of the boolean values 
 
     game.coins--;               //Spend one coin
@@ -557,12 +566,14 @@ static blackjackGame startRound(blackjackGame game)
     //Draw 2 cards for player 
     for (int i = 0; i < 2; i++)
     {
+        game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
         game.playerCards[i] = game.deck[game.nextDeckIndex];
         game.nextDeckIndex++;
     }
     //Draw 2 cards for dealer 
     for (int i = 0; i < 2; i++)
     {
+        game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
         game.dealerCards[i] = game.deck[game.nextDeckIndex];
         game.nextDeckIndex++;
     }
@@ -594,8 +605,10 @@ static blackjackGame splitRound(blackjackGame game)
     game.playerVisibleCount = 1;
     game.splitVisibleCount = 1;
     //Splitting is free , both hands use the same remaining deck
+    game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
     game.playerCards[1] = game.deck[game.nextDeckIndex];
     game.nextDeckIndex++;
+    game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
     game.splitCards[1] = game.deck[game.nextDeckIndex];
     game.nextDeckIndex++;
     game.playerTotal = calculateTotal(game.playerCards, game.playerCardCount, 0);
@@ -615,6 +628,7 @@ static blackjackGame dealerDrawCard(blackjackGame game)
     int cardIndex = game.dealerCardCount;
 
     //Copy the next card straight into the empty hand slot
+    game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
     game.dealerCards[cardIndex] = game.deck[game.nextDeckIndex];
     game.nextDeckIndex++;        //Increment the position for next card in the deck
     game.dealerCardCount++; //Increase the count for hand size 
@@ -666,6 +680,7 @@ static blackjackGame hit(blackjackGame game, int handIndex = 0)
         if (game.playerHandFinished == true || game.playerCardCount >= maxHandSize) return game;
         int cardIndex = game.playerCardCount;
         //Copy the next card straight into the empty hand slot
+        game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
         game.playerCards[cardIndex] = game.deck[game.nextDeckIndex];
         game.nextDeckIndex++;
         game.playerCardCount++;
@@ -678,6 +693,7 @@ static blackjackGame hit(blackjackGame game, int handIndex = 0)
     {
         if (game.hasSplit == false || game.splitHandFinished == true || game.splitCardCount >= maxHandSize) return game;
         int cardIndex = game.splitCardCount;
+        game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
         game.splitCards[cardIndex] = game.deck[game.nextDeckIndex];
         game.nextDeckIndex++;
         game.splitCardCount++;
@@ -1440,6 +1456,9 @@ void blackjackInit(bool useTwoPlayers)
     blackjackPrimary.rewardPlayerId = 1;   //Black , right hand
     blackjackSecondary.rewardPlayerId = 0; //White , left hand
     srand((unsigned int)time(NULL));
+    //Shuffle each player's deck once when the chess game starts
+    shuffleDeck(blackjackPrimary.deck);
+    shuffleDeck(blackjackSecondary.deck);
 }
 
 //Update Blackjack every frame
