@@ -37,15 +37,20 @@ typedef struct // create type named "card"
 void Card_Weight(int lowerLimit, int upperLimit);
 void Layout(float x[], int count, float centerx);
 void card_logic_init(void);
-void card_logic_update(Board_Settings boardSettings);
-void card_logic_update_player2(Board_Settings boardSettings);
+void card_logic_update(Board_Settings boardSettings, int singlePlayer);
+void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewards);
+//void card_logic_update_player2(Board_Settings boardSettings);
+//void card_logic_update_bot(Board_Settings boardSettings);
 //Queue an ability card for a Blackjack win , 1 for right player and 0 for left
 //Wait for that player's turn and space in their hand before animating the card
 void card_logic_award_blackjack_win(int id);
+bool card_logic_secondary_blackjack_draw_active(void);
+PIECE_TYPE GetPieceByAbilityID(abilityID id, PIECE_TYPE ptype = EMPTY);
 //void card_logic_update_player2(Board_Settings boardSettings);
 void card_logic_exit(void);
 
-void DrawWithoutAnimation(int player, int upperlimit, int lowerlimit);
+void DrawWithoutAnimation(int player, int upperlimit = 0, int lowerlimit = deck_size - 1);
+void ClearAllDecks(void);
 
 void Player_Primary_Hand(int lowerLimit, int upperLimit);
 void Player_Secondary_Hand(int weightLimit, int upperLimit);

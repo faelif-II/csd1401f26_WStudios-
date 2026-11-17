@@ -4,7 +4,7 @@
 #include <math.h>
 
 #define GLOW_OFFSET 50.0f
-#define MAX_PARTICLES 1000
+#define MAX_PARTICLES 100
 
 typedef struct Particle {
 	float x, y;
@@ -15,7 +15,7 @@ typedef struct Particle {
 };
 
 typedef struct ParticleSystem {
-	Particle particles[MAX_PARTICLES];
+	Particle particles[MAX_PARTICLES] = {0};
 	int count = 0;
 };
 
@@ -130,5 +130,65 @@ void Generate_Bubbles(float posX, float posY, float particleSize, float width, f
 			CP_Graphics_DrawCircle(p->x, p->y, p->size);
 		}
 
+	}
+}
+
+ParticleSystem ExplosionParticleSystem;
+void Generate_Explosion(float posX, float posY, float speed, float deathTime, int* toGenerateAmount, CP_Color color)
+{
+	while (*toGenerateAmount)
+	{
+		ParticleSystem_Emit(&ExplosionParticleSystem, posX, posY, 0, 0, deathTime, 0);
+		(*toGenerateAmount)--;
+	}
+
+	ParticleSystem_Update(&ExplosionParticleSystem);
+
+	// Render the particle
+	for (int i = 0; i < MAX_PARTICLES; i++)
+	{
+		Particle* p = &(ExplosionParticleSystem.particles[i]);
+		if (p->active)
+		{
+			CP_Color clr = CP_Color_Create(color.r, color.g, color.b, CP_Math_LerpInt(0, 255, p->life / p->maxLife));
+			p->size += speed;
+			CP_Settings_NoFill();
+			//CP_Settings_EllipseMode(CP_POSITION_CENTER);
+			CP_Settings_Stroke(clr);
+			CP_Settings_StrokeWeight(CP_Math_LerpFloat(5, 50, p->life / p->maxLife));
+			CP_Graphics_DrawCircle(p->x, p->y, p->size);
+			
+		}
+	}
+
+	CP_Settings_NoStroke();
+}
+
+// "Post Processing" Functions
+void PostEffect_ScreenShake(float duration, float strength, int *isShaking)
+{
+	static float shakeDurationStart = 0;
+
+	if (*isShaking)
+	{
+		shakeDurationStart = duration;
+		*isShaking = 0;
+	}
+	if (shakeDurationStart > 0)
+	{
+		float time = CP_System_GetSeconds();
+		float offsetX = CP_Math_LerpFloat((shakeDurationStart / duration) * -strength,
+						(shakeDurationStart / duration) * strength,
+			fabsf(sinf(time * CP_Random_RangeFloat(0, shakeDurationStart))));
+		float offsetY = CP_Math_LerpFloat((shakeDurationStart / duration) * -strength,
+			(shakeDurationStart / duration) * strength,
+			fabsf(cosf(time * CP_Random_RangeFloat(0, shakeDurationStart))));
+
+		shakeDurationStart -= CP_System_GetDt();
+		CP_Settings_Translate(offsetX, offsetY);
+	}
+	else
+	{
+		CP_Settings_ResetMatrix();
 	}
 }

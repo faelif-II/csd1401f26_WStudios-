@@ -3,6 +3,7 @@
 #include "../Utils/utils.h"
 #include "../CardLogic/cardlogic.h"
 #include "../Animation/animation.h"
+#include "../History/history.h"
 #include <stdio.h>
 #include <cstdlib>
 #include <ctime>
@@ -401,6 +402,8 @@ static blackjackGame finishRound(blackjackGame game)
         return game; 
     }
 
+    char buffer[HISTORY_MAXMESSAGE_LENGTH];
+
     game.roundFinished = true; //All outcomes finish the round
     int winningHands = 0;
     game.playerLost = false;
@@ -409,55 +412,26 @@ static blackjackGame finishRound(blackjackGame game)
     if (game.playerTotal > 21)
     {
         game.playerLost = true; //More than 21 means player lost
+        sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] LOST in Blackjack", game.rewardPlayerId ? "PLAYER" : "OPPONENT");
     }
     else if (game.dealerTotal > 21 || game.playerTotal > game.dealerTotal)
     {
-        winningHands++;
+        game.dealerLost = true;
+        card_logic_award_blackjack_win(game.rewardPlayerId); //Player won , give 1 ability card
+        sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] WON in Blackjack", game.rewardPlayerId ? "PLAYER" : "OPPONENT");
     }
     else if (game.playerTotal < game.dealerTotal)
     {
         game.playerLost = true;
+        sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] LOST in Blackjack", game.rewardPlayerId ? "PLAYER" : "OPPONENT");
+    }
+    else
+    {
+        sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] DRAW in Blackjack", game.rewardPlayerId ? "PLAYER" : "OPPONENT");
     }
     //Same total means draw , neither hand loses and there is no reward
 
-    if (game.hasSplit == true)
-    {
-        if (game.splitTotal > 21)
-        {
-            game.splitHandLost = true;
-        }
-        else if (game.dealerTotal > 21 || game.splitTotal > game.dealerTotal)
-        {
-            winningHands++;
-        }
-        else if (game.splitTotal < game.dealerTotal)
-        {
-            game.splitHandLost = true;
-        }
-    }
-    //Any losing hand resets the round streak , each winning hand still gets 1 card
-    int rewards = winningHands;
-    if (twoPlayerMode == true || game.rewardPlayerId == 1)
-    {
-        if (game.playerLost == true || game.splitHandLost == true)
-        {
-            game.winStreak = 0;
-        }
-        else if (winningHands > 0)
-        {
-            game.winStreak++;
-            rewards = winningHands * game.winStreak;
-        }
-        //All draws leave the streak unchanged and give no cards
-    }
-    if (winningHands > 0 && game.playerLost == false && game.splitHandLost == false)
-    {
-        game.dealerLost = true;
-    }
-    for (int i = 0; i < rewards; i++)
-    {
-        card_logic_award_blackjack_win(game.rewardPlayerId);
-    }
+    LogHistoryMessage(buffer);
 
     //Set these after Blackjack finishes
     game.resultElapsedSeconds = 0.0f;          //Start the result fade timer at 0
@@ -1476,6 +1450,7 @@ void blackjackUpdate(float boardCenterX, float squareSize)
         updatedGame = updateGame(blackjackSecondary, true, boardCenterX, squareSize);
         blackjackSecondary = updatedGame; //Save the other player's updated game
     }
+
 }
 
 //Free the shared Blackjack images when leaving the chess game
@@ -1517,12 +1492,16 @@ void blackjackAddCoin(int chessTurn)
     if (chessTurn == 0)
     {
         blackjackPrimary.coins++;
+        //A new opponent turn starts after the player's turn ends.
+        //Allow the bot to start a new Blackjack round.
+        blackjackSecondary.roundFinished = false;
     }
     //Give secondary player 1 coin for turn 1 in two player mode
     //AI turn does not give coins in single player
     else if (chessTurn == 1 && twoPlayerMode == true)
     {
         blackjackSecondary.coins++;
+        blackjackSecondary.roundFinished = false;
     }
 }
 
@@ -1530,29 +1509,38 @@ void blackjackAddCoin(int chessTurn)
 
 void blackjackBotPlay(void)
 {
-    blackjackGame game = blackjackSecondary;
+    blackjackGame updatedGame = blackjackSecondary;
 
-    game.panelOpen = true;
-
-    if (game.roundActive == false)
+    //A finished round must not restart until the next chess turn adds a coin
+    //and clears roundFinished.
+    if (updatedGame.roundActive == false && updatedGame.roundFinished == false)
     {
-        blackjackGame updatedGame = startRound(game);
-        game = updatedGame; //Save the new round
-    }
-    else if (game.roundActive == true)
-    {
-        //Stand if the hand already has 5 cards
-        if (game.playerTotal < 17 && game.playerCardCount < maxHandSize)
-        {
-            blackjackGame updatedGame = hit(game);
-            game = updatedGame; //Save the bot's new card
-        }
-        else
-        {
-            blackjackGame updatedGame = stand(game);
-            game = updatedGame; //Save the dealer's draws and reveal
-        }
+        updatedGame = startRound(updatedGame);
     }
 
-    blackjackSecondary = game; //Save the bot's updated game
+    if (updatedGame.roundActive == false || updatedGame.animation.count > 0)
+    {
+        blackjackSecondary = updatedGame;
+        return;
+    }
+
+    //Use a simple, deterministic strategy: hit below 17, otherwise stand.
+    if (updatedGame.playerTotal < 17 && updatedGame.playerCardCount < maxHandSize)
+    {
+        updatedGame = hit(updatedGame);
+    }
+    else
+    {
+        updatedGame = stand(updatedGame);
+    }
+
+    blackjackSecondary = updatedGame;
+}
+
+bool blackjackBotTurnComplete(void)
+{
+    return blackjackSecondary.roundFinished == true
+        && blackjackSecondary.roundActive == false
+        && blackjackSecondary.animation.count == 0
+        && card_logic_secondary_blackjack_draw_active() == false;
 }

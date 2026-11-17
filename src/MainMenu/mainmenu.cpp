@@ -26,7 +26,8 @@ void main_menu_init(void)
         CP_Sound_PlayMusic(background_music);
     }
     
-    CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)volume_level / 100.0f);
+    CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)music_volume_level / 100.0f);
+    CP_Sound_SetGroupVolume(CP_SOUND_GROUP_SFX, (float)sound_effects_volume_level / 100.0f);
     isFullscreen ? CP_System_Fullscreen() : CP_System_SetWindowSize(1920, 1080);
     
     float centerX = (float)CP_System_GetWindowWidth() / 2.0f;
@@ -67,7 +68,7 @@ void main_menu_update(void)
     
     CP_Settings_TextSize(70.0);
     CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
-    CP_Font_DrawText("GAME TITLE", (float)CP_System_GetWindowWidth() / 2.0f, 120.0f);
+    CP_Font_DrawText("HOUSE OF KINGS", (float)CP_System_GetWindowWidth() / 2.0f, 120.0f);
     
     float mx = (float)CP_Input_GetMouseX();
     float my = (float)CP_Input_GetMouseY();

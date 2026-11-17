@@ -13,6 +13,15 @@ static drawAnimation abilityAnimation = {};
 static float discard_timer = 0.0f; // timer that controls the rocking of the card
 static float discard_scale = 1.0f; // card size multiplier, 1.0 is normal size, shrinking is adjustable
 
+
+// ease in and out scalar movement
+// TODO edit it into all movement, need somehow add it into animation.movement
+float easeInOut(float time)
+{
+    return time * time * (3.0f - 2.0f * time);
+}
+
+
 //Used by Blackjack and Card Logic
 //Set the first animation stage for the current card
 //Return the changed animation so the caller can save it
@@ -36,7 +45,7 @@ static drawAnimation beginDraw(drawAnimation animation)
     //Blackjack only , dealer card will go directly to stage 3 so we do not flip 
     else if (request.hiddenCard == true)
     {
-        animation.stage = 3; 
+        animation.stage = 3;
     }
     //Blackjack only , every other card will start from stage 1 ( flip the card)
     else
@@ -199,7 +208,13 @@ drawAnimation Update_Draw(drawAnimation animation)
         }
         else if (request.abilityCard == true)
         {
-            //Ability cards keep their hover effect and wait for a click on the revealed card
+            if (request.automatic == true)
+            {
+                animation.stage = 3;
+                return animation;
+            }
+
+            //Player ability cards keep their hover effect and wait for a click on the revealed card
             float targetZoom = 1.0f;
             bool hovered = card_selection(request.flipX, request.flipY, request.fromWidth * animation.zoom,
                                           request.fromWidth * request.heightRatio * animation.zoom,
@@ -324,7 +339,7 @@ float Update_Dropdown(float panelProgress, bool panelOpen)
 }
 
 
-bool Start_Draw(int handsize, float target_x, float target_y, Card drawn)
+bool Start_Draw(int handsize, float target_x, float target_y, Card drawn, bool automatic)
 {
     if (handsize >= max_handsize)
     {
@@ -336,6 +351,7 @@ bool Start_Draw(int handsize, float target_x, float target_y, Card drawn)
     request.frontImage = drawn.image;
     request.backImage = back;
     request.abilityCard = true; 
+    request.automatic = automatic;
     request.fromX = CP_System_GetWindowWidth() / 2.0f;
     request.fromY = (float)CP_System_GetWindowHeight();
     request.flipX = request.fromX;

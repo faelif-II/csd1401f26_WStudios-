@@ -1,7 +1,9 @@
 #include "cprocessing.h"
+#include "../VFX/vfx.h"
 #include "utils.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
 
 float frameTimeElapsed = 0;
 
@@ -89,6 +91,13 @@ void UnloadUtilsBackground(int isSecondPlayerExist = 0)
 
 }
 
+int hasUpdatedBefore = 3; // Number depending on what state of health
+
+void ResetHealth()
+{
+	hasUpdatedBefore = 3;
+}
+
 void DrawHealth(int health, int posX, int posY, int isSecondPlayer = 0)
 {
 	//CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 255));
@@ -104,7 +113,9 @@ void DrawHealth(int health, int posX, int posY, int isSecondPlayer = 0)
 
 	int jump = 3; // Change angle offset of delete line
 	int offsetfromRight = 0;
-
+	static float timer = 0;
+	
+	const float maxTimer = 3.0f;
 
 	// Manually set offset cus I messed up making the assets
 	switch (health)
@@ -113,12 +124,42 @@ void DrawHealth(int health, int posX, int posY, int isSecondPlayer = 0)
 			break;
 		case 2:
 			offsetfromRight = (width / 3) - 40;
+			if (timer <= 0 && hasUpdatedBefore == 3)
+			{
+				timer = maxTimer;
+				hasUpdatedBefore = 2;
+			}
 			break;
 		case 1:
 			offsetfromRight = (width / 3) + 41;
+			if (timer <= 0 && hasUpdatedBefore == 2) 
+			{
+				timer = maxTimer;
+				hasUpdatedBefore = 1;
+			}
 			break;
 		case 0:
 			offsetfromRight = width / 3 * 2;
+			if (timer <= 0 && hasUpdatedBefore == 1)
+			{
+				timer = maxTimer;
+				hasUpdatedBefore = 0;
+			}
+	}
+
+
+	float time = 0;
+	float offsetX = 0;
+	float offsetY = 0;
+	if (timer > 0)
+	{
+		time = CP_System_GetSeconds();
+		offsetX = CP_Math_LerpFloat((timer / maxTimer) * -10,
+			(timer / maxTimer) * 10,
+			fabsf(sinf(time * CP_Random_RangeFloat(0, timer))));
+		offsetY = CP_Math_LerpFloat((timer / maxTimer) * -10,
+			(timer / maxTimer) * 10,
+			fabsf(cosf(time * CP_Random_RangeFloat(0, timer))));
 	}
 
 	CP_Color* colorArray = (CP_Color*)malloc(arraySize * sizeof(CP_Color));
@@ -137,15 +178,34 @@ void DrawHealth(int health, int posX, int posY, int isSecondPlayer = 0)
 
 			for (int j = 1; j < step + offsetfromRight; j++)
 			{
-				colorArray[i * width - j] = CP_Color_Create(0, 0, 0, 0);
+				if (colorArray[i * width - j].a > 10 && timer > 0)
+				{
+					if (j > CP_Math_LerpInt(0, step + offsetfromRight,1 - (timer / maxTimer)))
+					{
+						colorArray[i * width - j] = CP_Color_Create(255, 255, 255, 255);
+					}
+					else
+					{
+						colorArray[i * width - j] = CP_Color_Create(0, 0, 0, 0);
+					}
+					
+				}
+				else
+				{
+					colorArray[i * width - j] = CP_Color_Create(0, 0, 0, 0);
+				}
+				
 			}
 			
 		}
 
 		CP_Image_UpdatePixelData(bgHealRFill, colorArray);
 
-		CP_Image_Draw(bgHealRFill, posX , posY, BG_UTILS_HLTH_WIDTH, BG_UTILS_HLTH_HEIGHT, 255);
-		CP_Image_Draw(bgHealRBorder, posX, posY, BG_UTILS_HLTH_WIDTH, BG_UTILS_HLTH_HEIGHT, 255);
+		CP_Image_Draw(bgHealRFill, posX + offsetX, posY + offsetY, BG_UTILS_HLTH_WIDTH, BG_UTILS_HLTH_HEIGHT, 255);
+		CP_Image_Draw(bgHealRBorder, posX + offsetX, posY + offsetY, BG_UTILS_HLTH_WIDTH, BG_UTILS_HLTH_HEIGHT, 255);
+		CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
+		CP_Settings_TextSize(80.0f);
+		CP_Font_DrawText("BLACK", posX - 110.0f, posY + 110.0f);
 	}
 	else
 	{
@@ -161,15 +221,39 @@ void DrawHealth(int health, int posX, int posY, int isSecondPlayer = 0)
 
 			for (int j = 1; (j < step + offsetfromRight) && (i * width + j < arraySize); j++)
 			{
-				colorArray[i * width + j] = CP_Color_Create(0, 0, 0, 0);
+				if (colorArray[i * width + j].a > 10 && timer > 0)
+				{
+					if (j > CP_Math_LerpInt(0, step + offsetfromRight,1 - (timer / maxTimer)))
+					{
+						colorArray[i * width + j] = CP_Color_Create(255, 255, 255, 255);
+					}
+					else
+					{
+						colorArray[i * width + j] = CP_Color_Create(0, 0, 0, 0);
+					}
+
+				}
+				else
+				{
+					colorArray[i * width + j] = CP_Color_Create(0, 0, 0, 0);
+				}
+				//colorArray[i * width + j] = CP_Color_Create(0, 0, 0, 0);
 			}
 
 		}
 
 		CP_Image_UpdatePixelData(bgHealLFill, colorArray);
 
-		CP_Image_Draw(bgHealLFill, posX, posY, BG_UTILS_HLTH_WIDTH, CP_Image_GetHeight(bgHealLFill), 255);
-		CP_Image_Draw(bgHealLBorder, posX, posY, BG_UTILS_HLTH_WIDTH, CP_Image_GetHeight(bgHealLBorder), 255);
+		CP_Image_Draw(bgHealLFill, posX + offsetX, posY + offsetY, BG_UTILS_HLTH_WIDTH, CP_Image_GetHeight(bgHealLFill), 255);
+		CP_Image_Draw(bgHealLBorder, posX + offsetX, posY + offsetY, BG_UTILS_HLTH_WIDTH, CP_Image_GetHeight(bgHealLBorder), 255);
+		CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
+		CP_Settings_TextSize(80.0f);
+		CP_Font_DrawText("WHITE", posX + 110.0f, posY + 110.0f);
+	}
+
+	if (timer > 0)
+	{
+		timer -= CP_System_GetDt();
 	}
 	
 	free(colorArray);
