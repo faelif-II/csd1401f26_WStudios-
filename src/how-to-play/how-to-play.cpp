@@ -224,6 +224,10 @@ static void StartBlackjackTest(void)
     if (!blackjackStarted)
     {
         blackjackInit(false);
+        for (int i = 1; i < 1000; i++)
+        {
+            blackjackAddCoin(0);
+        }
         blackjackStarted = 1;
     }
 }
