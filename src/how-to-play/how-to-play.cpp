@@ -368,6 +368,7 @@ static void DrawCardMode(float windowWidth, float mouseX, float mouseY, int clic
 
 static void DrawBlackjackMode(void)
 {
+    float windowWidth = (float)CP_System_GetWindowWidth();
     CP_Settings_Fill(CP_Color_Create(160, 160, 165, 255));
     CP_Settings_TextSize(34.0f);
     CP_Font_DrawText("TEST BLACKJACK", (float)CP_System_GetWindowWidth() / 2.0f, 125.0f);
