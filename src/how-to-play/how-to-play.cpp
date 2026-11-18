@@ -3,9 +3,18 @@
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"
 #include "../CardLogic/cardlogic.h"
+#include "../ChessEngine/chessengine.h"
+#include "../Blackjack/blackjackengine.h"
 
 #define HOW_TO_SUMMON_COUNT 5
 #define HOW_TO_OTHER_COUNT 8
+
+enum HowToMode
+{
+    HOW_TO_CARDS,
+    HOW_TO_BLACKJACK,
+    HOW_TO_GAMEPLAY
+};
 
 typedef struct
 {
@@ -21,8 +30,14 @@ static HowToCard otherCards[HOW_TO_OTHER_COUNT];
 static CP_Font howToFont;
 static button backButton;
 static button closeButton;
+static button modeButtons[3];
 static int selectedCard = -1;
 static int selectedIsSummon = 0;
+static HowToMode activeMode = HOW_TO_CARDS;
+static char gameplayBoardData[GRID][GRID];
+static char** gameplayBoard = NULL;
+static int blackjackStarted = 0;
+static int gameplayStarted = 0;
 
 static void DrawWrappedText(const char* text, float x, float y, float maxWidth, float lineHeight)
 {
@@ -204,55 +219,119 @@ static void DrawDetailPanel(void)
     closeButton.height = 55.0f;
 }
 
-void how_to_play_init(void)
+static void StartBlackjackTest(void)
 {
-    CP_System_SetWindowTitle("How to Play");
-    howToFont = CP_Font_Load("Assets/Exo2-Regular.ttf");
-    CP_Font_Set(howToFont);
-    selectedCard = -1;
-    selectedIsSummon = 0;
-    LoadCards();
-
-    backButton.label = "Back";
-    backButton.x = 110.0f;
-    backButton.y = 70.0f;
-    backButton.width = 150.0f;
-    backButton.height = 55.0f;
-    backButton.baseColor = CP_Color_Create(70, 70, 75, 255);
-    backButton.hoverColor = CP_Color_Create(200, 100, 100, 255);
-
-    closeButton.baseColor = CP_Color_Create(70, 70, 75, 255);
-    closeButton.hoverColor = CP_Color_Create(200, 100, 100, 255);
+    if (!blackjackStarted)
+    {
+        blackjackInit(false);
+        blackjackStarted = 1;
+    }
 }
 
-void how_to_play_update(void)
+static void StopBlackjackTest(void)
 {
-    CP_Graphics_ClearBackground(CP_Color_Create(35, 35, 40, 255));
-    CP_Settings_RectMode(CP_POSITION_CENTER);
-    CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
-    CP_Settings_NoStroke();
+    if (blackjackStarted)
+    {
+        blackjackExit();
+        blackjackStarted = 0;
+    }
+}
 
-    float windowWidth = (float)CP_System_GetWindowWidth();
-    float mouseX = (float)CP_Input_GetMouseX();
-    float mouseY = (float)CP_Input_GetMouseY();
-    int clicked = (int)CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT);
+static void StartGameplayTest(void)
+{
+    if (!gameplayStarted)
+    {
+        for (int row = 0; row < GRID; row++)
+        {
+            for (int column = 0; column < GRID; column++)
+            {
+                gameplayBoardData[row][column] = ' ';
+            }
+        }
+        gameplayBoardData[0][3] = 'k';
+        gameplayBoardData[7][3] = 'K';
 
-    CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
-    CP_Settings_TextSize(60.0f);
-    CP_Font_DrawText("HOW TO PLAY", windowWidth / 2.0f, 55.0f);
+        gameplayBoard = InitBoard(gameplayBoardData);
+        chessEngine_init(gameplayBoard);
+        card_logic_init();
+        gameTurnState = TURN_PLAYER;
+        moves = 10;
+        gameplayStarted = 1;
+    }
+}
 
+static void StopGameplayTest(void)
+{
+    if (gameplayStarted)
+    {
+        card_logic_exit();
+        chessEngine_exit();
+        if (gameplayBoard != NULL)
+        {
+            for (int i = 0; i < GRID; i++)
+            {
+                free(gameplayBoard[i]);
+            }
+            free(gameplayBoard);
+            gameplayBoard = NULL;
+        }
+        gameplayStarted = 0;
+    }
+}
+
+static void DrawModeTabs(float mouseX, float mouseY, int clicked)
+{
+    const char* labels[3] = { "Cards", "Blackjack", "Gameplay" };
+    float tabWidth = 180.0f;
+    float tabHeight = 55.0f;
+    float tabY = (float)CP_System_GetWindowHeight() - 45.0f;
+    float gap = 20.0f;
+    float startX = ((float)CP_System_GetWindowWidth() / 2.0f)
+        - ((tabWidth * 3.0f + gap * 2.0f) / 2.0f) + (tabWidth / 2.0f);
+
+    for (int i = 0; i < 3; i++)
+    {
+        modeButtons[i].label = labels[i];
+        modeButtons[i].x = startX + i * (tabWidth + gap);
+        modeButtons[i].y = tabY;
+        modeButtons[i].width = tabWidth;
+        modeButtons[i].height = tabHeight;
+        modeButtons[i].baseColor = i == (int)activeMode
+            ? CP_Color_Create(100, 150, 200, 255)
+            : CP_Color_Create(70, 70, 75, 255);
+        modeButtons[i].hoverColor = CP_Color_Create(140, 180, 220, 255);
+
+        if (DrawButton(mouseX, mouseY, modeButtons[i]))
+        {
+            if (i == HOW_TO_CARDS)
+            {
+                StopBlackjackTest();
+                StopGameplayTest();
+                activeMode = HOW_TO_CARDS;
+            }
+            else if (i == HOW_TO_BLACKJACK)
+            {
+                StopGameplayTest();
+                activeMode = HOW_TO_BLACKJACK;
+                StartBlackjackTest();
+            }
+            else
+            {
+                StopBlackjackTest();
+                activeMode = HOW_TO_GAMEPLAY;
+                StartGameplayTest();
+            }
+            selectedCard = -1;
+        }
+    }
+}
+
+static void DrawCardMode(float windowWidth, float mouseX, float mouseY, int clicked)
+{
     CP_Settings_Fill(CP_Color_Create(160, 160, 165, 255));
     CP_Settings_TextSize(34.0f);
     CP_Font_DrawText("SUMMON ABILITIES", windowWidth / 2.0f, 125.0f);
-
-    CP_Settings_Fill(CP_Color_Create(160, 160, 165, 255));
     CP_Font_DrawText("OTHER ABILITIES", windowWidth / 2.0f, 525.0f);
-
-    CP_Settings_TextSize(30.0f);
-    if (DrawButton(mouseX, mouseY, backButton))
-    {
-        CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
-    }
 
     if (selectedCard < 0)
     {
@@ -283,8 +362,99 @@ void how_to_play_update(void)
     }
 }
 
+static void DrawBlackjackMode(void)
+{
+    CP_Settings_Fill(CP_Color_Create(160, 160, 165, 255));
+    CP_Settings_TextSize(34.0f);
+    CP_Font_DrawText("TEST BLACKJACK", (float)CP_System_GetWindowWidth() / 2.0f, 125.0f);
+    StartBlackjackTest();
+    blackjackUpdate((float)CP_System_GetWindowWidth() / 2.0f,
+        (float)CP_System_GetWindowWidth() / 22.0f);
+}
+
+static void DrawGameplayMode(void)
+{
+    CP_Settings_Fill(CP_Color_Create(160, 160, 165, 255));
+    CP_Settings_TextSize(34.0f);
+    CP_Font_DrawText("TEST CARD EFFECTS", (float)CP_System_GetWindowWidth() / 2.0f, 125.0f);
+    StartGameplayTest();
+
+    Board_Settings tutorialBoardSettings = {};
+    tutorialBoardSettings.squareSize = 70.0f;
+    tutorialBoardSettings.positionX = (float)CP_System_GetWindowWidth() / 2.0f;
+    tutorialBoardSettings.positionY = 420.0f;
+
+    chessEngine_update(tutorialBoardSettings);
+    card_logic_update(tutorialBoardSettings, 1);
+}
+
+void how_to_play_init(void)
+{
+    CP_System_SetWindowTitle("How to Play");
+    howToFont = CP_Font_Load("Assets/Exo2-Regular.ttf");
+    CP_Font_Set(howToFont);
+    selectedCard = -1;
+    selectedIsSummon = 0;
+    activeMode = HOW_TO_CARDS;
+    blackjackStarted = 0;
+    gameplayStarted = 0;
+    LoadCards();
+
+    backButton.label = "Back";
+    backButton.x = 110.0f;
+    backButton.y = 70.0f;
+    backButton.width = 150.0f;
+    backButton.height = 55.0f;
+    backButton.baseColor = CP_Color_Create(70, 70, 75, 255);
+    backButton.hoverColor = CP_Color_Create(200, 100, 100, 255);
+
+    closeButton.baseColor = CP_Color_Create(70, 70, 75, 255);
+    closeButton.hoverColor = CP_Color_Create(200, 100, 100, 255);
+}
+
+void how_to_play_update(void)
+{
+    CP_Graphics_ClearBackground(CP_Color_Create(35, 35, 40, 255));
+    CP_Settings_RectMode(CP_POSITION_CENTER);
+    CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
+    CP_Settings_NoStroke();
+
+    float windowWidth = (float)CP_System_GetWindowWidth();
+    float mouseX = (float)CP_Input_GetMouseX();
+    float mouseY = (float)CP_Input_GetMouseY();
+    int clicked = (int)CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT);
+
+    CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+    CP_Settings_TextSize(60.0f);
+    CP_Font_DrawText("HOW TO PLAY", windowWidth / 2.0f, 55.0f);
+
+    CP_Settings_TextSize(30.0f);
+    if (DrawButton(mouseX, mouseY, backButton))
+    {
+        CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
+    }
+
+    if (activeMode == HOW_TO_CARDS)
+    {
+        DrawCardMode(windowWidth, mouseX, mouseY, clicked);
+    }
+    else if (activeMode == HOW_TO_BLACKJACK)
+    {
+        DrawBlackjackMode();
+    }
+    else
+    {
+        DrawGameplayMode();
+    }
+
+    DrawModeTabs(mouseX, mouseY, clicked);
+}
+
 void how_to_play_exit(void)
 {
+    StopBlackjackTest();
+    StopGameplayTest();
+
     for (int i = 0; i < HOW_TO_SUMMON_COUNT; i++)
     {
         CP_Image_Free(summonCards[i].image);
