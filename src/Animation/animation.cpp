@@ -118,7 +118,7 @@ static drawAnimation updateBlackjackDraw(drawAnimation animation)
     //Stage 3 , move up to dealer or down to player
     if (animation.stage == 3)
     {
-        animation.movement += 2.0f * frameSeconds; //2 x frameSeconds makes movement take about half a second
+        animation.movement += 3.0f * frameSeconds; //2 x frameSeconds makes movement take about half a second
         if (animation.movement >= 1.0f)
         {
             return finishDraw(animation); //Card arrived , start the next animation
@@ -133,7 +133,7 @@ static drawAnimation updateBlackjackDraw(drawAnimation animation)
     }
     //500 x frameSeconds gives how many pixels to flip this frame
     //Divide by card width to get how much of its width to flip
-    float flipAmount = 500.0f * frameSeconds / startCardWidth;
+    float flipAmount = 1000.0f * frameSeconds / startCardWidth;
 
     if (animation.stage == 1)
     {
@@ -178,13 +178,13 @@ drawAnimation Update_Draw(drawAnimation animation)
 
     //Belongs to Card Logic only from here to the end of this function
     float dt = CP_System_GetDt();
-    float movespeed = 2.0f * dt; //Travel from 0 to 1 in about half a second
+    float movespeed = 3.0f * dt; //Travel from 0 to 1 in about half a second
     float width = request.fromWidth;
     if (width < 1.0f)
     {
         width = 1.0f;
     }
-    float flipspeed = 500.0f * dt / width; //Convert pixels to a width multiplier from 0 to 1
+    float flipspeed = 1500.0f * dt / width; //Convert pixels to a width multiplier from 0 to 1
 
     //Stage 0 is the ability card travelling from the bottom to its middle position
     if (animation.stage == 0)

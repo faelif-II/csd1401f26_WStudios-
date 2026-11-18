@@ -5,13 +5,14 @@
 #include "../Utils/utils.h"
 #include "../History/history.h"
 #include "../VFX/vfx.h"
+#include "../Animation/animation.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
 #include <list>
 
-#define COOLDOWN_MAXSIZE 32
-#define MAXTIME_TURN 30.0f
+
 
 // Uppercase represent white / Lowercase represent black
 // Using FEN string to store board data
@@ -612,7 +613,7 @@ void DrawValidChessMoves(Board_Settings boardSettings, int piecePos, char** boar
         for (int column = 0; column < GRID; column++)
         {
             int moveToPos = (row + 1) + ((column + 1) * 10);
-            if (CheckIfValidMove(piecePos, moveToPos) && moves && CheckIfPieceHasACooldown(piecePos) == -1)
+            if (CheckIfValidMove(piecePos, moveToPos) && ((gameTurnState == TURN_PLAYER && blackMoves) || (gameTurnState == TURN_OPPONENT && whiteMoves)) && CheckIfPieceHasACooldown(piecePos) == -1)
             {
                 CP_Settings_Fill(highlightedSquare);
                 CP_Graphics_DrawRect(boardSettings.positionX + ((row - (GRID / 2)) * boardSettings.squareSize), boardSettings.positionY + ((column - (GRID / 2)) * boardSettings.squareSize),
@@ -1145,58 +1146,69 @@ void StopSwap()
     isSwapping = 0;
 }
 
-void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard, int player1Health, int player2Health)
+void GetCurrentState(EVENT_WINSTATE* event)
 {
-    button resetButton;
-    resetButton.baseColor = CP_Color_Create(219, 184, 152, 255);
-    resetButton.hoverColor = CP_Color_Create(225 / 2, 232 / 2, 240 / 2, 255);
-    resetButton.x = CP_System_GetWindowWidth() / 2;
-    resetButton.y = CP_System_GetWindowHeight() / 2 + 50.0f;
-    resetButton.width = 350.0f;
-    resetButton.height = 80.0f;
-    resetButton.label = "Next Round";
-
     currentGameState = *event;
-
-    if (*event != EVENT_INPROGRESS)
-    {
-        CP_Settings_Fill(CP_Color_Create(219, 184, 152, 255));
-        CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 255));
-        CP_Settings_StrokeWeight(5.0f);
-        CP_Graphics_DrawRect(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2, 500.0f, 300.0f);
-
-        if (DrawButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), resetButton))
-        {
-            for (int i = 0; i < 2 + (3 - player1Health); i++)
-            {
-                card_logic_award_blackjack_win(1);
-            }
-
-            for (int i = 0; i < 2 + (3 - player2Health); i++)
-            {
-                card_logic_award_blackjack_win(0);
-            }
-
-            chessEngine_init(gameBoard);
-            ClearAllCooldownOnBoard();
-            *event = EVENT_INPROGRESS;
-        }
-    }
-
-    if (*event == EVENT_WIN)
-    {
-        CP_Settings_TextSize(60.0f);
-        CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-        CP_Font_DrawText("BLACK WIN!", CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2 - 100.0f);
-    }
-    else if (*event == EVENT_LOSE)
-    {
-        CP_Settings_TextSize(60.0f);
-        CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-        CP_Font_DrawText("WHITE WIN!", CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2 - 100.0f);
-    }
-    
 }
+
+//void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard, int player1Health, int player2Health)
+//{
+//    button resetButton;
+//    resetButton.baseColor = CP_Color_Create(219, 184, 152, 255);
+//    resetButton.hoverColor = CP_Color_Create(225 / 2, 232 / 2, 240 / 2, 255);
+//    resetButton.x = CP_System_GetWindowWidth() / 2;
+//    resetButton.y = CP_System_GetWindowHeight() / 2 + 50.0f;
+//    resetButton.width = 350.0f;
+//    resetButton.height = 80.0f;
+//    resetButton.label = "Next Round";
+//
+//    currentGameState = *event;
+//
+//    if (*event != EVENT_INPROGRESS)
+//    {
+//        CP_Settings_Fill(CP_Color_Create(219, 184, 152, 255));
+//        CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 255));
+//        CP_Settings_StrokeWeight(5.0f);
+//        CP_Graphics_DrawRect(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2, 500.0f, 300.0f);
+//
+//        if (DrawButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), resetButton))
+//        {
+//            for (int i = 0; i < 2 + (3 - player1Health); i++)
+//            {
+//                card_logic_award_blackjack_win(1);
+//            }
+//
+//            for (int i = 0; i < 2 + (3 - player2Health); i++)
+//            {
+//                card_logic_award_blackjack_win(0);
+//            }
+//
+//            chessEngine_init(gameBoard);
+//            ClearAllCooldownOnBoard();
+//            *event = EVENT_INPROGRESS;
+//        }
+//    }
+//
+//    if (*event == EVENT_WIN)
+//    {
+//        CP_Settings_TextSize(60.0f);
+//        CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
+//        CP_Font_DrawText("BLACK WIN!", CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2 - 100.0f);
+//    }
+//    else if (*event == EVENT_LOSE)
+//    {
+//        CP_Settings_TextSize(60.0f);
+//        CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
+//        CP_Font_DrawText("WHITE WIN!", CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2 - 100.0f);
+//    }
+//    else if (*event == EVENT_DRAW)
+//    {
+//        CP_Settings_TextSize(60.0f);
+//        CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
+//        CP_Font_DrawText("GAME DRAW!", CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2 - 100.0f);
+//    }
+//    
+//}
 
 void DrawPawnPromotion(PIECE_TYPE pawnType, Board_Settings boardsettings, int boardPos)
 {
@@ -1275,10 +1287,12 @@ int isWhiteKingEaten = 0;
 int isBlackKingEaten = 0;
 
 int turnCount = 1;
-int moves = 1;
+int whiteMoves = 1;
+int blackMoves = 1;
 float turnTimer = MAXTIME_TURN;
 
 int isKingProtected = 0;
+float gameTimerInSeconds = GAME_LENGTH_IN_SECONDS;
 
 void NewTurn()
 {
@@ -1289,7 +1303,8 @@ void NewTurn()
 
     turnCount++;
     UpdateCooldownOnNewTurn();
-    moves = 1;
+    if ((gameTurnState == TURN_PLAYER && blackMoves < 3) || (gameTurnState == TURN_OPPONENT && whiteMoves < 3))
+        gameTurnState == TURN_PLAYER ? blackMoves++ : whiteMoves++;
 
     if (turnCount % 4 == 0)
     {
@@ -1308,6 +1323,7 @@ void chessEngine_init(char** gameBoard)
 {
     chessPiecesAtlas = CP_Image_Load("Assets/Chess_Pieces_Sprite.png");
     swapIcon = CP_Image_Load("../../Assets/VFX/ability_swap_anim.png");
+    
 
     //boardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;
     //boardSettings.positionY = CP_System_GetWindowHeight() / 2.0f;
@@ -1315,10 +1331,16 @@ void chessEngine_init(char** gameBoard)
     isWhiteKingEaten = 0;
     isBlackKingEaten = 0;
     gameTurnState = TURN_PLAYER;
+    currentGameState = EVENT_INPROGRESS;
     turnCount = 1;
+    whiteMoves = 0;
+    blackMoves = 1;
+    isKingProtected = 0;
 
     universalGameBoard = gameBoard;
     ClearAllCooldownOnBoard();
+    gameTimerInSeconds = GAME_LENGTH_IN_SECONDS;
+    turnTimer = MAXTIME_TURN + 1;
 }
 
 void chessEngine_update(Board_Settings boardSettings)
@@ -1370,9 +1392,10 @@ void chessEngine_update(Board_Settings boardSettings)
     {
         moveToPosition = MouseToBoardPosition(boardSettings, mousePosX, mousePosY);
         if (GetPieceTypeFromBoardPosition(selectedPosition) != EMPTY && CheckIfValidMove(selectedPosition, moveToPosition) 
-            &&  (CheckIfPieceHasACooldown(selectedPosition) == -1) && moves)
+            && (CheckIfPieceHasACooldown(selectedPosition) == -1) && ((gameTurnState == TURN_PLAYER && blackMoves) || (gameTurnState == TURN_OPPONENT && whiteMoves)))
         {
-            moves--;
+            gameTurnState == TURN_PLAYER ? blackMoves-- : whiteMoves--;
+            isKingProtected = 1;
 
             // Write to message board
             char buffer[HISTORY_MAXMESSAGE_LENGTH];
@@ -1417,7 +1440,7 @@ void chessEngine_update(Board_Settings boardSettings)
     {
         isSwapping = 0;
         int endBoardPos = MouseToBoardPosition(boardSettings, mousePosX, mousePosY);
-        if (endBoardPos && GetPieceTypeFromBoardPosition(endBoardPos) != EMPTY && GetPieceTypeFromBoardPosition(endBoardPos) % 10 != 6)
+        if (endBoardPos && GetPieceTypeFromBoardPosition(endBoardPos) != EMPTY && GetPieceTypeFromBoardPosition(endBoardPos) % 10 != 6 && endBoardPos != startSwapPos)
         {
             SwapPiece(startSwapPos, endBoardPos);
         }
@@ -1435,15 +1458,32 @@ void chessEngine_update(Board_Settings boardSettings)
     }
   
     // switch turn when timer runs out
-    if (turnTimer > 0 && !roundInProgress && currentGameState == EVENT_INPROGRESS)
+    if (turnTimer > 0 && !roundInProgress && currentGameState == EVENT_INPROGRESS && !zoom_primary_on && complete)
     {
         turnTimer -= CP_System_GetDt();
     }
     else if (turnTimer <= 0)
     {
-        StopSwap();
-        gameTurnState == TURN_PLAYER ? DrawWithoutAnimation(1, 6, 6) : DrawWithoutAnimation(0, 6, 6);
+        if (isSwapping)
+        {
+            StopSwap();
+            gameTurnState == TURN_PLAYER ? DrawWithoutAnimation(1, 6, 6) : DrawWithoutAnimation(0, 6, 6);
+        }
         NewTurn();
+
+        selectedPosition = 0;
+        selectedPiece = EMPTY;
+        isPieceSelected = 0;
+    }
+
+    if (gameTimerInSeconds > 0)
+    {
+        gameTimerInSeconds -= CP_System_GetDt();
+    }
+
+    if (isWhiteKingEaten || isBlackKingEaten)
+    {
+        currentGameState = EVENT_DRAW;
     }
 }
 

@@ -33,7 +33,7 @@ void bot_update(void)
     //Single-player bot Blackjack is progressed independently of chess moves.
     blackjackBotPlay();
 
-    if (moves <= 0)
+    if ((gameTurnState == TURN_PLAYER && !blackMoves) || (gameTurnState == TURN_OPPONENT && !whiteMoves))
     {
         //Do not give the player control until the bot has finished Blackjack
         //and its winning card has landed in the secondary hand.
@@ -107,7 +107,7 @@ void bot_update(void)
         if (selected_card != -1)
         {
             bot_use_card(selected_card, selected_position);
-            moves--;
+            gameTurnState == TURN_PLAYER ? blackMoves-- : whiteMoves--;
             return;
         }
     }
@@ -210,10 +210,10 @@ void bot_update(void)
     if (chosen_move != -1)
     {
         UpdateBoardPosition(valid_from[chosen_move], valid_to[chosen_move]);
-        moves--;
+        gameTurnState == TURN_PLAYER ? blackMoves-- : whiteMoves--;
     }
     else
     {
-        moves = 0;
+        gameTurnState == TURN_PLAYER ? blackMoves = 0 : whiteMoves = 0;
     }
 }

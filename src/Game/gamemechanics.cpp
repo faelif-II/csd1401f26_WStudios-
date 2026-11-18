@@ -2,7 +2,7 @@
 #include "../Utils/utils.h"
 #include "../ChessEngine/chessengine.h"
 
-void DrawWinLoseScreen(int isPlayerWon, int *retryWasClicked, int *mainMenuWasClicked)
+void DrawWinLoseScreen(EVENT_WINSTATE gameEvent, int *retryWasClicked, int *mainMenuWasClicked)
 {
 	float posX = CP_System_GetWindowWidth() / 2;
 	float posY = CP_System_GetWindowHeight() / 2;
@@ -17,7 +17,27 @@ void DrawWinLoseScreen(int isPlayerWon, int *retryWasClicked, int *mainMenuWasCl
 	// Win/Lose text
 	CP_Settings_TextSize(80.0f);
 	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-	CP_Font_DrawText(isPlayerWon ? "YOU WIN!" : "YOU LOSE!", posX, posY - 100.0f);
+
+	char buffer[20];
+
+	switch (gameEvent)
+	{
+	case EVENT_WIN:
+		sprintf_s(buffer, 20, "BLACK WINS!");
+		break;
+	case EVENT_LOSE:
+		sprintf_s(buffer, 20, "WHITE WINS!");
+		break;
+	case EVENT_INPROGRESS:
+		break;
+	case EVENT_DRAW:
+		sprintf_s(buffer, 20, "GAME DRAW!");
+		break;
+	default:
+		break;
+	}
+
+	CP_Font_DrawText(buffer, posX, posY - 100.0f);
 
 	// Retry Button
 	button retryButton;

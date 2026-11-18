@@ -126,6 +126,7 @@ void vsplayergame_update()
 
 	// CHESS FUNCTIONS ==========================================================================
 	chessEngine_update(vsPlayerBoardSettings);
+	GetCurrentState(&vsPlayerGameWinState);
 
 	// NEXT TURN
 	vsPlayerTurnButton.x = CP_System_GetWindowWidth() / 2;
@@ -188,12 +189,12 @@ void vsplayergame_update()
 
 	// HEALTH =======================================================================================
 	// Player 1 health
-	DrawHealth(player1Life, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH / 2 - BG_PADDING / 2, CP_System_GetWindowHeight() / 2 + BG_PADDING, 0);
+	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH / 2 - BG_PADDING / 2, CP_System_GetWindowHeight() / 2 + BG_PADDING, 0);
 	
 	// Player 2 health
-	DrawHealth(player2Life, BG_UTILS_HLTH_WIDTH / 2 + BG_PADDING / 2, CP_System_GetWindowHeight() / 2 + BG_PADDING, 1);
+	DrawHealth(whiteMoves, BG_UTILS_HLTH_WIDTH / 2 + BG_PADDING / 2, CP_System_GetWindowHeight() / 2 + BG_PADDING, 1);
 
-	DrawMoves(moves, gameTurnState == TURN_PLAYER ? CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH + BG_PADDING * 0.5f : 
+	DrawMoves(gameTurnState == TURN_PLAYER ? blackMoves : whiteMoves, gameTurnState == TURN_PLAYER ? CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH + BG_PADDING * 0.5f :
 		BG_UTILS_HLTH_WIDTH - BG_PADDING * 0.6f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 0.8f);
 
 	static CP_Vector explPos = {0};
@@ -272,17 +273,28 @@ void vsplayergame_update()
 	// BLACKJACK LOGIC ==========================================================================
 
 	// WINSCREEN ================================================================================
-	if (player1Life <= 0 || player2Life <= 0)
+	if (gameTimerInSeconds <= 0.0f || vsPlayerGameWinState == EVENT_WIN || vsPlayerGameWinState == EVENT_LOSE)
 	{
 		int retryClicked = 0, mainMenuClicked = 0;
-		DrawWinLoseScreen((player1Life <= 0) ? 1 : 0, &retryClicked, &mainMenuClicked);
+
+		if (gameTimerInSeconds <= 0.0f)
+		{
+			vsPlayerGameWinState = EVENT_DRAW;
+		}
+
+		DrawWinLoseScreen(vsPlayerGameWinState, &retryClicked, &mainMenuClicked);
+
 		if (retryClicked)
 		{
-			ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard), player1Life, player2Life);
-			player1Life = 3;
-			player2Life = 3;			
-			ResetHealth();
+			//ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard), player1Life, player2Life);
+			//player1Life = 3;
+			//player2Life = 3;			
+			//ResetHealth();
 
+			vsPlayerGameWinState = EVENT_INPROGRESS;
+
+			vsPlayerBoard = InitBoard(emptyBoard);
+			chessEngine_init(vsPlayerBoard);
 
 			ClearAllDecks();
 
@@ -300,12 +312,7 @@ void vsplayergame_update()
 		}
 		
 	}
-	else
-	{
-		ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard), player1Life, player2Life);
-	}
 	// WINSCREEN ================================================================================
-
 
     game_menu_draw();
 
@@ -313,6 +320,9 @@ void vsplayergame_update()
 	{
 		PostEffect_Vignette(4.0f);
 	}
+
+	// Game Timer
+	DrawTimer(400.0f, 80.0f, 100.0f, (int)gameTimerInSeconds);
 }
 
 void vsplayergame_exit()

@@ -36,7 +36,7 @@ int current_handsize = 0; // adjustable handsize
 int held = -1; // define what card is being held, -1 means no card, 0 1 2 etc means have card
 int hovered = -1; // define what card is hovered over, -1 means no card, 0 1 2 etc means have card
 static float x[max_handsize] = { 0 }; // store each cards x position
-static bool zoom_primary_on = false; // check to enlarge and view primary player card in pvp mode
+bool zoom_primary_on = false; // check to enlarge and view primary player card in pvp mode
 static CP_Image zoom_primary_image; // drawing of the enlarged card in pvp mode
 
 // secondary player hand
@@ -45,6 +45,7 @@ int current_handsize_secondary = 0; // adjustable handsize
 int held_secondary = -1; // define what card is being held, -1 means no card, 0 1 2 etc means have card
 int hovered_secondary = -1; // define what card is hovered over, -1 means no card, 0 1 2 etc means have card
 static float x_secondary[max_handsize] = { 0 }; // store each cards x position
+static int isExtraTurnActive = 0;
 
 
 //All wins wait here until the receiving hand's own-turn update can start their animation
@@ -226,8 +227,7 @@ void ability_use(abilityID id, int boardPos)
 		StartSwap(boardPos);
 		break;
 	case ability_extraturn:
-		moves++;
-		isKingProtected = 1;
+		gameTurnState == TURN_PLAYER ? blackMoves++ : whiteMoves++;
 		break;
 	// add more ability types
 	//default:
@@ -654,6 +654,10 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 			zoom_primary_on = true;
 			zoom_primary_image = primaryhand[hovered].image;
 		}
+		else
+		{
+			zoom_primary_on = false;
+		}
 	}
 
 
@@ -681,6 +685,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 			else if (primaryhand[held].ability == ability_extraturn)
 			{
 				Draw_Glow(mouse_x, mouse_y, 200.0f, 200.0f, 4.0f, WHITE);
+				isExtraTurnActive = 1;
 			}
 			else
 			{
@@ -696,6 +701,8 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 		{
 			isAOEActive = false;
 			isSWAPActive = false;
+			isExtraTurnActive = 0;
+			isFlamesRunning = 0;
 			Discard_Anim(mouse_x, mouse_y, primaryhand[held]); // discard anim is used to draw the held card at the mouse
 		}
 
@@ -705,6 +712,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 		isAOEActive = false;
 		isFlamesRunning = 0;
 		isSWAPActive = false;
+		isExtraTurnActive = 0;
 	}
 
 
@@ -719,12 +727,15 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	Draw_Anim();
 
 	Generate_AddPopup(CP_Random_RangeFloat(-10, 10) + primarydiscard.x, CP_Random_RangeFloat(-10, 10) + primarydiscard.y, 60.0f, 50.0f, 2.0f, CP_Color_Create(209, 160, 91, 255));
+	Generate_Cross(boardSettings.positionX, boardSettings.positionY + (GRID / 2) * boardSettings.squareSize, 60.0f, GRID* boardSettings.squareSize, 8, 100.0f, 3.0f, CP_Color_Create(163, 73, 164, 120), isExtraTurnActive);
 }
 
 // Update the secondary hand. Bot rewards use automatic animations; two-player
 // rewards retain the player's click-to-continue animation.
 void card_logic_update_secondary(Board_Settings boardSettings, int automaticReward)
 {
+	
+
 	if (!automaticReward)
 	{
 		CP_Settings_Fill(CP_Color_Create(162, 55, 62, 150));
@@ -886,10 +897,10 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 				CP_Settings_Fill(CP_Color_Create(0, 0, 0, 200));
 				CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height); // translucent black background
 				CP_Image_Draw(secondaryhand[hovered_secondary].image, width / 2.0f, height / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255); // BIG card
+				zoom_primary_on = true;
 			}
 		}
 	}
-
 
 	// draw card image onto mouse
 	if (held_secondary != -1 && !over_discard) {
@@ -915,6 +926,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 			else if (secondaryhand[held_secondary].ability == ability_extraturn)
 			{
 				Draw_Glow(mouse_x, mouse_y, 200.0f, 200.0f, 4.0f, WHITE);
+				isExtraTurnActive = 1;
 			}
 			else
 			{
@@ -929,6 +941,8 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 		{
 			isAOEActive = false;
 			isSWAPActive = false;
+			isExtraTurnActive = 0;
+			isFlamesRunning = 0;
 			Discard_Anim(mouse_x, mouse_y, secondaryhand[held_secondary]); // discard anim is used to draw the held card at the mouse
 		}
 	}
@@ -937,6 +951,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 		isAOEActive = false;
 		isFlamesRunning = 0;
 		isSWAPActive = false;
+		isExtraTurnActive = 0;
 	}
 
 
@@ -951,6 +966,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 	Draw_Anim();
 
 	Generate_AddPopup(CP_Random_RangeFloat(-10,10) + secondarydiscard.x, CP_Random_RangeFloat(-10, 10) + secondarydiscard.y, 60.0f, 50.0f, 2.0f, CP_Color_Create(209, 160, 91, 255));
+	Generate_Cross(boardSettings.positionX, boardSettings.positionY + (GRID / 2) * boardSettings.squareSize, 60.0f, GRID * boardSettings.squareSize, 8, 100.0f, 3.0f, CP_Color_Create(163, 73, 164, 120), isExtraTurnActive);
 }
 
 //void card_logic_update_player2(Board_Settings boardSettings)

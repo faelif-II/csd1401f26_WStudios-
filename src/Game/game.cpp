@@ -202,10 +202,10 @@ void game_update()
 	
 	// HEALTH =======================================================================================
 	// Player 1 health
-	DrawHealth(playerLife, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 2.5f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.5f, 0);
+	//DrawHealth(playerLife, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 2.5f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.5f, 0);
 
-	if (gameTurnState == TURN_PLAYER)
-		DrawMoves(moves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 4.2f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.3f);
+	//if (gameTurnState == TURN_PLAYER)
+		//DrawMoves(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 4.2f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.3f);
 
 	// HEALTH =======================================================================================
 
@@ -285,17 +285,28 @@ void game_update()
 	blackjackUpdate(vsBotBoardSettings.positionX, vsBotBoardSettings.squareSize);
 
 	// WINSCREEN ================================================================================
-	if (playerLife <= 0 || enemyLife <= 0)
+	if (gameTimerInSeconds <= 0.0f || vsBotWinState == EVENT_WIN || vsBotWinState == EVENT_LOSE)
 	{
 		int retryClicked = 0, mainMenuClicked = 0;
-		DrawWinLoseScreen((playerLife <= 0) ? 1 : 0, &retryClicked, &mainMenuClicked);
+
+		if (gameTimerInSeconds <= 0.0f)
+		{
+			vsBotWinState = EVENT_DRAW;
+		}
+
+		DrawWinLoseScreen(vsBotWinState, &retryClicked, &mainMenuClicked);
+
 		if (retryClicked)
 		{
-			ResetGameMenu(&vsBotWinState, InitBoard(gameBoard), playerLife, enemyLife);
-			playerLife = 3;
-			enemyLife = 3;
-			ResetHealth();
+			//ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard), player1Life, player2Life);
+			//player1Life = 3;
+			//player2Life = 3;			
+			//ResetHealth();
 
+			vsBotWinState = EVENT_INPROGRESS;
+
+			board = InitBoard(gameBoard);
+			chessEngine_init(board);
 
 			ClearAllDecks();
 
@@ -312,10 +323,6 @@ void game_update()
 			CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
 		}
 
-	}
-	else
-	{
-		ResetGameMenu(&vsBotWinState, InitBoard(gameBoard), playerLife, enemyLife);
 	}
 	// WINSCREEN ================================================================================
 

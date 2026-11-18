@@ -3,6 +3,9 @@
 #include <list>
 
 #define GRID 8
+#define COOLDOWN_MAXSIZE 32
+#define MAXTIME_TURN 30.0f
+#define GAME_LENGTH_IN_SECONDS 600.0f
 
 enum PIECE_TYPE
 {
@@ -40,7 +43,8 @@ enum TURN_STATE
 typedef enum EVENT_WINSTATE {
     EVENT_WIN,
     EVENT_LOSE,
-    EVENT_INPROGRESS
+    EVENT_INPROGRESS,
+    EVENT_DRAW
 } EVENT_WINSTATE;
 
 typedef struct PieceCooldown
@@ -59,8 +63,10 @@ extern int moveToPosition;
 extern int isPieceSelected;
 extern char turn_label[32];
 extern int turnCount;
-extern int moves;
+extern int whiteMoves;
+extern int blackMoves;
 extern float turnTimer;
+extern float gameTimerInSeconds;
 
 extern int isWhiteKingEaten;
 extern int isBlackKingEaten;
@@ -96,7 +102,8 @@ int CheckIfPieceHasACooldown(int boardPos);
 void ClearCooldownOnBoardPosition(int boardPos);
 void DrawCooldownOnBoard(Board_Settings boardset);
 void StartSwap(int startPos);
-void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard, int player1Health, int player2Health);
+//void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard, int player1Health, int player2Health);
+void GetCurrentState(EVENT_WINSTATE* event);
 void CompleteBotSwap(int startPos, int endPos);
 void DrawMoves(int moves, float posX, float posY);
 void DrawPawnPromotion(PIECE_TYPE pawnType, Board_Settings boardsettings, int boardPos);
