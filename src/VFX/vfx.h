@@ -29,6 +29,7 @@ void Generate_AddPopup(float posX, float posY, float size, float speed, float de
 
 void PostEffect_ScreenShake(float duration, float strength);
 void PostEffect_Vignette(float pulseRate);
+void Generate_Triangles(float posX, float posY, float particleSize, float width, float generateAmount, float flySpeed, float deathTime, CP_Color color, bool emit);
 
 
 // DEBUGGING

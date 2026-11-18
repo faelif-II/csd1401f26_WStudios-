@@ -507,7 +507,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	//This runs before the early return below so an off turn player can still receive a Blackjack reward
 	//Call it once here for both hands , card_logic_update_player2 does not need to call it again
 	//updateBlackjackRewards(); //Deliver rewards for either player on every turn
-	float x[max_handsize] = { 0 }; // store each cards x position
+	//float x[max_handsize] = { 0 }; // store each cards x position
 
 	
 	if (gameTurnState == TURN_PLAYER)
@@ -539,19 +539,18 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	}
 
 
-
-	if (singlePlayer == 1) { // enlarge and view card function for singleplayer mode
-		if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) {
+	if (singlePlayer) { // enlarge and view card function for singleplayer mode
+		if (hovered != -1 && hovered != held && (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT))) {
 			CP_Settings_Fill(CP_Color_Create(0, 0, 0, 200));
 			CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height); // translucent black background
 			CP_Image_Draw(primaryhand[hovered].image, width / 2.0f, height / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255); // BIG card
 		}
 	}
 
-	if (gameTurnState != TURN_PLAYER && singlePlayer != 1) { // player turn logic
+	if (gameTurnState != TURN_PLAYER && !singlePlayer) { // player turn logic
 		Layout(x, current_handsize, primaryuser.x);
 		for (int i = 0; i < current_handsize; i++) {
-			CP_Image_Draw(back, x[i], card_ymovement[i], cardwidth, cardheight, 255);
+			CP_Image_Draw(back, x[i], height, cardwidth, cardheight, 255);
 			
 		}
 
@@ -671,6 +670,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 			else if (primaryhand[held].ability == ability_swap)
 			{
 				Draw_Glow(mouse_x, mouse_y,200.0f, 200.0f, 4.0f, PURPLE);
+				isSWAPActive = true;
 			}
 			else if (primaryhand[held].ability == ability_fireball)
 			{
@@ -694,6 +694,8 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 		}
 		else
 		{
+			isAOEActive = false;
+			isSWAPActive = false;
 			Discard_Anim(mouse_x, mouse_y, primaryhand[held]); // discard anim is used to draw the held card at the mouse
 		}
 
@@ -702,12 +704,17 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	{
 		isAOEActive = false;
 		isFlamesRunning = 0;
+		isSWAPActive = false;
 	}
 
 
 	if (over_discard && held != -1) { // if card is grabbed and within discard zone
 		Discard_Anim(mouse_x, mouse_y, primaryhand[held]); // call function discard animation
 	}
+
+	int hoverPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
+	bool overPiece = hoverPos && GetPieceTypeFromBoardPosition(hoverPos) != EMPTY;
+	Draw_Swap_Icon(boardSettings.squareSize * 0.9f, overPiece);
 
 	Draw_Anim();
 
@@ -764,7 +771,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 	if (gameTurnState != TURN_OPPONENT && !automaticReward) {  // player turn logic
 		Layout(x_secondary, current_handsize_secondary, secondaryuser.x);
 		for (int i = 0; i < current_handsize_secondary; i++) {
-			CP_Image_Draw(back, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
+			CP_Image_Draw(back, x_secondary[i], height, cardwidth, cardheight, 255);
 		}
 
 		if (zoom_primary_on) { // enlarge and view card for player 1 hand, drawn at the very top
@@ -864,21 +871,22 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 
 
 	// draw the card images to hand
-
-	if (!automaticReward)
-	for (int i = 0; i < current_handsize_secondary; i++) {
-		if (i != held_secondary && i != hovered_secondary) { // draw cards while none are hovered upon
-			CP_Image_Draw(secondaryhand[i].image, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
+	if (!automaticReward) {
+		for (int i = 0; i < current_handsize_secondary; i++) {
+			if (i != held_secondary && i != hovered_secondary) { // draw cards while none are hovered upon
+				CP_Image_Draw(secondaryhand[i].image, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
+			}
 		}
 	}
 
-	if (!automaticReward)
-	if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
-		CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
-		if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) { // enlarge and view card
-			CP_Settings_Fill(CP_Color_Create(0, 0, 0, 200));
-			CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height); // translucent black background
-			CP_Image_Draw(secondaryhand[hovered_secondary].image, width / 2.0f, height / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255); // BIG card
+	if (!automaticReward) {
+		if (hovered_secondary != -1 && hovered_secondary != held_secondary) { // draw a card that is hovered upon
+			CP_Image_Draw(secondaryhand[hovered_secondary].image, x_secondary[hovered_secondary], card_ymovement_secondary[hovered_secondary], cardwidth, cardheight, 255);
+			if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) { // enlarge and view card
+				CP_Settings_Fill(CP_Color_Create(0, 0, 0, 200));
+				CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height); // translucent black background
+				CP_Image_Draw(secondaryhand[hovered_secondary].image, width / 2.0f, height / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255); // BIG card
+			}
 		}
 	}
 
@@ -896,6 +904,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 			else if (secondaryhand[held_secondary].ability == ability_swap)
 			{
 				Draw_Glow(mouse_x, mouse_y, 200.0f, 200.0f, 4.0f, PURPLE);
+				isSWAPActive = true;
 			}
 			else if (secondaryhand[held_secondary].ability == ability_fireball)
 			{
@@ -918,6 +927,8 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 		}
 		else
 		{
+			isAOEActive = false;
+			isSWAPActive = false;
 			Discard_Anim(mouse_x, mouse_y, secondaryhand[held_secondary]); // discard anim is used to draw the held card at the mouse
 		}
 	}
@@ -925,12 +936,18 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 	{
 		isAOEActive = false;
 		isFlamesRunning = 0;
+		isSWAPActive = false;
 	}
 
 
 	if (over_discard && held_secondary != -1) { // if card is grabbed and within discard zone
 		Discard_Anim(mouse_x, mouse_y, secondaryhand[held_secondary]); // call function discard animation
 	}
+
+	int hoverPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
+	bool overPiece = hoverPos && GetPieceTypeFromBoardPosition(hoverPos) != EMPTY;
+	Draw_Swap_Icon(boardSettings.squareSize * 0.9f, overPiece);
+
 	Draw_Anim();
 
 	Generate_AddPopup(CP_Random_RangeFloat(-10,10) + secondarydiscard.x, CP_Random_RangeFloat(-10, 10) + secondarydiscard.y, 60.0f, 50.0f, 2.0f, CP_Color_Create(209, 160, 91, 255));

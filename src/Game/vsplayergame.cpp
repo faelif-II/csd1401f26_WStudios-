@@ -144,7 +144,7 @@ void vsplayergame_update()
 
 	if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), vsPlayerTurnButton))
 	{
-		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT))
+		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) && complete)
 		{
 			NewTurn();
 			sizeAnimTrigger = 0.7f;
