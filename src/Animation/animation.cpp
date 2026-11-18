@@ -13,6 +13,8 @@ static drawAnimation abilityAnimation = {};
 static float discard_timer = 0.0f; // timer that controls the rocking of the card
 static float discard_scale = 1.0f; // card size multiplier, 1.0 is normal size, shrinking is adjustable
 bool complete = true; // check whether the card drawing animation is completed, true = complete, false = not complete
+static float swap_hover = 0.0f;
+static float swap_bob_timer = 0.0f;
 
 // ease in and out scalar movement
 // TODO edit it into all movement, need somehow add it into animation.movement
@@ -434,4 +436,35 @@ void Discard_Anim_Reset(void) // reset values
 {
 	discard_timer = 0.0f;
 	discard_scale = 1.0f;
+}
+
+void Draw_Swap_Icon(float size, bool overPiece)
+{
+    float dt = CP_System_GetDt();
+
+    if (!isSWAPActive || isSwapping)
+    {
+        swap_hover = 0.0f; // reset values
+        swap_bob_timer = 0.0f;
+        return; // draw nothing if swap ability or swapping is not active
+    }
+
+    float target = overPiece ? 1.0f : 0.0f; // check whether hovering over a piece
+    swap_hover = CP_Math_LerpFloat(swap_hover, target, CP_Math_ClampFloat(10.0f * dt, 0.0f, 1.0f)); // smooth movement
+    if (overPiece) {
+        swap_bob_timer += dt; // timer to run while over a piece
+    }
+
+    float push = 0.5f * (1.0f - cosf(swap_bob_timer * 5.0f)); // give the animation a smooth motion, swap * speed
+    float move = push * size * 0.18f * swap_hover; // how far up it goes, push * (how far it travels) * fade the motion in and out
+
+    float mx = CP_Input_GetMouseX();
+    float my = CP_Input_GetMouseY();
+    
+    float h = size; // arrow height and width
+    float w = size * CP_Image_GetWidth(swapIcon) / CP_Image_GetHeight(swapIcon);
+    float spacing = w * 0.6f; // dist from mouse to either arrows center
+
+    CP_Image_DrawAdvanced(swapIcon, mx - spacing, my - move, w, h, 255, 0.0f); // draw both arrows
+    CP_Image_DrawAdvanced(swapIcon, mx + spacing, my + move, w, h, 255, 180.0f);
 }

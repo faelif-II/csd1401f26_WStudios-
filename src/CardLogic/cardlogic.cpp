@@ -535,7 +535,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	if (gameTurnState != TURN_PLAYER && !singlePlayer) { // player turn logic
 		Layout(x, current_handsize, primaryuser.x);
 		for (int i = 0; i < current_handsize; i++) {
-			CP_Image_Draw(back, x[i], card_ymovement[i], cardwidth, cardheight, 255);
+			CP_Image_Draw(back, x[i], height, cardwidth, cardheight, 255);
 			
 		}
 
@@ -658,12 +658,17 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 				case ability_fireball:
 					isAOEActive = true;
 					break;
+				case ability_swap :
+					isSWAPActive = true;
+					break;
 				}
 			}
 
 		}
 		else
 		{
+			isAOEActive = false;
+			isSWAPActive = false;
 			Discard_Anim(mouse_x, mouse_y, primaryhand[held]); // discard anim is used to draw the held card at the mouse
 		}
 
@@ -671,12 +676,17 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	else
 	{
 		isAOEActive = false;
+		isSWAPActive = false;
 	}
 
 
 	if (over_discard && held != -1) { // if card is grabbed and within discard zone
 		Discard_Anim(mouse_x, mouse_y, primaryhand[held]); // call function discard animation
 	}
+
+	int hoverPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
+	bool overPiece = hoverPos && GetPieceTypeFromBoardPosition(hoverPos) != EMPTY;
+	Draw_Swap_Icon(boardSettings.squareSize * 0.9f, overPiece);
 
 	Draw_Anim();
 }
@@ -732,7 +742,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 	if (gameTurnState != TURN_OPPONENT && !automaticReward) {  // player turn logic
 		Layout(x_secondary, current_handsize_secondary, secondaryuser.x);
 		for (int i = 0; i < current_handsize_secondary; i++) {
-			CP_Image_Draw(back, x_secondary[i], card_ymovement_secondary[i], cardwidth, cardheight, 255);
+			CP_Image_Draw(back, x_secondary[i], height, cardwidth, cardheight, 255);
 		}
 
 		if (zoom_primary_on) { // enlarge and view card for player 1 hand, drawn at the very top
@@ -866,23 +876,36 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 				{
 				case ability_fireball:
 					isAOEActive = true;
+					break;
+				case ability_swap:
+					isSWAPActive = true;
+					break;
 				}
+
 			}
 		}
 		else
 		{
+			isAOEActive = false;
+			isSWAPActive = false;
 			Discard_Anim(mouse_x, mouse_y, secondaryhand[held_secondary]); // discard anim is used to draw the held card at the mouse
 		}
 	}
 	else
 	{
 		isAOEActive = false;
+		isSWAPActive = false;
 	}
 
 
 	if (over_discard && held_secondary != -1) { // if card is grabbed and within discard zone
 		Discard_Anim(mouse_x, mouse_y, secondaryhand[held_secondary]); // call function discard animation
 	}
+
+	int hoverPos = MouseToBoardPosition(boardSettings, mouse_x, mouse_y);
+	bool overPiece = hoverPos && GetPieceTypeFromBoardPosition(hoverPos) != EMPTY;
+	Draw_Swap_Icon(boardSettings.squareSize * 0.9f, overPiece);
+
 	Draw_Anim();
 }
 

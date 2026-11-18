@@ -4,6 +4,7 @@
 #include "../CardLogic/cardlogic.h"
 #include "../Utils/utils.h"
 #include "../History/history.h"
+#include "../VFX/vfx.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,9 +23,11 @@
 //}
 
 CP_Image chessPiecesAtlas;
+CP_Image swapIcon;
 char** universalGameBoard = NULL;
 
 int isAOEActive = 0;
+int isSWAPActive = 0;
 int lastMove = 0;
 
 PieceCooldown cooldownList[COOLDOWN_MAXSIZE] = { { 0, 0 } }; // Max size
@@ -579,6 +582,15 @@ void DrawChessBoard(Board_Settings boardSettings)
                 boardSettings.squareSize, boardSettings.squareSize);
         }
     }
+
+    float boardBottom = boardSettings.positionY + (GRID / 2) * boardSettings.squareSize;
+    float boardWidth = GRID * boardSettings.squareSize;
+    float boardHeight = GRID * boardSettings.squareSize;
+
+    float life = 3.0f;
+    float speed = boardHeight / life * 0.8f;
+
+    Generate_Triangles(boardSettings.positionX, boardBottom, 60.0f, boardWidth, 8, speed, life, CP_Color_Create(73, 155, 216, 120), isSWAPActive);
 }
 
 void DrawValidChessMoves(Board_Settings boardSettings, int piecePos, char** board)
@@ -1260,6 +1272,7 @@ void NewTurn()
 void chessEngine_init(char** gameBoard)
 {
     chessPiecesAtlas = CP_Image_Load("Assets/Chess_Pieces_Sprite.png");
+    swapIcon = CP_Image_Load("../../Assets/VFX/ability_swap_anim.png");
 
     //boardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;
     //boardSettings.positionY = CP_System_GetWindowHeight() / 2.0f;
@@ -1388,6 +1401,7 @@ void chessEngine_update(Board_Settings boardSettings)
 void chessEngine_exit(void)
 {
     CP_Image_Free(chessPiecesAtlas);
+    CP_Image_Free(swapIcon);
 }
 
 // ================================================================================================================================================================

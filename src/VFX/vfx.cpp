@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
+#include <stdbool.h>
 
 #define GLOW_OFFSET 50.0f
 #define MAX_PARTICLES 100
@@ -190,5 +191,42 @@ void PostEffect_ScreenShake(float duration, float strength, int *isShaking)
 	else
 	{
 		CP_Settings_ResetMatrix();
+	}
+}
+
+ParticleSystem triangleParticleSystem;
+void Generate_Triangles(float posX, float posY, float particleSize, float width, float generateAmount, float flySpeed, float deathTime, CP_Color color, bool emit)
+{
+
+	while (emit && triangleParticleSystem.count < generateAmount)
+	{
+		ParticleSystem_Emit(&triangleParticleSystem, posX + CP_Random_RangeFloat(-width / 2.0f, width / 2.0f),
+			posY, 0,
+			-CP_Random_RangeFloat(flySpeed * 0.2f, flySpeed),
+			CP_Random_RangeFloat(deathTime * 0.2f, deathTime),
+			CP_Random_RangeFloat(particleSize * 0.2f, particleSize));
+	}
+
+	ParticleSystem_Update(&triangleParticleSystem);
+
+	// Render the particle
+	for (int i = 0; i < MAX_PARTICLES; i++)
+	{
+		Particle* p = &(triangleParticleSystem.particles[i]);
+		if (p->active)
+		{
+			CP_Color clr = CP_Color_Create(color.r, color.g, color.b, CP_Math_LerpInt(0, 180, p->life / p->maxLife));
+			CP_Settings_Fill(clr);
+
+			float s = p->size;
+			float shaftH = s * 0.8f; // the rectangle below the triangle
+			float shaftW = s * 0.25f;
+
+			float baseY = p->y - shaftH;
+
+			CP_Graphics_DrawTriangle(p->x, baseY - s, p->x - s * 0.577f, baseY, p->x + s * 0.577f, baseY); // arrow head
+			CP_Graphics_DrawQuad(p->x - shaftW, baseY, p->x + shaftW, baseY, p->x + shaftW, p->y, p->x - shaftW, p->y); // arrow body
+		}
+
 	}
 }

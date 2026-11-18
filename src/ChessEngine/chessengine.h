@@ -63,6 +63,9 @@ extern int moves;
 extern int isWhiteKingEaten;
 extern int isBlackKingEaten;
 extern int isAOEActive;
+extern CP_Image swapIcon;
+extern int isSWAPActive;
+extern int isSwapping;
 
 char** InitBoard(char board[GRID][GRID]);
 void DrawChessBoard(Board_Settings boardSettings);
