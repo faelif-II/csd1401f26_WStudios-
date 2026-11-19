@@ -32,5 +32,12 @@ void PostEffect_Vignette(float pulseRate);
 void Generate_Triangles(float posX, float posY, float particleSize, float width, float generateAmount, float flySpeed, float deathTime, CP_Color color, bool emit);
 void Generate_Cross(float posX, float posY, float particleSize, float width, float generateAmount, float flySpeed, float deathTime, CP_Color color, bool emit);
 
+
+extern int isDrawWarningText;
+void Generate_AddWarningText(float posX, float posY, float size, float speed, float deathTime,const char* text, CP_Color color);
+
+extern int isDrawGlobalText;
+void Generate_AddGlobalText(float posX, float posY, float size, float speed, float deathTime, const char* text, CP_Color color);
+
 // DEBUGGING
 //void Create_Glow_File(CP_Color color);

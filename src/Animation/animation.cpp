@@ -327,7 +327,7 @@ void Draw_Anim(drawAnimation animation)
 float Update_Dropdown(float panelProgress, bool panelOpen)
 {
     //Return the changed progress so the tab can save it
-    float progressStep = 2.0f * CP_System_GetDt();
+    float progressStep = 5.0f * CP_System_GetDt();
     if (panelOpen == true)
     {
         panelProgress += progressStep;

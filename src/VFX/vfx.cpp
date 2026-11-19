@@ -346,43 +346,6 @@ void Generate_AddPopup(float posX, float posY, float size, float speed, float de
 	}
 }
 
-// "Post Processing" Functions
-
-int isShaking = 0;
-void PostEffect_ScreenShake(float duration, float strength)
-{
-	static float shakeDurationStart = 0;
-
-	if (isShaking)
-	{
-		shakeDurationStart = duration;
-		isShaking = 0;
-	}
-	if (shakeDurationStart > 0)
-	{
-		float time = CP_System_GetSeconds();
-		float offsetX = CP_Math_LerpFloat((shakeDurationStart / duration) * -strength,
-						(shakeDurationStart / duration) * strength,
-			fabsf(sinf(time * CP_Random_RangeFloat(0, shakeDurationStart))));
-		float offsetY = CP_Math_LerpFloat((shakeDurationStart / duration) * -strength,
-			(shakeDurationStart / duration) * strength,
-			fabsf(cosf(time * CP_Random_RangeFloat(0, shakeDurationStart))));
-
-		shakeDurationStart -= CP_System_GetDt();
-		CP_Settings_Translate(offsetX, offsetY);
-	}
-	else
-	{
-		CP_Settings_ResetMatrix();
-	}
-}
-
-void PostEffect_Vignette(float pulseRate)
-{
-	CP_Image_Draw(vfxVignette, CP_System_GetWindowWidth() / 2.0f, CP_System_GetWindowHeight() / 2.0f,
-		CP_System_GetWindowWidth() * 1.5f, CP_System_GetWindowHeight() * 1.5f,
-		CP_Math_LerpInt(0, 70, fabsf(sinf(CP_System_GetSeconds() * pulseRate))));
-}
 ParticleSystem triangleParticleSystem;
 void Generate_Triangles(float posX, float posY, float particleSize, float width, float generateAmount, float flySpeed, float deathTime, CP_Color color, bool emit)
 {
@@ -456,3 +419,118 @@ void Generate_Cross(float posX, float posY, float particleSize, float width, flo
 
 	}
 }
+
+int isDrawWarningText = 0;
+void Generate_AddWarningText(float posX, float posY, float size, float speed, float deathTime, const char* text, CP_Color color)
+{
+	static float positionX = 0;
+	static float positionY = 0;
+	static float sizeWarning = 0;
+	static float speedWarning = 0;
+	static float timer = 0;
+	static float maxTimer = 0;
+	static char textWarning[40];
+	static CP_Color colorWarning = color;
+
+	if (isDrawWarningText)
+	{
+		positionX = posX;
+		positionY = posY;
+		sizeWarning = size;
+		speedWarning = speed;
+		maxTimer = deathTime;
+		strcpy_s(textWarning, text);
+
+		timer = deathTime;
+		isDrawWarningText = 0;
+	}
+
+	if (timer > 0)
+	{
+		positionY -= CP_System_GetDt() * speedWarning;
+		CP_Color clr = CP_Color_Create(colorWarning.r, colorWarning.g, colorWarning.b, CP_Math_LerpInt(0, 255, timer / maxTimer));
+
+		CP_Settings_Fill(clr);
+		CP_Settings_TextSize(sizeWarning);
+		CP_Font_DrawText(textWarning, positionX, positionY);
+		timer -= CP_System_GetDt();
+	}
+}
+
+int isDrawGlobalText = 0;
+void Generate_AddGlobalText(float posX, float posY, float size, float speed, float deathTime, const char* text, CP_Color color)
+{
+	static float positionXG = 0;
+	static float positionYG = 0;
+	static float sizeGlobal = 0;
+	static float speedGlobal = 0;
+	static float timerG = 0;
+	static float maxTimerG = 0;
+	static char textGlobal[70];
+	static CP_Color colorGlobal = color;
+
+	if (isDrawGlobalText)
+	{
+		
+		positionXG = posX;
+		positionYG = posY;
+		sizeGlobal = size;
+		speedGlobal = speed;
+		maxTimerG = deathTime;
+		strcpy_s(textGlobal, text);
+
+		timerG = deathTime;
+		isDrawGlobalText = 0;
+	}
+
+	if (timerG > 0)
+	{
+		positionYG -= CP_System_GetDt() * speedGlobal;
+		CP_Color clr = CP_Color_Create(color.r, color.g, color.b, CP_Math_LerpInt(0, 255, timerG / maxTimerG));
+
+		CP_Settings_Fill(clr);
+		CP_Settings_TextSize(sizeGlobal);
+		CP_Font_DrawText(textGlobal, positionXG, positionYG);
+		timerG -= CP_System_GetDt();
+	}
+}
+
+// "Post Processing" Functions
+
+int isShaking = 0;
+void PostEffect_ScreenShake(float duration, float strength)
+{
+	static float shakeDurationStart = 0;
+
+	if (isShaking)
+	{
+		shakeDurationStart = duration;
+		isShaking = 0;
+	}
+	if (shakeDurationStart > 0)
+	{
+		float time = CP_System_GetSeconds();
+		float offsetX = CP_Math_LerpFloat((shakeDurationStart / duration) * -strength,
+						(shakeDurationStart / duration) * strength,
+			fabsf(sinf(time * CP_Random_RangeFloat(0, shakeDurationStart))));
+		float offsetY = CP_Math_LerpFloat((shakeDurationStart / duration) * -strength,
+			(shakeDurationStart / duration) * strength,
+			fabsf(cosf(time * CP_Random_RangeFloat(0, shakeDurationStart))));
+
+		shakeDurationStart -= CP_System_GetDt();
+		CP_Settings_Translate(offsetX, offsetY);
+	}
+	else
+	{
+		CP_Settings_ResetMatrix();
+	}
+}
+
+void PostEffect_Vignette(float pulseRate)
+{
+	CP_Image_Draw(vfxVignette, CP_System_GetWindowWidth() / 2.0f, CP_System_GetWindowHeight() / 2.0f,
+		CP_System_GetWindowWidth() * 1.5f, CP_System_GetWindowHeight() * 1.5f,
+		CP_Math_LerpInt(0, 70, fabsf(sinf(CP_System_GetSeconds() * pulseRate))));
+}
+
+

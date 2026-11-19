@@ -23,7 +23,7 @@ char emptyBoard[GRID][GRID] = {
 					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
 					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
 					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
-					{ ' ' , ' ' , ' ' , 'k' , ' ' , ' ' , ' ' , ' ' }
+					{ ' ' , ' ' , ' ' , ' ' , 'k' , ' ' , ' ' , ' ' }
 };
 
 Board_Settings vsPlayerBoardSettings = {
@@ -97,6 +97,16 @@ void vsplayergame_init()
 
 	// Initialize VFX
 	VFX_Init();
+
+	// Initalize counter Triggers
+	ResetGameMessageTrigger();
+
+	// Place pawns randomly
+	for (int i = 0; i < CP_Random_RangeInt(0, 6); i++)
+	{
+		PlaceRandomPiece(B_FIRSTPAWN, B_KING);
+		PlaceRandomPiece(W_FIRSTPAWN, B_KING);
+	}
 }
 
 void vsplayergame_update()
@@ -138,25 +148,28 @@ void vsplayergame_update()
 	if (sizeAnimTrigger < 1.0f)
 		sizeAnimTrigger += CP_System_GetDt() * speed;
 
-	CP_Image_Draw(bgNextTurnBtn, vsPlayerTurnButton.x, vsPlayerTurnButton.y, CP_Image_GetWidth(bgNextTurnBtn) * sizeAnimTrigger, CP_Image_GetHeight(bgNextTurnBtn) * sizeAnimTrigger, 255);
+	bool isTurnGreyOut = complete; //&& turnTimer < 28.0f; //COMMENTED OUT FOR DEBUGGING
+
+	CP_Image_Draw(bgNextTurnBtn, vsPlayerTurnButton.x, vsPlayerTurnButton.y, CP_Image_GetWidth(bgNextTurnBtn) * sizeAnimTrigger, CP_Image_GetHeight(bgNextTurnBtn) * sizeAnimTrigger, !isTurnGreyOut ? 100 : 255);
 	
 	CP_Settings_TextSize(60.0f * sizeAnimTrigger);
 	CP_Font_Set(vsPlayerFont);
 
 	if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), vsPlayerTurnButton))
 	{
-		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) && complete)
+		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) && isTurnGreyOut)
 		{
 			NewTurn();
 			sizeAnimTrigger = 0.7f;
 		}
 
+		if (isTurnGreyOut)
 		CP_Image_Draw(bgNextTurnBtnHover, vsPlayerTurnButton.x, vsPlayerTurnButton.y, vsPlayerTurnButton.width * sizeAnimTrigger, vsPlayerTurnButton.height * sizeAnimTrigger, 255);
-		CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+		CP_Settings_Fill(isTurnGreyOut ? CP_Color_Create(255, 255, 255, 255) : CP_Color_Create(0, 0, 0, 100));
 	}
 	else
 	{
-		CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
+		CP_Settings_Fill(CP_Color_Create(0, 0, 0, isTurnGreyOut ? 255 : 100));
 	}
 	CP_Font_DrawText(vsPlayerTurnButton.label, vsPlayerTurnButton.x, vsPlayerTurnButton.y);
 
@@ -243,6 +256,8 @@ void vsplayergame_update()
 	Generate_GroundPlace(9.0f, 200.0f, 3.0f, CP_Color_Create(220, 220, 200, 255));
 	Generate_FlamesFlicker(CP_Input_GetMouseX(), CP_Input_GetMouseY(), 9.0f, 100.0f, 3.0f, 20, 0.3f, 
 		CP_Color_Create(CP_Random_RangeInt(220,255)/*255*/, CP_Random_RangeInt(120, 180)/*127*/, CP_Random_RangeInt(20, 50)/*39*/, 255));
+	Generate_AddWarningText(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2,
+		60.0f, 100.0f, 3.0f, "GENERATOR", CP_Color_Create(255, 100, 100, 255));
 	// ==========================================================================================
 
 
@@ -272,6 +287,8 @@ void vsplayergame_update()
 	blackjackUpdate(vsPlayerBoardSettings.positionX, vsPlayerBoardSettings.squareSize);
 	// BLACKJACK LOGIC ==========================================================================
 
+	DrawGameMessages();
+
 	// WINSCREEN ================================================================================
 	if (gameTimerInSeconds <= 0.0f || vsPlayerGameWinState == EVENT_WIN || vsPlayerGameWinState == EVENT_LOSE)
 	{
@@ -295,15 +312,28 @@ void vsplayergame_update()
 
 			vsPlayerBoard = InitBoard(emptyBoard);
 			chessEngine_init(vsPlayerBoard);
+			blackjackInit(1);
+			card_logic_init();
+			complete = 1;
 
-			ClearAllDecks();
+			//ClearAllDecks();
 
-			DrawWithoutAnimation(0, 0, 4);
-			DrawWithoutAnimation(1, 0, 4);
-			for (int i = 0; i < 3; i++)
+			////DrawWithoutAnimation(0, 0, 4);
+			////DrawWithoutAnimation(1, 0, 4);
+			////for (int i = 0; i < 2; i++)
+			////{
+			////	DrawWithoutAnimation(1);
+			////	DrawWithoutAnimation(0);
+			////}
+
+			// Initalize counter Triggers
+			ResetGameMessageTrigger();
+
+			// Place pawns randomly
+			for (int i = 0; i < CP_Random_RangeInt(0, 6); i++)
 			{
-				DrawWithoutAnimation(1);
-				DrawWithoutAnimation(0);
+				PlaceRandomPiece(B_FIRSTPAWN, B_KING);
+				PlaceRandomPiece(W_FIRSTPAWN, B_KING);
 			}
 		}
 		else if (mainMenuClicked)

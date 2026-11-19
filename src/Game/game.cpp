@@ -121,6 +121,16 @@ void game_init()
 
 	// Initialize VFX
 	VFX_Init();
+
+	// Initalize counter Triggers
+	ResetGameMessageTrigger();
+
+	// Place pawns randomly
+	for (int i = 0; i < CP_Random_RangeInt(0, 6); i++)
+	{
+		PlaceRandomPiece(B_FIRSTPAWN, B_KING);
+		PlaceRandomPiece(W_FIRSTPAWN, B_KING);
+	}
 }
 
 void game_update()
@@ -202,10 +212,10 @@ void game_update()
 	
 	// HEALTH =======================================================================================
 	// Player 1 health
-	//DrawHealth(playerLife, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 2.5f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.5f, 0);
+	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 2.5f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.5f, 0);
 
-	//if (gameTurnState == TURN_PLAYER)
-		//DrawMoves(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 4.2f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.3f);
+	if (gameTurnState == TURN_PLAYER)
+		DrawMoves(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 4.2f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.3f);
 
 	// HEALTH =======================================================================================
 
@@ -222,9 +232,6 @@ void game_update()
 			explPos = BoardPositionToScreenCoordinates(vsBotBoardSettings, isWhiteKingEaten);
 			vsBotWinState = EVENT_WIN;
 		}
-		CP_Settings_TextSize(60.0f);
-		CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-		CP_Font_DrawText("YOU WIN!", windowWidth / 2, 140.0f);
 	}
 	else if (isBlackKingEaten)
 	{
@@ -236,9 +243,6 @@ void game_update()
 			explPos = BoardPositionToScreenCoordinates(vsBotBoardSettings, isWhiteKingEaten);
 			vsBotWinState = EVENT_LOSE;
 		}
-		CP_Settings_TextSize(60.0f);
-		CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-		CP_Font_DrawText("YOU LOSE!", windowWidth / 2, 140.0f);
 	}
 	else
 	{
@@ -251,6 +255,8 @@ void game_update()
 	Generate_GroundPlace(9.0f, 200.0f, 3.0f, CP_Color_Create(220, 220, 200, 255));
 	Generate_FlamesFlicker(CP_Input_GetMouseX(), CP_Input_GetMouseY(), 9.0f, 100.0f, 3.0f, 20, 0.3f,
 		CP_Color_Create(CP_Random_RangeInt(220, 255)/*255*/, CP_Random_RangeInt(120, 180)/*127*/, CP_Random_RangeInt(20, 50)/*39*/, 255));
+	Generate_AddWarningText(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2,
+		60.0f, 100.0f, 3.0f, "GENERATOR", CP_Color_Create(255, 100, 100, 255));
 	// ==========================================================================================
 
 	// Enemy profile
@@ -280,9 +286,10 @@ void game_update()
 	}
 	// CHESS PROMOTION DRAWING ==================================================================
 
-
 	//Update Blackjack beside the board , draw it last so it stays on top
 	blackjackUpdate(vsBotBoardSettings.positionX, vsBotBoardSettings.squareSize);
+
+	DrawGameMessages();
 
 	// WINSCREEN ================================================================================
 	if (gameTimerInSeconds <= 0.0f || vsBotWinState == EVENT_WIN || vsBotWinState == EVENT_LOSE)
@@ -307,16 +314,31 @@ void game_update()
 
 			board = InitBoard(gameBoard);
 			chessEngine_init(board);
+			blackjackInit(1);
+			card_logic_init();
+			complete = 1;
 
-			ClearAllDecks();
+			//ClearAllDecks();
 
-			DrawWithoutAnimation(0, 0, 4);
-			DrawWithoutAnimation(1, 0, 4);
-			for (int i = 0; i < 3; i++)
+			//DrawWithoutAnimation(0, 0, 4);
+			//DrawWithoutAnimation(1, 0, 4);
+			//for (int i = 0; i < 3; i++)
+			//{
+			//	DrawWithoutAnimation(1);
+			//	DrawWithoutAnimation(0);
+			//}
+
+			// Initalize counter Triggers
+			ResetGameMessageTrigger();
+
+			// Place pawns randomly
+			for (int i = 0; i < CP_Random_RangeInt(0, 6); i++)
 			{
-				DrawWithoutAnimation(1);
-				DrawWithoutAnimation(0);
+				PlaceRandomPiece(B_FIRSTPAWN, B_KING);
+				PlaceRandomPiece(W_FIRSTPAWN, B_KING);
 			}
+
+			bot_place_king();
 		}
 		else if (mainMenuClicked)
 		{

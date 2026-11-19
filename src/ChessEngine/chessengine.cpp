@@ -1259,6 +1259,22 @@ int CheckIfPawnReachedEnd(PIECE_TYPE pawnType, int boardPos)
     return 0;
 }
 
+void PlaceRandomPiece(PIECE_TYPE piece, PIECE_TYPE cooldownType)
+{
+    int boardPos;
+    int attempt = 0;
+    do
+    {
+        int random_column = (rand() % 8) + 1;
+        int random_row = (rand() % 2) + 1 + (piece >= 10 ? 0 : 6);
+        boardPos = random_row * 10 + random_column;
+        attempt++;
+
+    } while (GetPieceTypeFromBoardPosition(boardPos) != EMPTY || attempt >= 15);
+    
+    AddPieceToBoard(piece, boardPos, cooldownType);
+}
+
 // Chess engine behaviour while in game
 // ======================================================================================================================================
 
@@ -1306,16 +1322,28 @@ void NewTurn()
     if ((gameTurnState == TURN_PLAYER && blackMoves < 3) || (gameTurnState == TURN_OPPONENT && whiteMoves < 3))
         gameTurnState == TURN_PLAYER ? blackMoves++ : whiteMoves++;
 
-    if (turnCount % 4 == 0)
+    if (turnCount % (gameTimerInSeconds <= (5 * 60.0f) ? 2 : 4) == 0)
     {
         card_logic_award_blackjack_win(1);
     }
-    else if ((turnCount - 1) % 4 == 0)
+    else if ((turnCount - 1) % (gameTimerInSeconds <= (5 * 60.0f) ? 2 : 4) == 0)
     {
         card_logic_award_blackjack_win(0);
     }
 
-    turnTimer = MAXTIME_TURN + 1;
+    if (gameTimerInSeconds <= 30.0f)
+    {
+        turnTimer = 7.0f + 1;
+    }
+    else if (gameTimerInSeconds <= 60.0f && gameTimerInSeconds > 30.0f)
+    {
+        turnTimer = 20.0f + 1;
+    }
+    else
+    {
+        turnTimer = MAXTIME_TURN + 1;
+    }
+    
     isKingProtected = 0;
 }
 
@@ -1354,6 +1382,12 @@ void chessEngine_update(Board_Settings boardSettings)
     isBlackKingEaten = isKingEaten('k');
 
     DrawChessBoard(boardSettings);
+
+    if (gameTimerInSeconds <= 0)
+    {
+        return;
+    }
+
     if (CP_Input_MouseDown(MOUSE_BUTTON_1))
     {
         if (GetPieceTypeFromBoardPosition(selectedPosition) != EMPTY)
@@ -1391,11 +1425,34 @@ void chessEngine_update(Board_Settings boardSettings)
     if (CP_Input_MouseReleased(MOUSE_BUTTON_1) && isPieceSelected)
     {
         moveToPosition = MouseToBoardPosition(boardSettings, mousePosX, mousePosY);
+
+        if (CheckIfPieceHasACooldown(selectedPosition) != -1)
+        {
+            isDrawWarningText = 1;
+            CP_Vector pos = BoardPositionToScreenCoordinates(boardSettings, selectedPosition);
+            Generate_AddWarningText(pos.x + boardSettings.squareSize / 2, pos.y + boardSettings.squareSize / 2,
+                60.0f, 100.0f, 1.0f, "PIECE HAS A COOLDOWN", CP_Color_Create(255, 60, 41, 255));
+        }
+        else if (isKingProtected && ((GetPieceTypeFromBoardPosition(moveToPosition) == B_KING && gameTurnState == TURN_OPPONENT) || (GetPieceTypeFromBoardPosition(moveToPosition) == W_KING && gameTurnState == TURN_PLAYER)))
+        {
+            isDrawWarningText = 1;
+            CP_Vector pos = BoardPositionToScreenCoordinates(boardSettings, selectedPosition);
+            Generate_AddWarningText(pos.x + boardSettings.squareSize / 2, pos.y + boardSettings.squareSize / 2,
+                60.0f, 100.0f, 1.0f, "KING IS PROTECTED", CP_Color_Create(255, 60, 41, 255));
+        }
+        else if (((gameTurnState == TURN_PLAYER && !blackMoves) || (gameTurnState == TURN_OPPONENT && !whiteMoves)))
+        {
+            isDrawWarningText = 1;
+            CP_Vector pos = BoardPositionToScreenCoordinates(boardSettings, selectedPosition);
+            Generate_AddWarningText(pos.x + boardSettings.squareSize / 2, pos.y + boardSettings.squareSize / 2,
+                60.0f, 100.0f, 1.0f, "OUT OF MOVES", CP_Color_Create(255, 60, 41, 255));
+        }
+
         if (GetPieceTypeFromBoardPosition(selectedPosition) != EMPTY && CheckIfValidMove(selectedPosition, moveToPosition) 
             && (CheckIfPieceHasACooldown(selectedPosition) == -1) && ((gameTurnState == TURN_PLAYER && blackMoves) || (gameTurnState == TURN_OPPONENT && whiteMoves)))
         {
             gameTurnState == TURN_PLAYER ? blackMoves-- : whiteMoves--;
-            isKingProtected = 1;
+            (gameTimerInSeconds > 3 * 60.0f) ? isKingProtected = 1 : isKingProtected = 0;
 
             // Write to message board
             char buffer[HISTORY_MAXMESSAGE_LENGTH];
@@ -1458,9 +1515,16 @@ void chessEngine_update(Board_Settings boardSettings)
     }
   
     // switch turn when timer runs out
-    if (turnTimer > 0 && !roundInProgress && currentGameState == EVENT_INPROGRESS && !zoom_primary_on && complete)
+    if (turnTimer > 0 && currentGameState == EVENT_INPROGRESS && complete)
     {
-        turnTimer -= CP_System_GetDt();
+        if (roundInProgress || zoom_primary_on)
+        {
+            turnTimer -= CP_System_GetDt() * 0.2f;
+        }
+        else
+        {
+            turnTimer -= CP_System_GetDt();
+        }
     }
     else if (turnTimer <= 0)
     {

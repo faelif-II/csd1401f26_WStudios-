@@ -108,6 +108,7 @@ void CompleteBotSwap(int startPos, int endPos);
 void DrawMoves(int moves, float posX, float posY);
 void DrawPawnPromotion(PIECE_TYPE pawnType, Board_Settings boardsettings, int boardPos);
 int CheckIfPawnReachedEnd(PIECE_TYPE pawnType, int boardPos);
+void PlaceRandomPiece(PIECE_TYPE piece, PIECE_TYPE cooldownType);
 
 void NewTurn();
 

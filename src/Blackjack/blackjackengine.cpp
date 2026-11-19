@@ -240,9 +240,9 @@ static blackjackLayout setupBlackjackLayout(bool leftSide, float boardCenterX, f
         availableWidth = CP_System_GetWindowWidth() - margin - boardRight - gapFromBoard;
     }
     //At height 1080 , 1080 / 35 leaves 31 above and 1080 / 54 leaves 20 below
-    layout.top = CP_System_GetWindowHeight() / 35.0f;
-    float bottomMargin = CP_System_GetWindowHeight() / 54.0f;
-    layout.height = CP_System_GetWindowHeight() - layout.top - bottomMargin;
+    layout.top = 20.0f; //CP_System_GetWindowHeight() / 35.0f;
+    //float bottomMargin = // CP_System_GetWindowHeight() / 54.0f;
+    layout.height = CP_System_GetWindowHeight(); //- layout.top;
     layout.width = layout.height * 429.0f / 878.0f;
     if (layout.width > availableWidth)
     {
@@ -276,13 +276,13 @@ static blackjackLayout setupBlackjackLayout(bool leftSide, float boardCenterX, f
     }
     layout.deckWidth = layout.width * 0.21f;
     //Get each Y using the tab top plus part of its height
-    layout.dealerTitleY = layout.top + layout.height * 0.205f;
+    layout.dealerTitleY = layout.top + layout.height * 0.21f;
     layout.dealerCardsY = layout.top + layout.height * 0.31f;
     layout.deckY = layout.top + layout.height * 0.50f;
-    layout.playerTitleY = layout.top + layout.height * 0.615f;
+    layout.playerTitleY = layout.top + layout.height * 0.62f;
     layout.playerCardsY = layout.top + layout.height * 0.72f;
-    layout.coinsY = layout.top + layout.height * 0.855f;
-    layout.buttonY = layout.top + layout.height * 0.94f;
+    layout.coinsY = layout.top + layout.height * 0.85f;
+    layout.buttonY = layout.top + layout.height * 0.92f;
     //Use image ratio 399 x 131 for button height
     layout.buttonHeight = layout.width * 0.42f * 131.0f / 399.0f;
     return layout;
@@ -594,7 +594,7 @@ static void drawButton(CP_Image image, button currentButton, bool enabled)
     if (currentButton.label[0] != '\0')
     {
         CP_Settings_Fill(CP_Color_Create(25, 16, 18, opacity));
-        CP_Settings_TextSize(currentButton.height * 0.48f);
+        CP_Settings_TextSize(currentButton.height * 0.5f);
         CP_Font_DrawText(currentButton.label, currentButton.x, currentButton.y);
     }
 }
@@ -818,7 +818,7 @@ static void drawPanel(blackjackGame game, blackjackLayout layout)
     float imageWidth = (float)CP_Image_GetWidth(blackjackPanelImage);
     float imageHeight = (float)CP_Image_GetHeight(blackjackPanelImage) * game.panelProgress;
     //Draw only the open part of the image so it does not get squashed
-    CP_Image_DrawSubImage(blackjackPanelImage, layout.centerX, layout.top + visibleHeight / 2.0f, layout.width,
+    CP_Image_DrawSubImage(blackjackPanelImage, layout.centerX, /*layout.top + */ visibleHeight / 2.0f, layout.width,
                           visibleHeight, 0.0f, 0.0f, imageWidth, imageHeight, 255);
     //Always draw the blackjack tab button
     drawButton(blackjackTabImage, game.tab, true);
@@ -960,11 +960,11 @@ static void drawGame(blackjackGame game, blackjackLayout layout)
     }
 
     CP_Settings_Fill(CP_Color_Create(246, 240, 201, 255));
-    CP_Settings_TextSize(61.0f * layout.textScale);
-    CP_Font_DrawText("BLACKJACK", layout.centerX, layout.top + layout.height * 0.12f);
+    CP_Settings_TextSize(95.0f * layout.textScale);
+    CP_Font_DrawText("BLACKJACK", layout.centerX, layout.top + layout.height * 0.14f);
     drawHandBox(blackjackDealerBorder, layout, layout.dealerTitleY);
     drawHandBox(blackjackPlayerBorder, layout, layout.playerTitleY);
-    CP_Settings_TextSize(24.0f * layout.textScale);
+    CP_Settings_TextSize(35.0f * layout.textScale);
     CP_Font_DrawText("DEALER", layout.centerX, layout.dealerTitleY);
     CP_Font_DrawText("PLAYER", layout.centerX, layout.playerTitleY);
     drawDealerHand(game, layout);

@@ -426,8 +426,14 @@ void Remove_Card(Card hand[], int* handsize, int index)
 
 void ClearAllDecks()
 {
-	while (--current_handsize > 0);
-	while (--current_handsize_secondary > 0);
+	while (current_handsize)
+	{
+		Remove_Card(primaryhand, &current_handsize, current_handsize - 1);
+	}
+	while (current_handsize_secondary)
+	{
+		Remove_Card(secondaryhand, &current_handsize_secondary, current_handsize_secondary - 1);
+	}
 }
 
 
