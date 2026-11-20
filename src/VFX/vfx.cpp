@@ -495,6 +495,43 @@ void Generate_AddGlobalText(float posX, float posY, float size, float speed, flo
 	}
 }
 
+
+ParticleSystem CoinSprayParticleSystem;
+int coinSprayToGenerateAmount = 0;
+void Generate_CoinSpray(float posX, float posY, float size, float deathTime, CP_Color color, int toGenerateOnly)
+{
+	while (coinSprayToGenerateAmount)
+	{
+		ParticleSystem_Emit(&CoinSprayParticleSystem, posX, posY,CP_Random_RangeFloat(-300.0f, 300.0f) ,CP_Random_RangeFloat(100.0f, 400.0f), deathTime, size, color);
+		coinSprayToGenerateAmount--;
+	}
+
+	if (toGenerateOnly)
+	{
+		return;
+	}
+
+	ParticleSystem_Update(&CoinSprayParticleSystem);
+
+	// Render the particle
+	for (int i = 0; i < MAX_PARTICLES; i++)
+	{
+		Particle* p = &(CoinSprayParticleSystem.particles[i]);
+		if (p->active)
+		{
+			//p->vx += CP_System_GetDt() * p->vx * 0.5f;
+			//p->y += p->vy * p->vx * p->vx;
+			//p->x += p->vx;
+
+			p->vy += CP_System_GetDt() * 300.0f;	// vy is velocity
+
+			CP_Color clr = CP_Color_Create(p->color.r, p->color.g, p->color.b, CP_Math_LerpInt(0, 255, p->life / p->maxLife));
+			CP_Settings_Fill(clr);
+			CP_Graphics_DrawEllipse(p->x, p->y,CP_Math_LerpFloat(0.0f, p->size,fabsf(sinf(CP_System_GetSeconds() * 5.0f))), p->size);
+		}
+	}
+}
+
 // "Post Processing" Functions
 
 int isShaking = 0;

@@ -4,6 +4,7 @@ extern float groundPlacePosX;
 extern float groundPlacePosY;
 extern int groundPlaceToGenerateAmount;
 extern int toGenerateExplosionAmount;
+extern int coinSprayToGenerateAmount;
 extern int addPopupToGenerateAmount;
 extern int isFlamesRunning;
 extern int isShaking;
@@ -26,6 +27,7 @@ void Generate_Explosion(float posX, float posY, float speed, float deathTime, CP
 void Generate_GroundPlace(float size, float speed, float deathTime, CP_Color color);
 void Generate_FlamesFlicker(float posX, float posY, float size, float speed, float deathTime, float generateAmount, float generateRate, CP_Color color);
 void Generate_AddPopup(float posX, float posY, float size, float speed, float deathTime, CP_Color color);
+void Generate_CoinSpray(float posX, float posY, float size, float deathTime, CP_Color color, int toGenerateOnly);
 
 void PostEffect_ScreenShake(float duration, float strength);
 void PostEffect_Vignette(float pulseRate);

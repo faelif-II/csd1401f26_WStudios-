@@ -124,6 +124,7 @@ void vsplayergame_update()
 	{
 		//Create_Glow_File(CP_Color_Create(180, 73, 82, 255));
 		isShaking = 1;
+
 	}
 
 	PostEffect_ScreenShake(0.5f, 30.0f);
@@ -148,7 +149,7 @@ void vsplayergame_update()
 	if (sizeAnimTrigger < 1.0f)
 		sizeAnimTrigger += CP_System_GetDt() * speed;
 
-	bool isTurnGreyOut = complete; //&& turnTimer < 28.0f; //COMMENTED OUT FOR DEBUGGING
+	bool isTurnGreyOut = complete && turnTimer < 28.0f; //COMMENTED OUT FOR DEBUGGING
 
 	CP_Image_Draw(bgNextTurnBtn, vsPlayerTurnButton.x, vsPlayerTurnButton.y, CP_Image_GetWidth(bgNextTurnBtn) * sizeAnimTrigger, CP_Image_GetHeight(bgNextTurnBtn) * sizeAnimTrigger, !isTurnGreyOut ? 100 : 255);
 	
@@ -252,12 +253,14 @@ void vsplayergame_update()
 	
 
 	// VFX ======================================================================================
+	// THESE FUNCTIONS ARE GENERATORS
 	Generate_Explosion(explPos.x + vsPlayerBoardSettings.squareSize / 2, explPos.y + vsPlayerBoardSettings.squareSize / 2, 40.0f, 1.0f, CP_Color_Create(255,255,255,255), 0);
 	Generate_GroundPlace(9.0f, 200.0f, 3.0f, CP_Color_Create(220, 220, 200, 255));
 	Generate_FlamesFlicker(CP_Input_GetMouseX(), CP_Input_GetMouseY(), 9.0f, 100.0f, 3.0f, 20, 0.3f, 
 		CP_Color_Create(CP_Random_RangeInt(220,255)/*255*/, CP_Random_RangeInt(120, 180)/*127*/, CP_Random_RangeInt(20, 50)/*39*/, 255));
 	Generate_AddWarningText(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2,
 		60.0f, 100.0f, 3.0f, "GENERATOR", CP_Color_Create(255, 100, 100, 255));
+	
 	// ==========================================================================================
 
 
@@ -343,6 +346,8 @@ void vsplayergame_update()
 		
 	}
 	// WINSCREEN ================================================================================
+
+	Generate_CoinSpray(0.0f, 0.0f, 50.0f, 5.0f, CP_Color_Create(255, 255, 255, 255), 0);
 
     game_menu_draw();
 

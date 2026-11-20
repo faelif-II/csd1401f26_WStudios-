@@ -1540,7 +1540,7 @@ void chessEngine_update(Board_Settings boardSettings)
         isPieceSelected = 0;
     }
 
-    if (gameTimerInSeconds > 0)
+    if (gameTimerInSeconds > 0 && currentGameState == EVENT_INPROGRESS)
     {
         gameTimerInSeconds -= CP_System_GetDt();
     }

@@ -165,6 +165,13 @@ static drawAnimation updateBlackjackDraw(drawAnimation animation)
 //Check if the animation is for Blackjack or Card Logic
 drawAnimation Update_Draw(drawAnimation animation)
 {
+    static float timer = 0;
+
+    if (timer > 0)
+    {
+        timer -= CP_System_GetDt();
+    }
+
     if (animation.count == 0)
     {
         return animation;
@@ -203,6 +210,7 @@ drawAnimation Update_Draw(drawAnimation animation)
         {
             animation.flipWidth = 0.0f;
             animation.stage = 2; //Switch pictures at the thin edge
+            timer = 5.0f;
         }
     }
     else if (animation.stage == 2)
@@ -241,10 +249,10 @@ drawAnimation Update_Draw(drawAnimation animation)
             {
                 animation.zoom = 2.0f;
             }
-            if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) != 0 &&
+            if ((CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) != 0 &&
                 card_selection(request.flipX, request.flipY, request.fromWidth * animation.zoom,
                                request.fromWidth * request.heightRatio * animation.zoom, CP_Input_GetMouseX(),
-                               CP_Input_GetMouseY()) != 0)
+                               CP_Input_GetMouseY()) != 0) || timer < 0.0f )
             {
                 animation.stage = 3;
             }
