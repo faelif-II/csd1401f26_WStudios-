@@ -6,7 +6,6 @@
 #include <cstring>
 
 CP_Font custom_font;
-static CP_Image settingsBackground = NULL;
 
 int music_volume_level = 100;
 int sound_effects_volume_level = 100;
@@ -55,7 +54,6 @@ void save_settings(void)
 
 void settings_init(void)
 {
-    settingsBackground = CP_Image_Load("Assets/Background/Background_settings.png");
     custom_font = CP_Font_Load("Assets/Exo2-Regular.ttf");
     CP_Font_Set(custom_font);
     CP_System_SetWindowTitle("Settings");
@@ -124,13 +122,7 @@ void settings_update(void)
 {
     
 
-    CP_Graphics_ClearBackground(CP_Color_Create(30, 45, 45, 255));
-    CP_Settings_ImageMode(CP_POSITION_CENTER);
-    CP_Image_Draw(settingsBackground,
-                  (float)CP_System_GetWindowWidth() / 2.0f,
-                  (float)CP_System_GetWindowHeight() / 2.0f,
-                  (float)CP_System_GetWindowWidth(),
-                  (float)CP_System_GetWindowHeight(), 255);
+    CP_Graphics_ClearBackground(CP_Color_Create(43, 23, 23, 255));
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
     CP_Settings_RectMode(CP_POSITION_CENTER);
     
@@ -171,8 +163,6 @@ void settings_update(void)
 void settings_exit(void)
 {
     save_settings();
-    CP_Image_Free(settingsBackground);
-    settingsBackground = NULL;
     CP_Font_Free(custom_font);
     custom_font = NULL;
 }
