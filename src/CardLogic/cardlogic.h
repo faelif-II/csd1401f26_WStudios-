@@ -1,5 +1,6 @@
 #pragma once
 #include "../ChessEngine/chessengine.h"
+#include <stdbool.h>
 
 #define deck_size 13 // total deck size, number of cards present
 #define initial_handsize 3 // starting hand size
@@ -8,6 +9,7 @@
 #define cardheight 280.0f // 200 x 280 is equivilant ratio
 
 extern CP_Image back;
+extern bool zoom_primary_on;
 
 enum abilityID // assign each card a unique enum to label their ability name
 {

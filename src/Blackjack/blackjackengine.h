@@ -3,6 +3,8 @@
 //Other .cpp files use these declarations to call the Blackjack functions
 //Their function bodies are in blackjackengine.cpp
 
+extern int roundInProgress;
+
 //Set up Blackjack , false for single player and true for two players
 void blackjackInit(bool useTwoPlayers);
 //Update Blackjack using the fixed 1920 x 1080 layout

@@ -21,10 +21,11 @@ void initUtilsBackground(int isSecondPlayerExist);
 void UnloadUtilsBackground(int isSecondPlayerExist);
 void DrawHeart(float size, float posX, float posY);
 void DrawHealth(int health, int posX, int posY, int isSecondPlayer);
-void ResetHealth();
+//void ResetHealth();
 void basicFrameRateCounter();
 
 
 int hand_hover(float hand_x, float hand_y, float hand_w, float hand_h, float mouse_x, float mouse_y);
 int card_selection(float card_x, float card_y, float card_w, float card_h, float mouse_x, float mouse_y);
 void CP_Image_Draw_ScaledBy9Slice(CP_Image img, float posX, float posY, float width, float height, float opacity);
+void DrawTimer(float posX, float posY, float textSize, int timeInSeconds);
