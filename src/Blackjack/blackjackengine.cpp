@@ -1171,7 +1171,7 @@ static void drawBlackjackCoins(blackjackGame game, blackjackLayout layout, int o
     CP_Font_DrawText(text, layout.left + layout.width * 0.60f, layout.coinsY);
     sprintf_s(text, 32, "WIN STREAK: %d", game.winStreak);
     CP_Settings_TextSize(16.0f * layout.textScale);
-    CP_Font_DrawText(text, layout.centerX, layout.coinsY + layout.height * 0.04f);
+    CP_Font_DrawText(text, layout.centerX, layout.coinsY + layout.height * 0.025f);
 }
 
 //Draw Hit and Stand or Start and Try Again
