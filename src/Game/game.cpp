@@ -235,7 +235,7 @@ void game_update()
 	bot_update();
 
 	//Update Blackjack beside the board , draw it last so it stays on top
-	blackjackUpdate(boardSettings.positionX, boardSettings.squareSize);
+	blackjackUpdate();
     game_menu_draw();
 }
 

@@ -12,9 +12,6 @@ int sound_effects_volume_level = 100;
 int isFullscreen = 0;
 
 button back_button, music_button, sound_effects_button;
-button fullscreen_button;
-char music_volume_label[32];
-char sound_effects_volume_label[32];
 
 float center_x;
 float text_size = 35.0f;
@@ -57,7 +54,8 @@ void save_settings(void)
 
 void settings_init(void)
 {
-    CP_Font_Load("Assets/Exo2-Regular.ttf");
+    custom_font = CP_Font_Load("Assets/Exo2-Regular.ttf");
+    CP_Font_Set(custom_font);
     CP_System_SetWindowTitle("Settings");
     
     center_x = (float)CP_System_GetWindowWidth() / 2.0f;
@@ -87,6 +85,39 @@ void settings_init(void)
     back_button.hoverColor = back_hover_color;
 }
 
+//Use the same volume slider on the Settings page and inside the paused match
+static int settingsVolumeSlider(const char* label, int volume, float x, float y, CP_SOUND_GROUP group)
+{
+    float sliderWidth = 300.0f;
+    float sliderHeight = 30.0f;
+    float left = x - sliderWidth / 2.0f;
+    float top = y - sliderHeight / 2.0f;
+    float mouseX = CP_Input_GetMouseX();
+    float mouseY = CP_Input_GetMouseY();
+
+    //Holding the mouse inside the slider changes only this sound group's volume
+    if (CP_Input_MouseDown(MOUSE_BUTTON_LEFT) != 0 &&
+        mouseX >= left && mouseX <= left + sliderWidth &&
+        mouseY >= top && mouseY <= top + sliderHeight)
+    {
+        volume = (int)((mouseX - left) / sliderWidth * 100.0f);
+        CP_Sound_SetGroupVolume(group, (float)volume / 100.0f);
+    }
+
+    char text[64];
+    sprintf_s(text, 64, "%s: %d%%", label, volume);
+    CP_Settings_TextSize(text_size);
+    CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+    CP_Font_DrawText(text, x, y - 40.0f);
+    CP_Settings_RectMode(CP_POSITION_CORNER);
+    CP_Settings_Fill(CP_Color_Create(70, 70, 75, 255));
+    CP_Graphics_DrawRect(left, top, sliderWidth, sliderHeight);
+    CP_Settings_Fill(CP_Color_Create(200, 200, 200, 255));
+    CP_Graphics_DrawRect(left, top, sliderWidth * volume / 100.0f, sliderHeight);
+    CP_Settings_RectMode(CP_POSITION_CENTER);
+    return volume; //Save this returned value in the matching volume variable
+}
+
 void settings_update(void)
 {
     
@@ -104,59 +135,13 @@ void settings_update(void)
     float mouse_x = CP_Input_GetMouseX();
     float mouse_y = CP_Input_GetMouseY();
     int clicked = (int)CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT);
-    int mouse_down = (int)CP_Input_MouseDown(MOUSE_BUTTON_LEFT);
     
     CP_Settings_TextSize(text_size);
     
-    float slider_width = 300.0f;
-    float slider_height = 30.0f;
-    float slider_left = center_x - (slider_width / 2.0f);
-    float slider_right = center_x + (slider_width / 2.0f);
-    float music_slider_top = music_button.y - (slider_height / 2.0f);
-    float sound_effects_slider_top = sound_effects_button.y - (slider_height / 2.0f);
-
-    if (mouse_down && mouse_x >= slider_left && mouse_x <= slider_right)
-    {
-        if (mouse_y >= music_slider_top && mouse_y <= music_slider_top + slider_height)
-        {
-            float normalized_x = (mouse_x - slider_left) / slider_width;
-            music_volume_level = (int)(normalized_x * 100.0f);
-            if (music_volume_level < 0) music_volume_level = 0;
-            if (music_volume_level > 100) music_volume_level = 100;
-            CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)music_volume_level / 100.0f);
-        }
-        else if (mouse_y >= sound_effects_slider_top && mouse_y <= sound_effects_slider_top + slider_height)
-        {
-            float normalized_x = (mouse_x - slider_left) / slider_width;
-            sound_effects_volume_level = (int)(normalized_x * 100.0f);
-            if (sound_effects_volume_level < 0) sound_effects_volume_level = 0;
-            if (sound_effects_volume_level > 100) sound_effects_volume_level = 100;
-            CP_Sound_SetGroupVolume(CP_SOUND_GROUP_SFX, (float)sound_effects_volume_level / 100.0f);
-        }
-    }
-
-    sprintf_s(music_volume_label, "Music Volume: %d%%", music_volume_level);
-    CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
-    CP_Font_DrawText(music_volume_label, center_x, music_button.y - 40.0f);
-    sprintf_s(sound_effects_volume_label, "Sound Effects Volume: %d%%", sound_effects_volume_level);
-    CP_Font_DrawText(sound_effects_volume_label, center_x, sound_effects_button.y - 40.0f);
-    
-    CP_Settings_RectMode(CP_POSITION_CORNER);
-    
-    CP_Settings_Fill(music_button.baseColor);
-    CP_Graphics_DrawRect(slider_left, music_slider_top, slider_width, slider_height);
-    
-    float music_fill_width = ((float)music_volume_level / 100.0f) * slider_width;
-    CP_Settings_Fill(CP_Color_Create(200, 200, 200, 255));
-    CP_Graphics_DrawRect(slider_left, music_slider_top, music_fill_width, slider_height);
-    
-    CP_Settings_Fill(sound_effects_button.baseColor);
-    CP_Graphics_DrawRect(slider_left, sound_effects_slider_top, slider_width, slider_height);
-    float sound_effects_fill_width = ((float)sound_effects_volume_level / 100.0f) * slider_width;
-    CP_Settings_Fill(CP_Color_Create(200, 200, 200, 255));
-    CP_Graphics_DrawRect(slider_left, sound_effects_slider_top, sound_effects_fill_width, slider_height);
-    
-    CP_Settings_RectMode(CP_POSITION_CENTER);
+    music_volume_level = settingsVolumeSlider("Music Volume", music_volume_level,
+                                             center_x, music_button.y, CP_SOUND_GROUP_MUSIC);
+    sound_effects_volume_level = settingsVolumeSlider("Sound Effects Volume", sound_effects_volume_level,
+                                                     center_x, sound_effects_button.y, CP_SOUND_GROUP_SFX);
 
     if (settings_is_mouse_over(mouse_x, mouse_y, back_button))
     {
@@ -178,21 +163,24 @@ void settings_update(void)
 void settings_exit(void)
 {
     save_settings();
+    CP_Font_Free(custom_font);
+    custom_font = NULL;
 }
 
 //The icon pauses the match , Settings is a page inside the pause menu
 static bool gamePaused = false;
 static bool showMatchSettings = false;
+static bool showMainMenuConfirmation = false;
 static CP_Image gameSettingsIcon = NULL;
 static CP_Image pausedMatchImage = NULL;
+static CP_Font matchSettingsFont = NULL; //Use the same font as the Settings page
 static button matchSettingsButton = {};
 static button matchMenuButton = {};
 static button matchResumeButton = {};
 static button matchOpenSettingsButton = {};
 static button matchBackButton = {};
-static button matchVolumeDown = {};
-static button matchVolumeUp = {};
-static button matchFullscreenButton = {};
+static button matchYesButton = {};
+static button matchNoButton = {};
 
 //Calculate positions again each frame so the controls follow the window size
 static void setupGameMenuButtons(void)
@@ -216,29 +204,26 @@ static void setupGameMenuButtons(void)
     matchOpenSettingsButton.y = height * 0.54f;
     matchOpenSettingsButton.width = size * 4.2f;
     matchOpenSettingsButton.height = size;
-    matchBackButton.label = "BACK";
+    matchBackButton.label = "Back to Pause";
     matchBackButton.x = width / 2.0f;
     matchBackButton.y = height * 0.70f;
-    matchBackButton.width = size * 4.2f;
-    matchBackButton.height = size;
-    matchVolumeDown.label = "-";
-    matchVolumeUp.label = "+";
-    matchVolumeDown.x = width / 2.0f - size * 1.7f;
-    matchVolumeUp.x = width / 2.0f + size * 1.7f;
-    matchVolumeDown.y = matchVolumeUp.y = height * 0.46f;
-    matchVolumeDown.width = matchVolumeUp.width = size;
-    matchVolumeDown.height = matchVolumeUp.height = size;
-    matchFullscreenButton.label = "FULLSCREEN";
-    if (isFullscreen == 1) matchFullscreenButton.label = "WINDOWED";
-    matchFullscreenButton.x = width / 2.0f;
-    matchFullscreenButton.y = height * 0.58f;
-    matchFullscreenButton.width = size * 4.2f;
-    matchFullscreenButton.height = size;
+    matchBackButton.width = (float)strlen(matchBackButton.label) * (text_size * char_ratio) + padding_x;
+    matchBackButton.height = text_size + padding_y;
     matchResumeButton.label = "RESUME";
     matchResumeButton.x = width / 2.0f;
     matchResumeButton.y = height * 0.42f;
     matchResumeButton.width = size * 4.2f;
     matchResumeButton.height = size;
+    matchYesButton.label = "YES";
+    matchYesButton.x = width / 2.0f - size * 1.2f;
+    matchYesButton.y = height * 0.58f;
+    matchYesButton.width = size * 2.0f;
+    matchYesButton.height = size;
+    matchNoButton.label = "NO";
+    matchNoButton.x = width / 2.0f + size * 1.2f;
+    matchNoButton.y = height * 0.58f;
+    matchNoButton.width = size * 2.0f;
+    matchNoButton.height = size;
 }
 
 static bool mouseInsideGameMenuButton(button currentButton)
@@ -252,25 +237,36 @@ static bool mouseInsideGameMenuButton(button currentButton)
 }
 
 //Draw only , mouse presses are checked in game_menu_update
-static void drawGameMenuButton(button currentButton)
+static void drawGameMenuButton(button currentButton, bool settingsStyle = false)
 {
     CP_Settings_RectMode(CP_POSITION_CENTER);
     CP_Settings_NoStroke();
-    CP_Settings_Fill(CP_Color_Create(246, 240, 201, 255));
+    CP_Color baseColor = CP_Color_Create(246, 240, 201, 255);
+    CP_Color hoverColor = CP_Color_Create(205, 199, 167, 255);
+    CP_Color textColor = CP_Color_Create(35, 25, 25, 255);
+    float fontSize = currentButton.height * 0.36f;
+    //The Settings back button uses the same colours as the actual Settings page
+    if (settingsStyle == true)
+    {
+        baseColor = CP_Color_Create(70, 70, 75, 255);
+        hoverColor = CP_Color_Create(200, 100, 100, 255);
+        textColor = CP_Color_Create(255, 255, 255, 255);
+        fontSize = text_size;
+    }
+    CP_Settings_Fill(baseColor);
     if (mouseInsideGameMenuButton(currentButton) == true)
     {
-        CP_Settings_Fill(CP_Color_Create(205, 199, 167, 255));
+        CP_Settings_Fill(hoverColor);
     }
     CP_Graphics_DrawRect(currentButton.x, currentButton.y, currentButton.width, currentButton.height);
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
-    CP_Settings_TextSize(currentButton.height * 0.36f);
-    CP_Settings_Fill(CP_Color_Create(35, 25, 25, 255));
+    CP_Settings_TextSize(fontSize);
+    CP_Settings_Fill(textColor);
     CP_Font_DrawText(currentButton.label, currentButton.x, currentButton.y);
 }
 
 void game_menu_draw(void)
 {
-    setupGameMenuButtons();
     //A light background keeps the supplied black icon visible
     drawGameMenuButton(matchSettingsButton);
     CP_Settings_ImageMode(CP_POSITION_CENTER);
@@ -292,23 +288,34 @@ static void drawPausedMatch(void)
     float panelWidth = width * 0.40f;
     if (panelWidth < 300.0f) panelWidth = 300.0f;
     if (panelWidth > width * 0.92f) panelWidth = width * 0.92f;
-    CP_Settings_Fill(CP_Color_Create(66, 39, 39, 255));
+    CP_Settings_Fill(CP_Color_Create(30, 45, 45, 255));
+    if (showMatchSettings == true)
+    {
+        CP_Settings_Fill(CP_Color_Create(30, 45, 45, 255));
+    }
     CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, panelWidth, height * 0.62f);
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
     CP_Settings_Fill(CP_Color_Create(246, 240, 201, 255));
     CP_Settings_TextSize(height / 22.0f);
-    if (showMatchSettings == true)
+    if (showMainMenuConfirmation == true)
     {
+        CP_Font_DrawText("ARE YOU SURE?", width / 2.0f, height * 0.40f);
+        CP_Settings_TextSize(height / 35.0f);
+        CP_Font_DrawText("RETURN TO MAIN MENU", width / 2.0f, height * 0.48f);
+        drawGameMenuButton(matchYesButton);
+        drawGameMenuButton(matchNoButton);
+    }
+    else if (showMatchSettings == true)
+    {
+        CP_Font_Set(matchSettingsFont);
+        CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+        CP_Settings_TextSize(70.0f);
         CP_Font_DrawText("SETTINGS", width / 2.0f, height * 0.30f);
-        CP_Settings_TextSize(height / 40.0f);
-        CP_Font_DrawText("Volume", width / 2.0f, height * 0.39f);
-        char text[32];
-        sprintf_s(text, 32, "%d%%", music_volume_level);
-        CP_Font_DrawText(text, width / 2.0f, height * 0.46f);
-        drawGameMenuButton(matchVolumeDown);
-        drawGameMenuButton(matchVolumeUp);
-        drawGameMenuButton(matchFullscreenButton);
-        drawGameMenuButton(matchBackButton);
+        music_volume_level = settingsVolumeSlider("Music Volume", music_volume_level,
+                                                 width / 2.0f, height * 0.44f, CP_SOUND_GROUP_MUSIC);
+        sound_effects_volume_level = settingsVolumeSlider("Sound Effects Volume", sound_effects_volume_level,
+                                                         width / 2.0f, height * 0.58f, CP_SOUND_GROUP_SFX);
+        drawGameMenuButton(matchBackButton, true);
     }
     else
     {
@@ -324,6 +331,7 @@ static void closeGamePause(void)
 {
     gamePaused = false;
     showMatchSettings = false;
+    showMainMenuConfirmation = false;
     CP_Image_Free(pausedMatchImage);
     pausedMatchImage = NULL;
     save_settings();
@@ -333,9 +341,15 @@ void game_menu_init(void)
 {
     gamePaused = false;
     showMatchSettings = false;
+    showMainMenuConfirmation = false;
+    setupGameMenuButtons();
     if (gameSettingsIcon == NULL)
     {
         gameSettingsIcon = CP_Image_Load("Assets/UI/Settings_Icon.png");
+    }
+    if (matchSettingsFont == NULL)
+    {
+        matchSettingsFont = CP_Font_Load("Assets/Exo2-Regular.ttf");
     }
 }
 
@@ -364,7 +378,11 @@ bool game_menu_update(void)
     }
     if (CP_Input_KeyTriggered(KEY_ESCAPE) != 0)
     {
-        if (showMatchSettings == true)
+        if (showMainMenuConfirmation == true)
+        {
+            showMainMenuConfirmation = false; //Escape returns to the pause menu
+        }
+        else if (showMatchSettings == true)
         {
             showMatchSettings = false; //Escape from Settings returns to the pause menu
             save_settings();
@@ -380,7 +398,19 @@ bool game_menu_update(void)
         return true;
     }
 
-    if (showMatchSettings == false)
+    if (showMainMenuConfirmation == true)
+    {
+        if (mouseInsideGameMenuButton(matchYesButton) == true)
+        {
+            closeGamePause();
+            CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
+        }
+        else if (mouseInsideGameMenuButton(matchNoButton) == true)
+        {
+            showMainMenuConfirmation = false;
+        }
+    }
+    else if (showMatchSettings == false)
     {
         if (mouseInsideGameMenuButton(matchResumeButton) == true)
         {
@@ -392,42 +422,13 @@ bool game_menu_update(void)
         }
         else if (mouseInsideGameMenuButton(matchMenuButton) == true)
         {
-            closeGamePause();
-            CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
+            showMainMenuConfirmation = true;
         }
     }
-    else
+    else if (mouseInsideGameMenuButton(matchBackButton) == true)
     {
-        if (mouseInsideGameMenuButton(matchBackButton) == true)
-        {
-            showMatchSettings = false; //Keep the match paused when leaving Settings
-            save_settings();
-        }
-        else if (mouseInsideGameMenuButton(matchVolumeDown) == true)
-        {
-            music_volume_level -= 10;
-            if (music_volume_level < 0) music_volume_level = 0;
-        }
-        else if (mouseInsideGameMenuButton(matchVolumeUp) == true)
-        {
-            music_volume_level += 10;
-            if (music_volume_level > 100) music_volume_level = 100;
-        }
-        else if (mouseInsideGameMenuButton(matchFullscreenButton) == true)
-        {
-            if (isFullscreen == 0)
-            {
-                CP_System_Fullscreen();
-                isFullscreen = 1;
-            }
-            else
-            {
-                CP_System_SetWindowSize(1600, 900);
-                isFullscreen = 0;
-            }
-        }
-        CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)music_volume_level / 100.0f);
-        CP_Sound_SetGroupVolume(CP_SOUND_GROUP_SFX, (float)sound_effects_volume_level / 100.0f);
+        showMatchSettings = false; //Keep the match paused when leaving Settings
+        save_settings();
     }
     return true;
 }
@@ -437,4 +438,6 @@ void game_menu_exit(void)
     closeGamePause();
     CP_Image_Free(gameSettingsIcon);
     gameSettingsIcon = NULL;
+    CP_Font_Free(matchSettingsFont);
+    matchSettingsFont = NULL;
 }

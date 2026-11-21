@@ -218,7 +218,7 @@ void vsplayergame_update()
 
 	// BLACKJACK LOGIC ==========================================================================
 	//Update both Blackjack games , one on each side of the board
-	blackjackUpdate(vsPlayerBoardSettings.positionX, vsPlayerBoardSettings.squareSize);
+	blackjackUpdate();
 	// BLACKJACK LOGIC ==========================================================================
 
 	// WINSCREEN ================================================================================

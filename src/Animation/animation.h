@@ -41,7 +41,8 @@ struct drawAnimation
 drawAnimation Start_Draw(drawAnimation animation, drawRequest request);
 //Count goes down when an animation finishes
 drawAnimation Update_Draw(drawAnimation animation);
-void Draw_Anim(drawAnimation animation);
+//Blackjack passes its fade opacity , ability cards use 255 by default
+void Draw_Anim(drawAnimation animation, int opacity = 255);
 int Cards_In_Queue(drawAnimation animation);
 drawAnimation Reset_Draw(drawAnimation animation);
 
