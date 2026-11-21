@@ -12,6 +12,7 @@ button menuButtons[NUM_BUTTONS];
 
 CP_Sound background_music = NULL;
 CP_Font mainMenuFont;
+static CP_Image mainMenuBackground = NULL;
 static bool showExitConfirmation = false;
 static button exitYesButton = {};
 static button exitNoButton = {};
@@ -40,7 +41,7 @@ static void drawExitConfirmation(float mouseX, float mouseY)
     float height = (float)CP_System_GetWindowHeight();
     CP_Settings_Fill(CP_Color_Create(0, 0, 0, 180));
     CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height);
-    CP_Settings_Fill(CP_Color_Create(30, 45, 45, 255));
+    CP_Settings_Fill(CP_Color_Create(43, 23, 23, 255));
     CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, 520.0f, 300.0f);
     CP_Settings_TextSize(45.0f);
     CP_Settings_Fill(CP_Color_Create(246, 240, 201, 255));
@@ -69,10 +70,11 @@ void main_menu_init(void)
     
     mainMenuFont = CP_Font_Load("Assets/Exo2-Regular.ttf");
     CP_Font_Set(mainMenuFont);
+    mainMenuBackground = CP_Image_Load("Assets/Background/Background_mainmenu.png");
 
     if (background_music == NULL)
     {
-        background_music = CP_Sound_LoadMusic("Assets/placeholder.mp3");
+        background_music = CP_Sound_LoadMusic("Assets/backgroundmusic.mp3");
         CP_Sound_PlayMusic(background_music);
     }
     
@@ -114,6 +116,12 @@ void main_menu_update(void)
 {
     setupExitConfirmationButtons();
     CP_Graphics_ClearBackground(CP_Color_Create(40, 40, 45, 255));
+    CP_Settings_ImageMode(CP_POSITION_CENTER);
+    CP_Image_Draw(mainMenuBackground,
+                  (float)CP_System_GetWindowWidth() / 2.0f,
+                  (float)CP_System_GetWindowHeight() / 2.0f,
+                  (float)CP_System_GetWindowWidth(),
+                  (float)CP_System_GetWindowHeight(), 255);
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
     CP_Settings_RectMode(CP_POSITION_CENTER);
     
@@ -186,5 +194,7 @@ void main_menu_update(void)
 
 void main_menu_exit(void)
 {
+    CP_Image_Free(mainMenuBackground);
+    mainMenuBackground = NULL;
     CP_Font_Free(mainMenuFont);
 }
