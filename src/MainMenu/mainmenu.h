@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#define NUM_BUTTONS 4
+#define MENU_NUM_BUTTONS 5
 
 void main_menu_init(void);
 void main_menu_update(void);
