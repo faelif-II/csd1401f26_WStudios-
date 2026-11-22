@@ -111,7 +111,7 @@ void game_init()
 	//This also clears old rewards and ability animations before starting the new chess game
 	card_logic_init();
 	//Single player , start with 1 coin and the right Blackjack tab closed
-	blackjackInit(false);
+	blackjackInit(true);
     game_menu_init();
 
 	gameTurnState = TURN_PLAYER;
