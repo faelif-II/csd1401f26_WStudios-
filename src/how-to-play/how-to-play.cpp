@@ -259,7 +259,7 @@ static void StartGameplayTest(void)
         chessEngine_init(gameplayBoard);
         card_logic_init();
         gameTurnState = TURN_PLAYER;
-        moves = 10;
+        blackMoves = 10;
         gameplayStarted = 1;
     }
 }
@@ -373,7 +373,7 @@ static void DrawBlackjackMode(void)
     CP_Settings_TextSize(34.0f);
     CP_Font_DrawText("TEST BLACKJACK", windowWidth / 2.0f, 125.0f);
     StartBlackjackTest();
-    blackjackUpdate(windowWidth / 2.0f, windowWidth / 22.0f);
+    blackjackUpdate();
 }
 
 static void DrawGameplayMode(void)
