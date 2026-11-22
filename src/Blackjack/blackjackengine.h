@@ -16,3 +16,5 @@ void blackjackAddCoin(int chessTurn);
 
 void blackjackBotPlay(void);
 bool blackjackBotTurnComplete(void);
+bool blackjackRoundActive(void);
+bool blackjackRoundFinished(void);
