@@ -1632,7 +1632,7 @@ void blackjackAddCoin(int chessTurn)
 
 
 
-void blackjackBotPlay(void)
+void blackjackBotPlay(int difficulty_level)
 {
     blackjackGame updatedGame = blackjackSecondary;
 
