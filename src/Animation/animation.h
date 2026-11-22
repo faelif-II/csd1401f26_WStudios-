@@ -44,9 +44,9 @@ extern bool complete; // check for completion of card drawing animation, used in
 drawAnimation Start_Draw(drawAnimation animation, drawRequest request);
 //Count goes down when an animation finishes
 drawAnimation Update_Draw(drawAnimation animation);
-void Draw_Anim_2(drawAnimation animation);
+void Draw_Anim_2(drawAnimation animation, int opacity = 255);
 //Blackjack passes its fade opacity , ability cards use 255 by default
-void Draw_Anim(drawAnimation animation, int opacity = 255);
+//void Draw_Anim(drawAnimation animation, int opacity = 255);
 int Cards_In_Queue(drawAnimation animation);
 drawAnimation Reset_Draw(drawAnimation animation);
 

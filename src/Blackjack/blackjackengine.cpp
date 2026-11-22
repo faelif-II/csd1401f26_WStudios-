@@ -1266,8 +1266,8 @@ static void drawGame(blackjackGame game, blackjackLayout layout, bool showTab = 
     drawPlayerHand(game, layout, opacity);
 
     drawBlackjackDeck(layout, opacity);
-    Draw_Anim(game.animation, opacity);
-    Draw_Anim_2(game.animation);
+    Draw_Anim_2(game.animation, opacity);
+    //Draw_Anim_2(game.animation);
     drawBlackjackScores(game, layout, opacity);
     drawBlackjackCoins(game, layout, opacity);
     drawBlackjackControls(game, layout, opacity);

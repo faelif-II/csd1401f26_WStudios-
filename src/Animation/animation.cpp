@@ -278,8 +278,8 @@ drawAnimation Update_Draw(drawAnimation animation)
 }
 
 //Draw the card currently animating
-void Draw_Anim_2(drawAnimation animation)
-void Draw_Anim(drawAnimation animation, int opacity)
+//void Draw_Anim_2(drawAnimation animation)
+void Draw_Anim_2(drawAnimation animation, int opacity)
 {
     if (animation.count == 0)
     {
