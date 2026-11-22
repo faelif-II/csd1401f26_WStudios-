@@ -1669,3 +1669,13 @@ bool blackjackBotTurnComplete(void)
         && blackjackSecondary.animation.count == 0
         && card_logic_secondary_blackjack_draw_active() == false;
 }
+
+bool blackjackRoundActive(void)
+{
+    return blackjackPrimary.roundActive;
+}
+
+bool blackjackRoundFinished(void)
+{
+    return blackjackPrimary.roundFinished;
+}
