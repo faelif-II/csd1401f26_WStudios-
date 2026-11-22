@@ -1649,8 +1649,28 @@ void blackjackBotPlay(int difficulty_level)
         return;
     }
 
-    //Use a simple, deterministic strategy: hit below 17, otherwise stand.
-    if (updatedGame.playerTotal < 17 && updatedGame.playerCardCount < maxHandSize)
+    //Hard bots take a few calculated risks so they try to beat the player,
+    //instead of always choosing the safest textbook move.
+    bool shouldHit = updatedGame.playerTotal < 17 &&
+        updatedGame.playerCardCount < maxHandSize;
+
+    if (difficulty_level >= 3)
+    {
+        if (updatedGame.playerTotal == 17)
+        {
+            shouldHit = updatedGame.dealerTotal >= 17 && (rand() % 100) < 65;
+        }
+        else if (updatedGame.playerTotal == 18)
+        {
+            shouldHit = updatedGame.dealerTotal >= 18 && (rand() % 100) < 35;
+        }
+        else if (updatedGame.playerTotal > 18)
+        {
+            shouldHit = false;
+        }
+    }
+
+    if (shouldHit)
     {
         updatedGame = hit(updatedGame);
     }
