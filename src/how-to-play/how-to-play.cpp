@@ -9,7 +9,7 @@
 #define HOW_TO_SUMMON_COUNT 5
 #define HOW_TO_OTHER_COUNT 8
 
-enum HowToMode
+enum how_to_mode
 {
     HOW_TO_CARDS,
     HOW_TO_BLACKJACK,
@@ -23,23 +23,30 @@ typedef struct
     const char* detail;
     const char* cooldown;
     CP_Image image;
-} HowToCard;
+} how_to_card;
 
-static HowToCard summonCards[HOW_TO_SUMMON_COUNT];
-static HowToCard otherCards[HOW_TO_OTHER_COUNT];
-static CP_Font howToFont;
+static how_to_card summonCards[HOW_TO_SUMMON_COUNT];
+static how_to_card otherCards[HOW_TO_OTHER_COUNT];
+static CP_Font how_to_font;
 static button backButton;
 static button closeButton;
 static button modeButtons[3];
-static int selectedCard = -1;
-static int selectedIsSummon = 0;
-static HowToMode activeMode = HOW_TO_CARDS;
-static char gameplayBoardData[GRID][GRID];
+static int selected_card = -1;
+static int selected_is_summon = 0;
+static how_to_mode active_mode = HOW_TO_CARDS;
+static char gameplay_board_data[GRID][GRID];
 static char** gameplayBoard = NULL;
-static int blackjackStarted = 0;
-static int gameplayStarted = 0;
+static int blackjack_started = 0;
+static int gameplay_started = 0;
+static abilityID tutorial_selected_ability = ability_summonrook;
+static int tutorial_ability_selected = 0;
+static int tutorial_swap_start = 0;
+static int tutorial_dragging = 0;
+static int tutorial_dragged_card = -1;
+static const char* gameplay_tooltip_title = NULL;
+static char gameplay_tooltip_detail[256] = "";
 
-static void DrawWrappedText(const char* text, float x, float y, float maxWidth, float lineHeight)
+static void draw_wrapped_text(const char* text, float x, float y, float max_width, float lineHeight)
 {
     char line[256] = "";
     char word[64] = "";
@@ -48,18 +55,18 @@ static void DrawWrappedText(const char* text, float x, float y, float maxWidth, 
     {
         if (*character == ' ' || *character == '\0')
         {
-            char candidate[256];
+            char words[256];
             if (line[0] == '\0')
             {
-                sprintf_s(candidate, sizeof(candidate), "%s", word);
+                sprintf_s(words, sizeof(words), "%s", word);
             }
             else
             {
-                sprintf_s(candidate, sizeof(candidate), "%s %s", line, word);
+                sprintf_s(words, sizeof(words), "%s %s", line, word);
             }
 
-            float candidateWidth = (float)strlen(candidate) * 28.0f * 0.55f;
-            if (line[0] != '\0' && candidateWidth > maxWidth)
+            float words_width = (float)strlen(words) * 28.0f * 0.55f;
+            if (line[0] != '\0' && words_width > max_width)
             {
                 CP_Font_DrawText(line, x, y);
                 y += lineHeight;
@@ -67,7 +74,7 @@ static void DrawWrappedText(const char* text, float x, float y, float maxWidth, 
             }
             else
             {
-                sprintf_s(line, sizeof(line), "%s", candidate);
+                sprintf_s(line, sizeof(line), "%s", words);
             }
 
             word[0] = '\0';
@@ -78,11 +85,11 @@ static void DrawWrappedText(const char* text, float x, float y, float maxWidth, 
         }
         else
         {
-            size_t wordLength = strlen(word);
-            if (wordLength + 1 < sizeof(word))
+            size_t word_length = strlen(word);
+            if (word_length + 1 < sizeof(word))
             {
-                word[wordLength] = *character;
-                word[wordLength + 1] = '\0';
+                word[word_length] = *character;
+                word[word_length + 1] = '\0';
             }
         }
     }
@@ -93,7 +100,51 @@ static void DrawWrappedText(const char* text, float x, float y, float maxWidth, 
     }
 }
 
-static void LoadCards(void)
+static void draw_tooltip(const char* title, const char* detail)
+{
+    float mouseX = (float)CP_Input_GetMouseX();
+    float mouseY = (float)CP_Input_GetMouseY();
+    float width = 420.0f;
+    float height = 150.0f;
+    float x = mouseX + 225.0f;
+    float y = mouseY + 95.0f;
+    float windowWidth = (float)CP_System_GetWindowWidth();
+    float windowHeight = (float)CP_System_GetWindowHeight();
+
+    if (x + width / 2.0f > windowWidth - 15.0f)
+    {
+        x = mouseX - 225.0f;
+    }
+    if (y + height / 2.0f > windowHeight - 15.0f)
+    {
+        y = mouseY - 95.0f;
+    }
+    if (x - width / 2.0f < 15.0f)
+    {
+        x = width / 2.0f + 15.0f;
+    }
+    if (y - height / 2.0f < 15.0f)
+    {
+        y = height / 2.0f + 15.0f;
+    }
+
+    CP_Settings_RectMode(CP_POSITION_CENTER);
+    CP_Settings_Fill(CP_Color_Create(20, 20, 24, 245));
+    CP_Settings_Stroke(CP_Color_Create(255, 210, 100, 255));
+    CP_Settings_StrokeWeight(2.0f);
+    CP_Graphics_DrawRect(x, y, width, height);
+    CP_Settings_NoStroke();
+
+    CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_TOP);
+    CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+    CP_Settings_TextSize(24.0f);
+    CP_Font_DrawText(title, x, y - 58.0f);
+    CP_Settings_TextSize(18.0f);
+    CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_LEFT, CP_TEXT_ALIGN_V_TOP);
+    draw_wrapped_text(detail, x - 190.0f, y - 20.0f, 380.0f, 28.0f);
+}
+
+static void load_cards(void)
 {
     summonCards[0] = { "SUMMON ROOK", "Assets/Cards/Summon_Card_Rook.png",
         "Places a Rook in an empty square in the player's summon area", "Cooldown: 2 turns", NULL };
@@ -133,7 +184,7 @@ static void LoadCards(void)
     }
 }
 
-static int DrawCardRow(HowToCard cards[], int count, float centerX, float y, float cardWidth, float cardHeight,
+static int draw_card_row(how_to_card cards[], int count, float centerX, float y, float cardWidth, float cardHeight,
     float mouseX, float mouseY, int clicked)
 {
     float gap = 18.0f;
@@ -175,14 +226,14 @@ static int DrawCardRow(HowToCard cards[], int count, float centerX, float y, flo
     return -1;
 }
 
-static void DrawDetailPanel(void)
+static void draw_detail_panel(void)
 {
-    if (selectedCard < 0)
+    if (selected_card < 0)
     {
         return;
     }
 
-    HowToCard* card = selectedIsSummon ? &summonCards[selectedCard] : &otherCards[selectedCard];
+    how_to_card* card = selected_is_summon ? &summonCards[selected_card] : &otherCards[selected_card];
     float panelWidth = 1050.0f;
     float panelHeight = 650.0f;
     float panelX = (float)CP_System_GetWindowWidth() / 2.0f;
@@ -203,7 +254,7 @@ static void DrawDetailPanel(void)
 
     CP_Settings_TextSize(28.0f);
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_LEFT, CP_TEXT_ALIGN_V_TOP);
-    DrawWrappedText(card->detail, panelX - 130.0f, panelY - 90.0f, 510.0f, 38.0f);
+    draw_wrapped_text(card->detail, panelX - 130.0f, panelY - 90.0f, 510.0f, 38.0f);
 
     if (card->cooldown[0] != '\0')
     {
@@ -219,56 +270,71 @@ static void DrawDetailPanel(void)
     closeButton.height = 55.0f;
 }
 
-static void StartBlackjackTest(void)
+static void start_blackjack_test(void)
 {
-    if (!blackjackStarted)
+    if (!blackjack_started)
     {
         blackjackInit(false);
         for (int i = 1; i < 1000; i++)
         {
             blackjackAddCoin(0);
         }
-        blackjackStarted = 1;
+        blackjack_started = 1;
     }
 }
 
-static void StopBlackjackTest(void)
+static void stop_blackjack_test(void)
 {
-    if (blackjackStarted)
+    if (blackjack_started)
     {
         blackjackExit();
-        blackjackStarted = 0;
+        blackjack_started = 0;
     }
 }
 
 static void StartGameplayTest(void)
 {
-    if (!gameplayStarted)
+    if (!gameplay_started)
     {
         for (int row = 0; row < GRID; row++)
         {
             for (int column = 0; column < GRID; column++)
             {
-                gameplayBoardData[row][column] = ' ';
+                gameplay_board_data[row][column] = ' ';
             }
         }
-        gameplayBoardData[0][3] = 'k';
-        gameplayBoardData[7][3] = 'K';
+        gameplay_board_data[0][3] = 'K';
+        gameplay_board_data[7][3] = 'k';
 
-        gameplayBoard = InitBoard(gameplayBoardData);
+        gameplayBoard = InitBoard(gameplay_board_data);
         chessEngine_init(gameplayBoard);
-        card_logic_init();
         gameTurnState = TURN_PLAYER;
         moves = 10;
-        gameplayStarted = 1;
+        tutorial_ability_selected = 0;
+        tutorial_swap_start = 0;
+        tutorial_dragging = 0;
+        tutorial_dragged_card = -1;
+
+        AddPieceToBoard(W_ROOK, 18);
+        AddPieceToBoard(W_BISHOP, 33);
+        AddPieceToBoard(W_KNIGHT, 47);
+        AddPieceToBoard(W_QUEEN, 56);
+        AddPieceToBoard(W_FIRSTPAWN, 62);
+        AddPieceToBoard(B_ROOK, 87);
+        AddPieceToBoard(B_BISHOP, 72);
+        AddPieceToBoard(B_KNIGHT, 42);
+        AddPieceToBoard(B_FIRSTPAWN, 27);
+        gameplay_started = 1;
     }
 }
 
-static void StopGameplayTest(void)
+static void stop_gameplay_test(void)
 {
-    if (gameplayStarted)
+    if (gameplay_started)
     {
-        card_logic_exit();
+        isAOEActive = 0;
+        tutorial_dragging = 0;
+        tutorial_dragged_card = -1;
         chessEngine_exit();
         if (gameplayBoard != NULL)
         {
@@ -279,11 +345,11 @@ static void StopGameplayTest(void)
             free(gameplayBoard);
             gameplayBoard = NULL;
         }
-        gameplayStarted = 0;
+        gameplay_started = 0;
     }
 }
 
-static void DrawModeTabs(float mouseX, float mouseY, int clicked)
+static void draw_mode_tabs(float mouseX, float mouseY, int clicked)
 {
     const char* labels[3] = { "Cards", "Blackjack", "Gameplay" };
     float tabWidth = 180.0f;
@@ -293,6 +359,10 @@ static void DrawModeTabs(float mouseX, float mouseY, int clicked)
     float startX = ((float)CP_System_GetWindowWidth() / 2.0f)
         - ((tabWidth * 3.0f + gap * 2.0f) / 2.0f) + (tabWidth / 2.0f);
 
+    CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
+    CP_Settings_TextSize(30.0f);
+    CP_Settings_RectMode(CP_POSITION_CENTER);
+
     for (int i = 0; i < 3; i++)
     {
         modeButtons[i].label = labels[i];
@@ -300,7 +370,7 @@ static void DrawModeTabs(float mouseX, float mouseY, int clicked)
         modeButtons[i].y = tabY;
         modeButtons[i].width = tabWidth;
         modeButtons[i].height = tabHeight;
-        modeButtons[i].baseColor = i == (int)activeMode
+        modeButtons[i].baseColor = i == (int)active_mode
             ? CP_Color_Create(100, 150, 200, 255)
             : CP_Color_Create(70, 70, 75, 255);
         modeButtons[i].hoverColor = CP_Color_Create(140, 180, 220, 255);
@@ -309,100 +379,344 @@ static void DrawModeTabs(float mouseX, float mouseY, int clicked)
         {
             if (i == HOW_TO_CARDS)
             {
-                StopBlackjackTest();
-                StopGameplayTest();
-                activeMode = HOW_TO_CARDS;
+                stop_blackjack_test();
+                stop_gameplay_test();
+                active_mode = HOW_TO_CARDS;
             }
             else if (i == HOW_TO_BLACKJACK)
             {
-                StopGameplayTest();
-                activeMode = HOW_TO_BLACKJACK;
-                StartBlackjackTest();
+                stop_gameplay_test();
+                active_mode = HOW_TO_BLACKJACK;
+                start_blackjack_test();
             }
             else
             {
-                StopBlackjackTest();
-                activeMode = HOW_TO_GAMEPLAY;
+                stop_blackjack_test();
+                active_mode = HOW_TO_GAMEPLAY;
                 StartGameplayTest();
             }
-            selectedCard = -1;
+            selected_card = -1;
         }
     }
 }
 
-static void DrawCardMode(float windowWidth, float mouseX, float mouseY, int clicked)
+static void draw_card_mode(float windowWidth, float mouseX, float mouseY, int clicked)
 {
     CP_Settings_Fill(CP_Color_Create(160, 160, 165, 255));
     CP_Settings_TextSize(34.0f);
     CP_Font_DrawText("SUMMON ABILITIES", windowWidth / 2.0f, 125.0f);
     CP_Font_DrawText("OTHER ABILITIES", windowWidth / 2.0f, 525.0f);
 
-    if (selectedCard < 0)
+    if (selected_card < 0)
     {
-        int summonSelection = DrawCardRow(summonCards, HOW_TO_SUMMON_COUNT, windowWidth / 2.0f,
+        int summonSelection = draw_card_row(summonCards, HOW_TO_SUMMON_COUNT, windowWidth / 2.0f,
             310.0f, 150.0f, 210.0f, mouseX, mouseY, clicked);
         if (summonSelection >= 0)
         {
-            selectedCard = summonSelection;
-            selectedIsSummon = 1;
+            selected_card = summonSelection;
+            selected_is_summon = 1;
         }
 
-        int otherSelection = DrawCardRow(otherCards, HOW_TO_OTHER_COUNT, windowWidth / 2.0f,
+        int otherSelection = draw_card_row(otherCards, HOW_TO_OTHER_COUNT, windowWidth / 2.0f,
             765.0f, 115.0f, 161.0f, mouseX, mouseY, clicked);
         if (otherSelection >= 0)
         {
-            selectedCard = otherSelection;
-            selectedIsSummon = 0;
+            selected_card = otherSelection;
+            selected_is_summon = 0;
         }
     }
     else
     {
-        DrawDetailPanel();
+        draw_detail_panel();
         if (DrawButton(mouseX, mouseY, closeButton) ||
             CP_Input_KeyTriggered(KEY_ESCAPE))
         {
-            selectedCard = -1;
+            selected_card = -1;
         }
     }
 }
 
-static void DrawBlackjackMode(void)
+static void draw_blackjack_mode(void)
 {
     float windowWidth = (float)CP_System_GetWindowWidth();
     CP_Settings_Fill(CP_Color_Create(160, 160, 165, 255));
     CP_Settings_TextSize(34.0f);
     CP_Font_DrawText("TEST BLACKJACK", windowWidth / 2.0f, 125.0f);
-    StartBlackjackTest();
+    start_blackjack_test();
     blackjackUpdate(windowWidth / 2.0f, windowWidth / 22.0f);
+
+    float mouseX = (float)CP_Input_GetMouseX();
+    float mouseY = (float)CP_Input_GetMouseY();
+    float margin = windowWidth / 50.0f;
+    if (margin < 10.0f) margin = 10.0f;
+    float squareSize = windowWidth / 22.0f;
+    float gap = windowWidth * 0.015f;
+    if (gap < 12.0f) gap = 12.0f;
+    if (gap > 24.0f) gap = 24.0f;
+    float boardRight = windowWidth / 2.0f + 4.0f * squareSize;
+    float availableWidth = windowWidth - margin - boardRight - gap;
+    float top = (float)CP_System_GetWindowHeight() / 35.0f;
+    float bottomMargin = (float)CP_System_GetWindowHeight() / 54.0f;
+    float panelHeight = (float)CP_System_GetWindowHeight() - top - bottomMargin;
+    float panelWidth = panelHeight * 429.0f / 878.0f;
+    if (panelWidth > availableWidth) panelWidth = availableWidth;
+    if (panelWidth < 220.0f) panelWidth = 220.0f;
+    panelHeight = panelWidth * 878.0f / 429.0f;
+    float left = windowWidth - margin - panelWidth;
+    float buttonY = top + panelHeight * 0.94f;
+    float buttonHeight = panelWidth * 0.42f * 131.0f / 399.0f;
+
+    float hitX = left + panelWidth * 0.26f;
+    float hitWidth = panelWidth * 0.42f;
+    float standX = left + panelWidth * 0.74f;
+    float standWidth = panelWidth * 0.42f;
+    float playX = left + panelWidth / 2.0f;
+    float playWidth = panelWidth * 0.90f;
+    int playHover = mouseX >= playX - playWidth / 2.0f &&
+        mouseX <= playX + playWidth / 2.0f &&
+        mouseY >= buttonY - buttonHeight / 2.0f &&
+        mouseY <= buttonY + buttonHeight / 2.0f;
+    int hitHover = mouseX >= hitX - hitWidth / 2.0f &&
+        mouseX <= hitX + hitWidth / 2.0f &&
+        mouseY >= buttonY - buttonHeight / 2.0f &&
+        mouseY <= buttonY + buttonHeight / 2.0f;
+    int standHover = mouseX >= standX - standWidth / 2.0f &&
+        mouseX <= standX + standWidth / 2.0f &&
+        mouseY >= buttonY - buttonHeight / 2.0f &&
+        mouseY <= buttonY + buttonHeight / 2.0f;
+
+    if (blackjackRoundActive())
+    {
+        if (hitHover)
+        {
+            draw_tooltip("HIT", "Draw one more card. Do not exceed 21.");
+        }
+        else if (standHover)
+        {
+            draw_tooltip("STAND", "Keep your current hand and let the dealer finish.");
+        }
+    }
+    else if (blackjackRoundFinished())
+    {
+        if (playHover)
+        {
+            draw_tooltip("TRY AGAIN", "Start another Blackjack round. Winning awards an ability card.");
+        }
+    }
+    else if (playHover)
+    {
+        draw_tooltip("START BLACKJACK",
+            "Start a Blackjack round. Winning awards an ability card.");
+    }
 }
 
-static void DrawGameplayMode(void)
+static void apply_tutorial_ability(abilityID ability, int boardPosition)
 {
+    PIECE_TYPE targetPiece = GetPieceTypeFromBoardPosition(boardPosition);
+
+    if (ability >= ability_summonrook && ability <= ability_summonqueen)
+    {
+        PIECE_TYPE summonPiece = GetPieceByAbilityID(ability);
+        if (targetPiece == EMPTY && isSummonOnValidPosition(boardPosition, summonPiece))
+        {
+            AddPieceToBoard(summonPiece, boardPosition);
+        }
+    }
+    else if (ability >= ability_promotepawn && ability <= ability_promotequeen)
+    {
+        if (targetPiece != EMPTY && targetPiece % 10 != W_KING % 10)
+        {
+            PIECE_TYPE changedPiece = GetPieceByAbilityID(ability, targetPiece);
+            if (changedPiece != EMPTY)
+            {
+                AddPieceToBoard(changedPiece, boardPosition);
+            }
+        }
+    }
+    else if (ability == ability_fireball)
+    {
+        std::list<int> area = GetNeighbourTiles(boardPosition, 1);
+        for (int position : area)
+        {
+            RemovePieceFromBoard(position);
+        }
+    }
+    else if (ability == ability_swap)
+    {
+        if (tutorial_swap_start == 0)
+        {
+            if (targetPiece != EMPTY && targetPiece % 10 != W_KING % 10)
+            {
+                tutorial_swap_start = boardPosition;
+                StartSwap(boardPosition);
+            }
+        }
+        else
+        {
+            if (boardPosition != tutorial_swap_start)
+            {
+                CompleteBotSwap(tutorial_swap_start, boardPosition);
+            }
+            tutorial_swap_start = 0;
+        }
+    }
+    else if (ability == ability_extraturn)
+    {
+        moves++;
+    }
+}
+
+static void draw_tutorial_card_tray(Board_Settings boardSettings)
+{
+    static const abilityID tutorialAbilities[13] =
+    {
+        ability_summonrook, ability_summonbishop, ability_summonpawn,
+        ability_summonknight, ability_summonqueen,
+        ability_fireball, ability_swap, ability_extraturn,
+        ability_promotepawn, ability_promoterook, ability_promotebishop,
+        ability_promoteknight, ability_promotequeen
+    };
+
+    float mouseX = (float)CP_Input_GetMouseX();
+    float mouseY = (float)CP_Input_GetMouseY();
+    int mouseTriggered = CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT);
+    int mouseReleased = CP_Input_MouseReleased(MOUSE_BUTTON_LEFT);
+    float cardWidth = 72.0f;
+    float cardHeight = 100.0f;
+    float gap = 8.0f;
+    float trayWidth = (13.0f * cardWidth) + (12.0f * gap);
+    float firstX = ((float)CP_System_GetWindowWidth() / 2.0f) - (trayWidth / 2.0f) + (cardWidth / 2.0f);
+    float cardY = (float)CP_System_GetWindowHeight() - 155.0f;
+    gameplay_tooltip_title = NULL;
+    gameplay_tooltip_detail[0] = '\0';
+
+    CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
+    for (int i = 0; i < 13; i++)
+    {
+        how_to_card* card = i < HOW_TO_SUMMON_COUNT
+            ? &summonCards[i]
+            : &otherCards[i - HOW_TO_SUMMON_COUNT];
+        float cardX = firstX + i * (cardWidth + gap);
+        int over = card_selection(cardX, cardY, cardWidth, cardHeight, mouseX, mouseY);
+
+        if (tutorial_dragging && tutorial_dragged_card == i)
+        {
+            CP_Settings_Fill(CP_Color_Create(255, 210, 100, 255));
+            CP_Settings_Stroke(CP_Color_Create(255, 210, 100, 255));
+            CP_Settings_StrokeWeight(4.0f);
+        }
+        else if (over)
+        {
+            CP_Settings_Fill(CP_Color_Create(180, 180, 190, 255));
+            CP_Settings_Stroke(CP_Color_Create(255, 255, 255, 255));
+            CP_Settings_StrokeWeight(2.0f);
+        }
+        else
+        {
+            CP_Settings_NoStroke();
+        }
+
+        if (card->image != NULL)
+        {
+            CP_Image_Draw(card->image, cardX, cardY, cardWidth, cardHeight, 255);
+        }
+
+        if (over && !tutorial_dragging)
+        {
+            gameplay_tooltip_title = card->name;
+            if (card->cooldown[0] != '\0')
+            {
+                sprintf_s(gameplay_tooltip_detail, sizeof(gameplay_tooltip_detail), "%s  %s",
+                    card->detail, card->cooldown);
+            }
+            else
+            {
+                sprintf_s(gameplay_tooltip_detail, sizeof(gameplay_tooltip_detail), "%s", card->detail);
+            }
+        }
+
+        if (over && mouseTriggered && !tutorial_dragging)
+        {
+            tutorial_selected_ability = tutorialAbilities[i];
+            tutorial_ability_selected = 1;
+            tutorial_dragged_card = i;
+            tutorial_dragging = 1;
+            if (tutorialAbilities[i] != ability_swap)
+            {
+                tutorial_swap_start = 0;
+            }
+        }
+    }
+
+    if (tutorial_dragging)
+    {
+        how_to_card* draggedCard = tutorial_dragged_card < HOW_TO_SUMMON_COUNT
+            ? &summonCards[tutorial_dragged_card]
+            : &otherCards[tutorial_dragged_card - HOW_TO_SUMMON_COUNT];
+        if (draggedCard->image != NULL)
+        {
+            CP_Image_Draw(draggedCard->image, mouseX, mouseY, cardWidth * 1.15f, cardHeight * 1.15f, 255);
+        }
+
+        if (tutorial_selected_ability <= ability_summonqueen)
+        {
+            DrawPiece(GetPieceByAbilityID(tutorial_selected_ability), boardSettings.squareSize, mouseX, mouseY, 0);
+            DrawValidSummonArea(boardSettings, GetPieceByAbilityID(tutorial_selected_ability));
+        }
+        else if (tutorial_selected_ability == ability_fireball)
+        {
+            isAOEActive = 1;
+        }
+
+        if (mouseReleased)
+        {
+            int boardPosition = MouseToBoardPosition(boardSettings, mouseX, mouseY);
+            if (boardPosition != 0)
+            {
+                apply_tutorial_ability(tutorial_selected_ability, boardPosition);
+            }
+            tutorial_dragging = 0;
+            tutorial_dragged_card = -1;
+            isAOEActive = 0;
+        }
+    }
+    else
+    {
+        isAOEActive = 0;
+    }
+
+}
+
+static void draw_gameplay_mode(void)
+{
+    float windowWidth = (float)CP_System_GetWindowWidth();
     CP_Settings_Fill(CP_Color_Create(160, 160, 165, 255));
     CP_Settings_TextSize(34.0f);
-    CP_Font_DrawText("TEST CARD EFFECTS", (float)CP_System_GetWindowWidth() / 2.0f, 125.0f);
+    CP_Font_DrawText("TEST CARD EFFECTS", windowWidth / 2.0f, 125.0f);
     StartGameplayTest();
 
     Board_Settings tutorialBoardSettings = {};
     tutorialBoardSettings.squareSize = 70.0f;
-    tutorialBoardSettings.positionX = (float)CP_System_GetWindowWidth() / 2.0f;
-    tutorialBoardSettings.positionY = 420.0f;
+    tutorialBoardSettings.positionX = windowWidth / 2.0f;
+    tutorialBoardSettings.positionY = 390.0f;
 
     chessEngine_update(tutorialBoardSettings);
-    card_logic_update(tutorialBoardSettings, 1);
+    draw_tutorial_card_tray(tutorialBoardSettings);
 }
 
 void how_to_play_init(void)
 {
     CP_System_SetWindowTitle("How to Play");
-    howToFont = CP_Font_Load("Assets/Exo2-Regular.ttf");
-    CP_Font_Set(howToFont);
-    selectedCard = -1;
-    selectedIsSummon = 0;
-    activeMode = HOW_TO_CARDS;
-    blackjackStarted = 0;
-    gameplayStarted = 0;
-    LoadCards();
+    how_to_font = CP_Font_Load("Assets/Exo2-Regular.ttf");
+    CP_Font_Set(how_to_font);
+    selected_card = -1;
+    selected_is_summon = 0;
+    active_mode = HOW_TO_CARDS;
+    blackjack_started = 0;
+    gameplay_started = 0;
+    tutorial_dragging = 0;
+    tutorial_dragged_card = -1;
+    load_cards();
 
     backButton.label = "Back";
     backButton.x = 110.0f;
@@ -438,26 +752,33 @@ void how_to_play_update(void)
         CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
     }
 
-    if (activeMode == HOW_TO_CARDS)
+    if (active_mode == HOW_TO_CARDS)
     {
-        DrawCardMode(windowWidth, mouseX, mouseY, clicked);
+        draw_card_mode(windowWidth, mouseX, mouseY, clicked);
     }
-    else if (activeMode == HOW_TO_BLACKJACK)
+    else if (active_mode == HOW_TO_BLACKJACK)
     {
-        DrawBlackjackMode();
+        draw_blackjack_mode();
     }
     else
     {
-        DrawGameplayMode();
+        draw_gameplay_mode();
     }
 
-    DrawModeTabs(mouseX, mouseY, clicked);
+    draw_mode_tabs(mouseX, mouseY, clicked);
+
+    if (active_mode == HOW_TO_GAMEPLAY &&
+        gameplay_tooltip_title != NULL &&
+        !tutorial_dragging)
+    {
+        draw_tooltip(gameplay_tooltip_title, gameplay_tooltip_detail);
+    }
 }
 
 void how_to_play_exit(void)
 {
-    StopBlackjackTest();
-    StopGameplayTest();
+    stop_blackjack_test();
+    stop_gameplay_test();
 
     for (int i = 0; i < HOW_TO_SUMMON_COUNT; i++)
     {
@@ -469,5 +790,5 @@ void how_to_play_exit(void)
         CP_Image_Free(otherCards[i].image);
         otherCards[i].image = NULL;
     }
-    CP_Font_Free(howToFont);
+    CP_Font_Free(how_to_font);
 }
