@@ -204,9 +204,15 @@ void vsplayergame_update()
 	// HEALTH =======================================================================================
 	// Player 1 health
 	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH / 2 - BG_PADDING / 2, CP_System_GetWindowHeight() / 2 + BG_PADDING, 0);
+	CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
+	CP_Settings_TextSize(80.0f);
+	CP_Font_DrawText("BLACK'S", CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH / 2 - BG_PADDING / 2 - 110.0f, CP_System_GetWindowHeight() / 2 + BG_PADDING + 110.0f);
 	
 	// Player 2 health
 	DrawHealth(whiteMoves, BG_UTILS_HLTH_WIDTH / 2 + BG_PADDING / 2, CP_System_GetWindowHeight() / 2 + BG_PADDING, 1);
+	CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
+	CP_Settings_TextSize(80.0f);
+	CP_Font_DrawText("WHITE'S", BG_UTILS_HLTH_WIDTH / 2 + BG_PADDING / 2 + 110.0f, CP_System_GetWindowHeight() / 2 + BG_PADDING + 110.0f);
 
 	DrawMoves(gameTurnState == TURN_PLAYER ? blackMoves : whiteMoves, gameTurnState == TURN_PLAYER ? CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH + BG_PADDING * 0.5f :
 		BG_UTILS_HLTH_WIDTH - BG_PADDING * 0.6f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 0.8f);

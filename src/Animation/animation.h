@@ -67,5 +67,6 @@ void Discard_Anim_Update(bool inZone);
 void Discard_Anim(float cardX, float cardY, Card heldcard);
 void Discard_Anim_Reset(void);
 
+float easeInOut(float time);
 float easeOutCubic(float time);
 void Draw_Swap_Icon(float size, bool overPiece);

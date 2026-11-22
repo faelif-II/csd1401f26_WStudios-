@@ -269,9 +269,6 @@ void DrawHealth(int health, int posX, int posY, int isSecondPlayer = 0)
 
 		CP_Image_Draw(bgHealRFill, posX, posY, BG_UTILS_HLTH_WIDTH, BG_UTILS_HLTH_HEIGHT, 255);
 		CP_Image_Draw(bgHealRBorder, posX, posY, BG_UTILS_HLTH_WIDTH, BG_UTILS_HLTH_HEIGHT, 255);
-		CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
-		CP_Settings_TextSize(80.0f);
-		CP_Font_DrawText("BLACK", posX - 110.0f, posY + 110.0f);
 	}
 	else
 	{
@@ -328,9 +325,6 @@ void DrawHealth(int health, int posX, int posY, int isSecondPlayer = 0)
 
 		CP_Image_Draw(bgHealLFill, posX, posY, BG_UTILS_HLTH_WIDTH, CP_Image_GetHeight(bgHealLFill), 255);
 		CP_Image_Draw(bgHealLBorder, posX, posY, BG_UTILS_HLTH_WIDTH, CP_Image_GetHeight(bgHealLBorder), 255);
-		CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
-		CP_Settings_TextSize(80.0f);
-		CP_Font_DrawText("WHITE", posX + 110.0f, posY + 110.0f);
 	}
 
 	if (timer > 0)

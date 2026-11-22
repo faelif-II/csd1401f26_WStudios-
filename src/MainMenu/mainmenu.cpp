@@ -160,7 +160,6 @@ void main_menu_update(void)
                 else if (i == 4)
                 {
                     showExitConfirmation = true;
-                    CP_Engine_Terminate();
                 }
                 else
                 {
