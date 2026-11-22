@@ -254,9 +254,9 @@ void Card_Weight(int lowerLimit = 0, int upperLimit = deck_size - 1)
 
 //Queue the ability card animation , return true if it was added
 //Only read handsize here so a normal int is enough
-static bool Draw_To_Hand(int handsize, float center_x, float rest_y, bool automatic = false)
+static bool Draw_To_Hand(int handsize, float center_x, float rest_y, bool automatic = false, int owner = 0)
 {
-	int waiting = Cards_In_Queue(); // number of cards in draw queue
+	int waiting = Cards_In_Queue(owner); // number of cards in draw queue
 	if (handsize + waiting >= max_handsize || isSwapping)
 	{
 		return false; //Hand is full so keep the reward waiting
@@ -266,7 +266,7 @@ static bool Draw_To_Hand(int handsize, float center_x, float rest_y, bool automa
 	float next_x[max_handsize] = {};
 	Layout(next_x, handsize + waiting + 1, center_x);
 	float target_x = next_x[handsize + waiting]; //Put the new card after cards already held or waiting
-	return Start_Draw(handsize, target_x, rest_y, deck[drawn], automatic);
+	return Start_Draw(handsize, target_x, rest_y, deck[drawn], automatic, owner);
 }
 
 
@@ -553,7 +553,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 		}
 	}
 
-	if (gameTurnState != TURN_PLAYER && !singlePlayer) { // player turn logic
+	if (gameTurnState != TURN_PLAYER) { // player turn logic
 		Layout(x, current_handsize, primaryuser.x);
 		for (int i = 0; i < current_handsize; i++) {
 			CP_Image_Draw(back, x[i], height, cardwidth, cardheight, 255);
@@ -592,7 +592,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	//Remove 1 waiting reward only after its animation was added
 	if (pending_blackjack_draws > 0)
 	{
-		if (Draw_To_Hand(current_handsize, primaryuser.x, primaryuser.y) == true)
+		if (Draw_To_Hand(current_handsize, primaryuser.x, primaryuser.y, 0) == true)
 		{
 			pending_blackjack_draws--;
 		}
@@ -601,7 +601,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	//Store the landed card here when its animation finishes
 	Card landed;
 	//If animation finished , put the landed card in this player's hand
-	if (Update_Draw(&landed) == true) { // card has landed in hand
+	if (Update_Draw(&landed, 0) == true) { // card has landed in hand
 		//Add the card to primary hand's next empty slot
 		primaryhand[current_handsize] = landed; // increment handsize by adding drawn card
 		//Increase hand size after adding the card
@@ -609,7 +609,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	}
 
 	int layout_count = current_handsize;
-	if (Card_Arriving() == true)
+	if (Card_Arriving(0) == true)
 	{
 		layout_count++; //Leave 1 slot for the ability card still moving
 	}
@@ -769,18 +769,18 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 	}
 	
 
-		// Draw Pending card counters
-		if (pending_blackjack_draws_secondary && !automaticReward)
-		{
-			float posX = secondaryuser.x - cardwidth - BG_PADDING;
-			float posY = secondaryuser.y - cardheight / 2 - BG_PADDING / 2;
-			CP_Image_Draw(bgExtraDraw, posX, posY, CP_Image_GetWidth(bgExtraDraw), CP_Image_GetHeight(bgExtraDraw), 255);
-			char buffer[3];
-			sprintf_s(buffer, 3, "%d", pending_blackjack_draws_secondary);
-			CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
-			CP_Settings_TextSize(70.0f);
-			CP_Font_DrawText(buffer, posX, posY);
-		}
+	// Draw Pending card counters
+	if (pending_blackjack_draws_secondary && !automaticReward)
+	{
+		float posX = secondaryuser.x - cardwidth - BG_PADDING;
+		float posY = secondaryuser.y - cardheight / 2 - BG_PADDING / 2;
+		CP_Image_Draw(bgExtraDraw, posX, posY, CP_Image_GetWidth(bgExtraDraw), CP_Image_GetHeight(bgExtraDraw), 255);
+		char buffer[3];
+		sprintf_s(buffer, 3, "%d", pending_blackjack_draws_secondary);
+		CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+		CP_Settings_TextSize(70.0f);
+		CP_Font_DrawText(buffer, posX, posY);
+	}
 
 
 	//The secondary hand also returns early off turn , its pending wins wait for TURN_OPPONENT
@@ -827,7 +827,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 	//Remove 1 waiting reward only after its animation was added
 	if (pending_blackjack_draws_secondary > 0)
 	{
-		if (Draw_To_Hand(current_handsize_secondary, secondaryuser.x, secondaryuser.y, automaticReward) == true)
+		if (Draw_To_Hand(current_handsize_secondary, secondaryuser.x, secondaryuser.y, automaticReward, 1) == true)
 		{
 			pending_blackjack_draws_secondary--;
 		}
@@ -836,7 +836,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 	//Store the landed card here when its animation finishes
 	Card landed;
 	//If animation finished , put the landed card in this player's hand
-	if (Update_Draw(&landed) == true) {
+	if (Update_Draw(&landed, 1) == true) {
 		//Add the card to secondary hand's next empty slot
 		secondaryhand[current_handsize_secondary] = landed;
 		//Increase hand size after adding the card
@@ -844,7 +844,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 	}
 
 	int layout_count = current_handsize_secondary;
-	if (Card_Arriving() == true)
+	if (Card_Arriving(1) == true)
 	{
 		layout_count++; //Leave 1 slot for the card moving into secondary hand
 	}
@@ -969,7 +969,9 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 	bool overPiece = hoverPos && GetPieceTypeFromBoardPosition(hoverPos) != EMPTY;
 	Draw_Swap_Icon(boardSettings.squareSize * 0.9f, overPiece);
 
-	Draw_Anim();
+	if (!automaticReward) {
+		Draw_Anim();
+	}
 
 	Generate_AddPopup(CP_Random_RangeFloat(-10,10) + secondarydiscard.x, CP_Random_RangeFloat(-10, 10) + secondarydiscard.y, 60.0f, 50.0f, 2.0f, CP_Color_Create(209, 160, 91, 255));
 	Generate_Cross(boardSettings.positionX, boardSettings.positionY + (GRID / 2) * boardSettings.squareSize, 60.0f, GRID * boardSettings.squareSize, 8, 100.0f, 3.0f, CP_Color_Create(163, 73, 164, 120), isExtraTurnActive);

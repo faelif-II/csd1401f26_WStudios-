@@ -278,7 +278,7 @@ drawAnimation Update_Draw(drawAnimation animation)
 }
 
 //Draw the card currently animating
-void Draw_Anim(drawAnimation animation)
+void Draw_Anim_2(drawAnimation animation)
 {
     if (animation.count == 0)
     {
@@ -356,7 +356,7 @@ float Update_Dropdown(float panelProgress, bool panelOpen)
 }
 
 
-bool Start_Draw(int handsize, float target_x, float target_y, Card drawn, bool automatic)
+bool Start_Draw(int handsize, float target_x, float target_y, Card drawn, bool automatic, int owner)
 {
     if (handsize >= max_handsize)
     {
@@ -378,6 +378,7 @@ bool Start_Draw(int handsize, float target_x, float target_y, Card drawn, bool a
     request.fromWidth = cardwidth;
     request.toWidth = cardwidth;
     request.heightRatio = cardheight / cardwidth;
+    request.owner = owner;
     int cardsBefore = abilityAnimation.count;
     abilityAnimation = Start_Draw(abilityAnimation, request); 
     return abilityAnimation.count > cardsBefore; 
@@ -389,9 +390,22 @@ int Cards_In_Queue()
     return Cards_In_Queue(abilityAnimation);
 }
 
-bool Card_Arriving()
+
+int Cards_In_Queue(int owner)
 {
-    return abilityAnimation.count > 0 && abilityAnimation.stage == 3;
+    int mine = 0;
+    for (int i = 0; i < abilityAnimation.count; i++) {
+        if (abilityAnimation.queue[i].owner == owner) {
+            mine++;
+        }
+    }
+    return mine;
+}
+
+
+bool Card_Arriving(int owner)
+{
+    return abilityAnimation.count > 0 && abilityAnimation.stage == 3 && abilityAnimation.queue[0].owner == owner;
 }
 
 
@@ -401,9 +415,9 @@ void Reset_Draw()
 }
 
 
-bool Update_Draw(Card* landed)
+bool Update_Draw(Card* landed, int owner)
 {
-    if (abilityAnimation.count == 0)
+    if (abilityAnimation.count == 0 || abilityAnimation.queue[0].owner != owner)
     {
         return false;
     }
@@ -421,7 +435,11 @@ bool Update_Draw(Card* landed)
 
 void Draw_Anim()
 {
-    Draw_Anim(abilityAnimation);
+    if (abilityAnimation.count > 0 && abilityAnimation.queue[0].automatic == true) { // checks whether there is a card in draw queue and if the card being drawn is the bots or players
+        return;                                                                      // bots card are set to automatic == true, so no drawing animation plays
+    }
+
+    Draw_Anim_2(abilityAnimation);
 }
 
 

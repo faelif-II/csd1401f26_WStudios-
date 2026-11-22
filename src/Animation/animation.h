@@ -13,7 +13,7 @@ struct drawRequest
     bool revealCard;     //True flips dealer first card at its current position
     bool hiddenCard;     //True keeps the card face down while moving
     bool abilityCard;    //True for ability animation , false for Blackjack animation
-    bool automatic;       //True when the card should move to the hand without a click
+    bool automatic;      //True when the card should move to the hand without a click
     float fromX;         //Starting centre X
     float fromY;         //Starting centre Y
     float flipX;         //X where card flips
@@ -23,6 +23,7 @@ struct drawRequest
     float fromWidth;     //Card width at start
     float toWidth;       //Card width when it reaches the hand
     float heightRatio;   //Card height = width x this value
+    int owner;           //Checks the card belongs to who, 0 = primary hand, 1 = secondary hand
 };
 
 //Each Blackjack has its own animation data , ability cards have a separate copy
@@ -42,7 +43,7 @@ extern bool complete; // check for completion of card drawing animation, used in
 drawAnimation Start_Draw(drawAnimation animation, drawRequest request);
 //Count goes down when an animation finishes
 drawAnimation Update_Draw(drawAnimation animation);
-void Draw_Anim(drawAnimation animation);
+void Draw_Anim_2(drawAnimation animation);
 int Cards_In_Queue(drawAnimation animation);
 drawAnimation Reset_Draw(drawAnimation animation);
 
@@ -51,12 +52,13 @@ drawAnimation Reset_Draw(drawAnimation animation);
 float Update_Dropdown(float panelProgress, bool panelOpen);
 
 //These versions use the ability state kept inside animation.cpp
-bool Start_Draw(int handsize, float target_x, float target_y, Card drawn, bool automatic = false);
-bool Card_Arriving(); //True only while the active ability card is travelling into its hand
+bool Start_Draw(int handsize, float target_x, float target_y, Card drawn, bool automatic = false, int owner = 0);
+bool Card_Arriving(int owner); //True only while the active ability card is travelling into its hand
 void Reset_Draw();
 int Cards_In_Queue();
-bool Update_Draw(Card* landed);
+bool Update_Draw(Card* landed, int owner);
 void Draw_Anim();
+int Cards_In_Queue(int owner); // counts the number of cards in the draw queue that belong to a particular hand
 
 void Discard_Anim_Update(bool inZone);
 void Discard_Anim(float cardX, float cardY, Card heldcard);

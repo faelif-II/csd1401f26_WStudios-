@@ -1027,7 +1027,7 @@ static void drawGame(blackjackGame game, blackjackLayout layout)
     drawPlayerHand(game, layout);
 
     drawBlackjackDeck(layout);
-    Draw_Anim(game.animation);
+    Draw_Anim_2(game.animation);
     drawBlackjackScores(game, layout);
     drawBlackjackCoins(game, layout);
     drawBlackjackControls(game, layout);
