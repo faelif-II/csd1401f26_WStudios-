@@ -10,6 +10,7 @@ struct drawRequest
     CP_Image backImage;  //Card back image
     bool dealerCard;     //True for dealer card , false for player card
     int cardIndex;       //Hand array index , 0 is the first card
+    int blackjackHandIndex; //Blackjack only , 0 is first hand and 1 is split hand
     bool revealCard;     //True flips dealer first card at its current position
     bool hiddenCard;     //True keeps the card face down while moving
     bool abilityCard;    //True for ability animation , false for Blackjack animation
@@ -44,6 +45,8 @@ drawAnimation Start_Draw(drawAnimation animation, drawRequest request);
 //Count goes down when an animation finishes
 drawAnimation Update_Draw(drawAnimation animation);
 void Draw_Anim_2(drawAnimation animation);
+//Blackjack passes its fade opacity , ability cards use 255 by default
+void Draw_Anim(drawAnimation animation, int opacity = 255);
 int Cards_In_Queue(drawAnimation animation);
 drawAnimation Reset_Draw(drawAnimation animation);
 

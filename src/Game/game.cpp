@@ -287,7 +287,7 @@ void game_update()
 	// CHESS PROMOTION DRAWING ==================================================================
 
 	//Update Blackjack beside the board , draw it last so it stays on top
-	blackjackUpdate(vsBotBoardSettings.positionX, vsBotBoardSettings.squareSize);
+	blackjackUpdate();
 
 	DrawGameMessages();
 

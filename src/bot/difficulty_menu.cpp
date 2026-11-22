@@ -43,7 +43,7 @@ void difficulty_menu_init(void)
 
 void difficulty_menu_update(void)
 {
-    CP_Graphics_ClearBackground(CP_Color_Create(40, 40, 45, 255));
+    CP_Graphics_ClearBackground(CP_Color_Create(43, 23, 23, 255));
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
     CP_Settings_RectMode(CP_POSITION_CENTER);
     

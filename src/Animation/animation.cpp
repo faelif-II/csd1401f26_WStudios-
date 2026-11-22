@@ -279,6 +279,7 @@ drawAnimation Update_Draw(drawAnimation animation)
 
 //Draw the card currently animating
 void Draw_Anim_2(drawAnimation animation)
+void Draw_Anim(drawAnimation animation, int opacity)
 {
     if (animation.count == 0)
     {
@@ -328,7 +329,7 @@ void Draw_Anim_2(drawAnimation animation)
         return; //Skip drawing if the image is missing or width is 0
     }
     CP_Settings_ImageMode(CP_POSITION_CENTER);
-    CP_Image_Draw(image, x, y, width, height, 255);
+    CP_Image_Draw(image, x, y, width, height, opacity);
 }
 
 //Blackjack only , move the tab open or closed

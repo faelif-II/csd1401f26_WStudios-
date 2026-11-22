@@ -15,8 +15,6 @@
 //Max 5 cards per hand , deck has 52 cards with 4 of each rank
 static const int maxHandSize = 5;
 static const int deckSize = 52;
-//Dealer stops at this score or when it has 5 cards
-static const int dealerStandScore = 20;
 //Set how many seconds the result takes to fade
 static const float resultFadeSeconds = 3.0f;
 static float oneGameTimer = 0.0f;
@@ -34,6 +32,7 @@ struct blackjackGame
     bool roundActive;         //True means Blackjack is still being played
     bool panelOpen;      //True to open the tab , false to close it
     float panelProgress; //0 means closed , 1 means fully open
+    float contentProgress; //0 means invisible , 1 means the inside elements are fully visible
     //panelOpen sets open or close , panelProgress stores how far it has moved
     int coins;                    //Amount of coins this player has
     int rewardPlayerId;        //Set which player gets the ability card
@@ -59,6 +58,18 @@ struct blackjackGame
     button hitButton;        //Hit button to draw another card
     button standButton;      //Stand button for dealer to finish drawing
     button playAgainButton;  //Start or Try Again button , needs at least 1 coin
+    bool hasSplit;             //True after splitting once in this round
+    int splitCards[maxHandSize]; //Cards in the second player hand
+    int splitTotal;            //Score of the second hand
+    int splitCardCount;        //Second hand cards including cards still moving
+    int splitVisibleCount;     //Second hand cards that finished moving
+    bool playerHandFinished;   //First hand stood or went above 21
+    bool splitHandFinished;    //Second hand stood or went above 21
+    bool splitHandLost;        //Fade the second hand if it lost
+    int winStreak;             //Consecutive winning rounds , a draw keeps this value
+    button splitButton;       //Split the original pair into two hands
+    button splitHitButton;    //Hit for the second hand
+    button splitStandButton;  //Stand for the second hand
 };
 
 //Two structs created for each player , primary & secondary
@@ -122,6 +133,18 @@ static void shuffleDeck(int deck[deckSize])
     //Swapping only changes positions , there are still 4 of each rank
 }
 
+//Keep the remaining cards , only shuffle again after all 52 cards were drawn
+//Return the next card position so the caller can save it
+static int checkDeck(int deck[deckSize], int nextDeckIndex)
+{
+    if (nextDeckIndex >= deckSize)
+    {
+        shuffleDeck(deck); //Shuffle the deck
+        nextDeckIndex = 0; //Check the upcoming card
+    }
+    return nextDeckIndex;
+}
+
 
 //Calculate the score for the current hand.
 static int calculateTotal(const int cards[maxHandSize], int cardCount, int firstCard)
@@ -171,28 +194,26 @@ static void drawBlackjackImage(CP_Image image, float x, float y, float width, fl
 }
 
 //Draw the card image , fade it if that hand lost
-static void drawPlayingCard(int card, float x, float y, float cardWidth, float cardHeight, bool handLost)
+static void drawPlayingCard(int card, float x, float y, float cardWidth, float cardHeight, bool handLost, int opacity)
 {
 
-    int imageRank = card; 
-    if (imageRank > 10)
+    if (card > 10)
     {
-        imageRank = 10; //Use the 10 image for Jack , Queen and King
+        card = 10; //Use the 10 image for Jack , Queen and King
     }
-    int opacity = 255; //255 is set to fully visible 
     if (handLost == true)
     {
-        opacity = 160; //Hand will be faded
+        opacity = opacity * 160 / 255; //Keep the losing hand faded during the fade in too
     }
     CP_Settings_ImageMode(CP_POSITION_CENTER);
-    CP_Image_Draw(blackjackCardImages[imageRank], x, y, cardWidth, cardHeight, opacity);
+    CP_Image_Draw(blackjackCardImages[card], x, y, cardWidth, cardHeight, opacity);
 }
 
 //Draw the card back for the deck or hidden dealer card
-static void drawCardBack(float x, float y, float cardWidth, float cardHeight)
+static void drawCardBack(float x, float y, float cardWidth, float cardHeight, int opacity)
 {
     CP_Settings_ImageMode(CP_POSITION_CENTER);
-    CP_Image_Draw(blackjackBackImage, x, y, cardWidth, cardHeight, 255);
+    CP_Image_Draw(blackjackBackImage, x, y, cardWidth, cardHeight, opacity);
 }
 
 //Struct for the positions and sizes for one Blackjack tab
@@ -216,73 +237,25 @@ struct blackjackLayout
     float textScale;    //Text size scale , 1 when tab width is 429
 };
 
-//Fit Blackjack beside the board , keep the image ratio of 429 x 878
-static blackjackLayout setupBlackjackLayout(bool leftSide, float boardCenterX, float squareSize)
+//Fixed layout for the 1920 x 1080 window , keep the image ratio of 429 x 878
+static blackjackLayout setupBlackjackLayout(bool leftSide)
 {
     blackjackLayout layout = {};
-    float margin = CP_System_GetWindowWidth() / 50.0f;
-    if (margin < 10.0f)
-    {
-        margin = 10.0f;
-    }
-    float gapFromBoard = CP_System_GetWindowWidth() * 0.015f;
-    if (gapFromBoard < 12.0f)
-    {
-        gapFromBoard = 12.0f;
-    }
-    if (gapFromBoard > 24.0f)
-    {
-        gapFromBoard = 24.0f;
-    }
-
-    //Board has 8 squares , so half the board is 4 squares
-    float halfBoardWidth = 4.0f * squareSize;
-    float boardLeft = boardCenterX - halfBoardWidth;
-    float boardRight = boardCenterX + halfBoardWidth;
-    float availableWidth;
-    if (leftSide == true)
-    {
-        availableWidth = boardLeft - gapFromBoard - margin;
-    }
-    else
-    {
-        availableWidth = CP_System_GetWindowWidth() - margin - boardRight - gapFromBoard;
-    }
-    //At height 1080 , 1080 / 35 leaves 31 above and 1080 / 54 leaves 20 below
-    layout.top = 20.0f; //CP_System_GetWindowHeight() / 35.0f;
-    //float bottomMargin = // CP_System_GetWindowHeight() / 54.0f;
-    layout.height = CP_System_GetWindowHeight(); //- layout.top;
-    layout.width = layout.height * 429.0f / 878.0f;
-    if (layout.width > availableWidth)
-    {
-        layout.width = availableWidth;
-    }
-    //Set a minimum width so Blackjack does not get too narrow
-    float minimumWidth = 220.0f;
-    if (twoPlayerMode == true)
-    {
-        minimumWidth = 140.0f;
-    }
-    if (layout.width < minimumWidth)
-    {
-        layout.width = minimumWidth;
-    }
+    //460 pixels wide leaves room beside both versions of the chessboard
+    layout.width = 460.0f;
+    layout.top = 0.0f;
     //Calculate height from width so the image keeps its shape
     layout.height = layout.width * 878.0f / 429.0f;
-    layout.left = CP_System_GetWindowWidth() - margin - layout.width;
+    layout.left = 1920.0f - 20.0f - layout.width; //20 pixels from the right edge
     if (leftSide == true)
     {
-        layout.left = margin;
+        layout.left = 20.0f;
     }
     layout.centerX = layout.left + layout.width / 2.0f;
     layout.textScale = layout.width / 429.0f;
 
     //Leave space for the labels and cards inside the borders
-    layout.cardWidth = CP_System_GetWindowHeight() / 9.5f;
-    if (layout.cardWidth > layout.height / 9.5f)
-    {
-        layout.cardWidth = layout.height / 9.5f;
-    }
+    layout.cardWidth = 110.0f;
     layout.deckWidth = layout.width * 0.21f;
     //Get each Y using the tab top plus part of its height
     layout.dealerTitleY = layout.top + layout.height * 0.21f;
@@ -302,35 +275,86 @@ static blackjackLayout setupBlackjackLayout(bool leftSide, float boardCenterX, f
     return layout;
 }
 
+//Only the original two equal-value cards can split , and only once
+static bool canSplit(blackjackGame game)
+{
+    if (game.roundActive == false || game.hasSplit == true ||
+        game.playerHandFinished == true || game.playerCardCount != 2 || game.animation.count > 0)
+    {
+        return false;
+    }
+    //The single-player bot keeps its original rules
+    if (twoPlayerMode == false && game.rewardPlayerId == 0)
+    {
+        return false;
+    }
+    //The two stored ranks must match , so 10 , Jack , Queen and King stay separate
+    return game.playerCards[0] == game.playerCards[1];
+}
+
 //Set button positions and sizes for drawing and clicking
 static blackjackGame setupBlackjackButtons(blackjackGame game, blackjackLayout layout, bool leftSide)
 {
     game.tab.label = ""; //Leave text empty because the Draw Blackjack tab uses an image
-    game.tab.width = layout.width * 0.28f;
-    game.tab.height = game.tab.width * 90.0f / 130.0f;
-    game.tab.x = layout.left + layout.width * 0.76f;
+    game.tab.width = 130.0f;
+    game.tab.height = 90.0f;
+    game.tab.x = layout.left + 330.0f; //Leave room for the pause icon on the right
     if (leftSide == true)
     {
-        game.tab.x = layout.left + layout.width * 0.24f;
+        game.tab.x = layout.left + 110.0f;
     }
-    game.tab.y = layout.top + game.tab.height * 0.30f;
+    game.tab.y = game.tab.height / 2.0f; //Half the height puts the tab's top edge at 0
 
     game.hitButton.label = "HIT";
-    game.hitButton.x = layout.left + layout.width * 0.26f;
     game.hitButton.y = layout.buttonY;
-    game.hitButton.width = layout.width * 0.42f;
     game.hitButton.height = layout.buttonHeight;
 
     game.standButton.label = "STAND";
-    game.standButton.x = layout.left + layout.width * 0.74f;
     game.standButton.y = layout.buttonY;
-    game.standButton.width = layout.width * 0.42f;
     game.standButton.height = layout.buttonHeight;
 
     game.playAgainButton.x = layout.centerX;
     game.playAgainButton.y = layout.buttonY;
     game.playAgainButton.width = layout.width * 0.90f;
     game.playAgainButton.height = layout.buttonHeight;
+
+    if (canSplit(game) == true)
+    {
+        //Make room for three buttons while Split is available
+        game.splitButton.label = "SPLIT";
+        game.splitButton.x = layout.left + layout.width * 0.81f;
+        game.splitButton.y = layout.buttonY;
+        game.splitButton.width = layout.width * 0.26f;
+        game.splitButton.height = layout.buttonHeight;
+        game.hitButton.x = layout.left + layout.width * 0.19f;
+        game.standButton.x = layout.centerX;
+        game.hitButton.width = layout.width * 0.26f;
+        game.standButton.width = layout.width * 0.26f;
+    }
+    else if (game.hasSplit == true)
+    {
+        //Each column has its own Hit and Stand button
+        game.hitButton.label = "HIT 1";
+        game.standButton.label = "STAND 1";
+        game.hitButton.x = layout.left + layout.width * 0.14f;
+        game.standButton.x = layout.left + layout.width * 0.36f;
+        game.hitButton.width = layout.width * 0.20f;
+        game.standButton.width = layout.width * 0.20f;
+        game.splitHitButton.label = "HIT 2";
+        game.splitStandButton.label = "STAND 2";
+        game.splitHitButton.x = layout.left + layout.width * 0.64f;
+        game.splitStandButton.x = layout.left + layout.width * 0.86f;
+        game.splitHitButton.y = game.splitStandButton.y = layout.buttonY;
+        game.splitHitButton.width = game.splitStandButton.width = layout.width * 0.20f;
+        game.splitHitButton.height = game.splitStandButton.height = layout.buttonHeight;
+    }
+    else
+    {
+        game.hitButton.x = layout.left + layout.width * 0.26f;
+        game.standButton.x = layout.left + layout.width * 0.74f;
+        game.hitButton.width = layout.width * 0.42f;
+        game.standButton.width = layout.width * 0.42f;
+    }
     return game;
 }
 
@@ -345,33 +369,79 @@ static blackjackGame finishRound(blackjackGame game)
     char buffer[HISTORY_MAXMESSAGE_LENGTH];
 
     game.roundFinished = true; //All outcomes finish the round
+    int winningHands = 0;
     if (game.playerTotal > 21)
     {
         game.playerLost = true; //More than 21 means player lost
-        sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] LOST in Blackjack", game.rewardPlayerId ? "PLAYER" : "OPPONENT");
     }
     else if (game.dealerTotal > 21 || game.playerTotal > game.dealerTotal)
     {
-        coinSprayToGenerateAmount = 20;
-
-        Generate_CoinSpray(!game.rewardPlayerId ? layoutLeftCenterX : layoutRightCenterX, 0.0f,
-            50.0f, 6.0f, CP_Color_Create(255, 201, 14, 255), 1);
-
-        game.dealerLost = true;
-        card_logic_award_blackjack_win(game.rewardPlayerId); //Player won , give 1 ability card
-        sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] WON in Blackjack", game.rewardPlayerId ? "PLAYER" : "OPPONENT");
+        winningHands++;
     }
     else if (game.playerTotal < game.dealerTotal)
     {
         game.playerLost = true;
-        sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] LOST in Blackjack", game.rewardPlayerId ? "PLAYER" : "OPPONENT");
-    }
-    else
-    {
-        sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] DRAW in Blackjack", game.rewardPlayerId ? "PLAYER" : "OPPONENT");
     }
     //Same total means draw , neither hand loses and there is no reward
 
+    if (game.hasSplit == true)
+    {
+        if (game.splitTotal > 21)
+        {
+            game.splitHandLost = true;
+        }
+        else if (game.dealerTotal > 21 || game.splitTotal > game.dealerTotal)
+        {
+            winningHands++;
+        }
+        else if (game.splitTotal < game.dealerTotal)
+        {
+            game.splitHandLost = true;
+        }
+    }
+
+    //Humans get streak rewards , the single-player bot keeps one reward per win
+    int rewards = winningHands; //Start with one reward for each winning hand
+    if (twoPlayerMode == true || game.rewardPlayerId == 1)
+    {
+        if (game.playerLost == true || game.splitHandLost == true)
+        {
+            game.winStreak = 0; //A losing split hand ends the streak , but a winning hand still gives one card
+        }
+        else if (winningHands > 0)
+        {
+            game.winStreak++;
+            rewards = game.winStreak; //The streak decides how many ability cards to draw
+        }
+    }
+    if (winningHands > 0 && game.playerLost == false && game.splitHandLost == false)
+    {
+        game.dealerLost = true;
+    }
+    if (winningHands > 0)
+    {
+        coinSprayToGenerateAmount = 20;
+        Generate_CoinSpray(!game.rewardPlayerId ? layoutLeftCenterX : layoutRightCenterX, 0.0f,
+            50.0f, 6.0f, CP_Color_Create(255, 201, 14, 255), 1);
+    }
+    //Loop to draw ability cards 
+    for (int i = 0; i < rewards; i++)
+    {
+        card_logic_award_blackjack_win(game.rewardPlayerId);
+    }
+
+    //Write one history message after both hands have been checked
+    const char* roundResult = "DRAW";
+    if (game.playerLost == true || game.splitHandLost == true)
+    {
+        roundResult = "LOST";
+    }
+    else if (game.dealerLost == true)
+    {
+        roundResult = "WON";
+    }
+    sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] %s in Blackjack",
+              game.rewardPlayerId ? "PLAYER" : "OPPONENT", roundResult);
     LogHistoryMessage(buffer);
 
     //Set these after Blackjack finishes
@@ -388,12 +458,11 @@ static drawRequest makeDrawRequest(int rank, int cardIndex)
 {
     drawRequest request = {}; //Start numbers at 0 and booleans at false
     request.cardIndex = cardIndex;
-    int imageRank = rank;
-    if (imageRank > 10)
+    if (rank > 10)
     {
-        imageRank = 10; //Use the 10 image , keep the original card rank
+        rank = 10; //Use the 10 image , keep the original card rank
     }
-    request.frontImage = blackjackCardImages[imageRank];
+    request.frontImage = blackjackCardImages[rank];
     request.backImage = blackjackBackImage;
     request.heightRatio = 1.4f; //Card height = card width x 1.4
     //abilityCard stays false for Blackjack
@@ -402,9 +471,15 @@ static drawRequest makeDrawRequest(int rank, int cardIndex)
 }
 
 //Queue the animation for this player card
-static blackjackGame startPlayerDraw(blackjackGame game, int cardIndex)
+static blackjackGame startPlayerDraw(blackjackGame game, int cardIndex, int handIndex = 0)
 {
-    drawRequest request = makeDrawRequest(game.playerCards[cardIndex], cardIndex);
+    int rank = game.playerCards[cardIndex];
+    if (handIndex == 1)
+    {
+        rank = game.splitCards[cardIndex];
+    }
+    drawRequest request = makeDrawRequest(rank, cardIndex);
+    request.blackjackHandIndex = handIndex;
     drawAnimation updatedAnimation = Start_Draw(game.animation, request);
     game.animation = updatedAnimation; //Save the updated animation copy
     return game;
@@ -444,18 +519,11 @@ static blackjackGame revealDealerCard(blackjackGame game)
 static blackjackGame startRound(blackjackGame game)
 {
     //Need at least 1 coin to start blackjack
-    if (game.coins <= 0)
-    {
-        return game; 
-    }
     //Wait for animations to finish 
-    if (game.animation.count > 0)
+    if (game.coins <= 0 || game.animation.count > 0)
     {
         return game; 
     }
-
-    shuffleDeck(game.deck); //Shuffle the deck 
-    game.nextDeckIndex = 0;      //Check the upcoming card
 
     //Re intialise some of the boolean values 
 
@@ -465,9 +533,11 @@ static blackjackGame startRound(blackjackGame game)
     game.roundFinished = false; 
     game.playerLost = false;    //So neither player nor dealer hand will be faded
     game.dealerLost = false;
+    game.hasSplit = false;
+    game.playerHandFinished = false;
+    game.splitHandFinished = false;
+    game.splitHandLost = false;
 
-    game.resultElapsedSeconds = 0.0f;
-    
     game.playerCardCount = 2; //Player starts with two cards
     game.dealerCardCount = 2; //Dealer starts with two cards
 
@@ -481,12 +551,14 @@ static blackjackGame startRound(blackjackGame game)
     //Draw 2 cards for player 
     for (int i = 0; i < 2; i++)
     {
+        game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
         game.playerCards[i] = game.deck[game.nextDeckIndex];
         game.nextDeckIndex++;
     }
     //Draw 2 cards for dealer 
     for (int i = 0; i < 2; i++)
     {
+        game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
         game.dealerCards[i] = game.deck[game.nextDeckIndex];
         game.nextDeckIndex++;
     }
@@ -505,6 +577,34 @@ static blackjackGame startRound(blackjackGame game)
     return game;
 }
 
+//Keep one original card in each hand and deal one new card to each
+static blackjackGame splitRound(blackjackGame game)
+{
+    if (canSplit(game) == false)
+    {
+        return game;
+    }
+    game.hasSplit = true;
+    game.splitCards[0] = game.playerCards[1];
+    game.splitCardCount = 2;
+    game.playerVisibleCount = 1;
+    game.splitVisibleCount = 1;
+    //Splitting is free , both hands use the same remaining deck
+    game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
+    game.playerCards[1] = game.deck[game.nextDeckIndex];
+    game.nextDeckIndex++;
+    game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
+    game.splitCards[1] = game.deck[game.nextDeckIndex];
+    game.nextDeckIndex++;
+    game.playerTotal = calculateTotal(game.playerCards, game.playerCardCount, 0);
+    game.splitTotal = calculateTotal(game.splitCards, game.splitCardCount, 0);
+    blackjackGame updatedGame = startPlayerDraw(game, 1, 0);
+    game = updatedGame;
+    updatedGame = startPlayerDraw(game, 1, 1);
+    game = updatedGame;
+    return game;
+}
+
 //Dealer draw card and then update the total
 static blackjackGame dealerDrawCard(blackjackGame game)
 {
@@ -513,6 +613,7 @@ static blackjackGame dealerDrawCard(blackjackGame game)
     int cardIndex = game.dealerCardCount;
 
     //Copy the next card straight into the empty hand slot
+    game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
     game.dealerCards[cardIndex] = game.deck[game.nextDeckIndex];
     game.nextDeckIndex++;        //Increment the position for next card in the deck
     game.dealerCardCount++; //Increase the count for hand size 
@@ -522,8 +623,47 @@ static blackjackGame dealerDrawCard(blackjackGame game)
     return game;
 }
 
+//Play the dealer once , after every player hand is finished
+static blackjackGame playDealer(blackjackGame game)
+{
+    blackjackGame updatedGame = revealDealerCard(game);
+    game = updatedGame;
+    bool liveHand = game.playerTotal <= 21; //A hand above 21 has already busted
+    if (game.hasSplit == true && game.splitTotal <= 21)
+    {
+        liveHand = true;
+    }
+    //No extra dealer cards are needed if every player hand went above 21
+    if (liveHand == true)
+    {
+        //Dealer keeps checking until it beats either player hand
+        //Check that dealer hand is less than 21 
+        while (game.dealerTotal < 21 && game.dealerCardCount < maxHandSize)
+        {
+            //Check if you are more than the player hand 
+            bool dealerBeatFirstHand =  game.dealerTotal > game.playerTotal;
+
+            //Check if two hands are present , and if you are more than the player hand 
+            bool dealerBeatSecondHand = game.hasSplit == true && game.dealerTotal > game.splitTotal;
+
+            if (dealerBeatFirstHand == true || dealerBeatSecondHand == true)
+            {
+                break; //Stop drawing but continue to the result calculation below
+            }
+            updatedGame = dealerDrawCard(game);
+            game = updatedGame;
+        }
+    }
+    if (game.animation.count == 0)
+    {
+        updatedGame = finishRound(game);
+        game = updatedGame;
+    }
+    return game;
+}
+
 //Draw a card when the player clicks Hit
-static blackjackGame hit(blackjackGame game)
+static blackjackGame hit(blackjackGame game, int handIndex = 0)
 {
     //Wait for card to finish animation
     if (game.animation.count > 0)
@@ -531,33 +671,46 @@ static blackjackGame hit(blackjackGame game)
         return game; 
     }
 
-    //Cant draw more than 5 
-    if (game.playerCardCount >= maxHandSize)
+    //Cant draw more than 5
+    if (handIndex == 0)
     {
-        return game; 
+        if (game.playerHandFinished == true || game.playerCardCount >= maxHandSize) return game;
+        int cardIndex = game.playerCardCount;
+        //Copy the next card straight into the empty hand slot
+        game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
+        game.playerCards[cardIndex] = game.deck[game.nextDeckIndex];
+        game.nextDeckIndex++;
+        game.playerCardCount++;
+        game.playerTotal = calculateTotal(game.playerCards, game.playerCardCount, 0);
+        blackjackGame updatedGame = startPlayerDraw(game, cardIndex, 0);
+        game = updatedGame;
+        if (game.playerTotal > 21) game.playerHandFinished = true;
     }
-
-    int cardIndex = game.playerCardCount; 
-    //Copy the next card straight into the empty hand slot
-    game.playerCards[cardIndex] = game.deck[game.nextDeckIndex];
-    game.nextDeckIndex++;        //Increment the position for next card in the deck
-    game.playerCardCount++; //Increase the count for hand size 
-    game.playerTotal = calculateTotal(game.playerCards, game.playerCardCount, 0);     //Calculate new player total 
-    blackjackGame updatedGame = startPlayerDraw(game, cardIndex); //Animate the same slot we just filled
-    game = updatedGame; //Save the updated game copy
-
-    
-    if (game.playerTotal > 21)
+    else
     {
-        //Flip the dealer card 
-        updatedGame = revealDealerCard(game);
-        game = updatedGame; //Save the dealer flip in this game
+        if (game.hasSplit == false || game.splitHandFinished == true || game.splitCardCount >= maxHandSize) return game;
+        int cardIndex = game.splitCardCount;
+        game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
+        game.splitCards[cardIndex] = game.deck[game.nextDeckIndex];
+        game.nextDeckIndex++;
+        game.splitCardCount++;
+        game.splitTotal = calculateTotal(game.splitCards, game.splitCardCount, 0);
+        blackjackGame updatedGame = startPlayerDraw(game, cardIndex, 1);
+        game = updatedGame;
+        if (game.splitTotal > 21) game.splitHandFinished = true;
+    }
+    if (game.playerHandFinished == true &&
+        (game.hasSplit == false || game.splitHandFinished == true))
+    {
+        //Flip the dealer card after the last player card finishes moving
+        blackjackGame updatedGame = playDealer(game);
+        game = updatedGame;
     }
     return game;
 }
 
 //Dealer will proceed to draw card and game will end 
-static blackjackGame stand(blackjackGame game)
+static blackjackGame stand(blackjackGame game, int handIndex = 0)
 {
     //Wait for card to finish animation
     if (game.animation.count > 0)
@@ -565,28 +718,28 @@ static blackjackGame stand(blackjackGame game)
         return game; 
     }
 
-    //Flip dealer first card before drawing more cards
-    blackjackGame updatedGame = revealDealerCard(game);
-    game = updatedGame; //Save the dealer flip in this game
-
-    //Dealer will as long as its total is less than (20) preset and its hand is less than 5 
-    while (game.dealerTotal < dealerStandScore && game.dealerCardCount < maxHandSize)
+    if (handIndex == 0)
     {
-        updatedGame = dealerDrawCard(game);
-        game = updatedGame; //Save each draw before the next one
+        game.playerHandFinished = true;
     }
-    //Show the result after the animations have finished 
-    if (game.animation.count == 0)
+    else
     {
-        updatedGame = finishRound(game);
-        game = updatedGame; //Save the finished round
+        if (game.hasSplit == false) return game;
+        game.splitHandFinished = true;
+    }
+    //Wait for both split hands before revealing or drawing dealer cards
+    if (game.playerHandFinished == true &&
+        (game.hasSplit == false || game.splitHandFinished == true))
+    {
+        blackjackGame updatedGame = playDealer(game);
+        game = updatedGame;
     }
     return game;
 }
 
 //Draw the button , enabled only changes its opacity
 //Hit and Stand stay at normal opacity while cards move
-static void drawButton(CP_Image image, button currentButton, bool enabled)
+static void drawButton(CP_Image image, button currentButton, bool enabled, int fadeOpacity)
 {
     //Get mouse position to check if it is over the button
     float mouseX = CP_Input_GetMouseX();
@@ -607,6 +760,8 @@ static void drawButton(CP_Image image, button currentButton, bool enabled)
         opacity = 220;
     }
 
+    //Multiply both opacities so hover and disabled buttons still fade in
+    opacity = opacity * fadeOpacity / 255;
     //Draws the button
    drawBlackjackImage(image, currentButton.x, currentButton.y, currentButton.width, currentButton.height, opacity);
 
@@ -614,7 +769,11 @@ static void drawButton(CP_Image image, button currentButton, bool enabled)
     if (currentButton.label[0] != '\0')
     {
         CP_Settings_Fill(CP_Color_Create(25, 16, 18, opacity));
-        CP_Settings_TextSize(currentButton.height * 0.5f);
+        CP_Settings_TextSize(currentButton.height * 0.48f);
+        if (currentButton.width < currentButton.height * 2.0f)
+        {
+            CP_Settings_TextSize(currentButton.height * 0.27f); //Fit the split-hand labels
+        }
         CP_Font_DrawText(currentButton.label, currentButton.x, currentButton.y);
     }
 }
@@ -627,17 +786,15 @@ static float layoutHand(float x[maxHandSize], int cardCount, blackjackLayout lay
         return 0.0f;
     }
 
-    //At width 1920 , gap is 1920 / 160 = 12 and side space is 1920 / 55 = 35
-    float gap = CP_System_GetWindowWidth() / 160.0f;        //Space between the cards
-    float sidePadding = CP_System_GetWindowWidth() / 55.0f; //Space at each side of the hand
+    //Fixed spacing for the 1920 x 1080 layout
+    float gap = 12.0f;        //Space between the cards
+    float sidePadding = 35.0f; //Space at each side of the hand
     float cardWidth = layout.cardWidth;                     //Get the normal card width first
 
     //Gap count is card count minus 1
-    int gapCount = cardCount - 1;
-    float totalGapWidth = gapCount * gap;
-    float totalSidePadding = 2.0f * sidePadding;
+    float totalGapWidth = (cardCount - 1) * gap;
     //Remove side space and gaps , divide the space left by card count
-    float spaceForCards = layout.width - totalSidePadding - totalGapWidth;
+    float spaceForCards = layout.width - (2.0f * sidePadding) - totalGapWidth;
     float roomPerCard = spaceForCards / cardCount;
     if (cardWidth > roomPerCard)
     {
@@ -660,13 +817,14 @@ static float layoutHand(float x[maxHandSize], int cardCount, blackjackLayout lay
 }
 
 //Count player cards that arrived and leave space for the moving card
-static int getPlayerSlotCount(blackjackGame game)
+static int getPlayerSlotCount(blackjackGame game, int handIndex = 0)
 {
     int slotCount = game.playerVisibleCount;
+    if (handIndex == 1) slotCount = game.splitVisibleCount;
     if (game.animation.count > 0)
     {
         drawRequest request = game.animation.queue[0];
-        if (request.dealerCard == false)
+        if (request.dealerCard == false && request.blackjackHandIndex == handIndex)
         {
             slotCount++; //Leave 1 slot for the player card still moving
         }
@@ -690,10 +848,9 @@ static int getDealerSlotCount(blackjackGame game)
 }
 
 //Draw the cards from dealer hand
-static void drawDealerHand(blackjackGame game, blackjackLayout layout)
+static void drawDealerHand(blackjackGame game, blackjackLayout layout, int opacity)
 {
 
-    int slotCount = getDealerSlotCount(game);
     int firstCard = 0;
     if (game.animation.count > 0 && game.animation.queue[0].revealCard == true)
     {
@@ -701,33 +858,105 @@ static void drawDealerHand(blackjackGame game, blackjackLayout layout)
     }
 
     float cardX[maxHandSize] = {};
-    float cardWidth = layoutHand(cardX, slotCount, layout);
+    float cardWidth = layoutHand(cardX, getDealerSlotCount(game), layout);
     float cardHeight = cardWidth * 1.4f;
 
     for (int i = firstCard; i < game.dealerVisibleCount; i++)
     {
         if (i == 0 && game.dealerRevealed == false)
         {
-            drawCardBack(cardX[i], layout.dealerCardsY, cardWidth, cardHeight);
+            drawCardBack(cardX[i], layout.dealerCardsY, cardWidth, cardHeight, opacity);
         }
         else
         {
-            drawPlayingCard(game.dealerCards[i], cardX[i], layout.dealerCardsY, cardWidth, cardHeight, game.dealerLost);
+            drawPlayingCard(game.dealerCards[i], cardX[i], layout.dealerCardsY, cardWidth, cardHeight, game.dealerLost, opacity);
         }
     }
 }
 
-//Draw the cards from player hand
-static void drawPlayerHand(blackjackGame game, blackjackLayout layout)
+//Stack each new card above the previous card with 75 percent overlap
+static float layoutSplitHand(float x[maxHandSize], float y[maxHandSize], int cardCount,
+                             blackjackLayout layout, int handIndex)
 {
+    float centerX = layout.left + layout.width * 0.27f;
+    if (handIndex == 1) centerX = layout.left + layout.width * 0.73f;
+    float top = layout.playerTitleY + layout.height * 0.035f;
+    float bottom = layout.playerCardsY + layout.height * 0.07f;
+    float cardWidth = layout.cardWidth;
+    //Only a quarter of each covered card adds to the full stack height
+    float stackParts = 1.0f + (cardCount - 1) * 0.25f;
+    float fittingWidth = (bottom - top) / (1.4f * stackParts);
+    if (cardWidth > fittingWidth) cardWidth = fittingWidth;
+    float cardHeight = cardWidth * 1.4f;
+    for (int i = 0; i < cardCount; i++)
+    {
+        x[i] = centerX;
+        y[i] = bottom - cardHeight / 2.0f - i * cardHeight * 0.25f;
+    }
+    return cardWidth;
+}
 
-    int slotCount = getPlayerSlotCount(game);
+//Draw one split column , oldest card first so new cards cover it
+static void drawSplitPlayerHand(blackjackGame game, blackjackLayout layout, int handIndex, int opacity)
+{
+    int visibleCount = game.playerVisibleCount;
+    bool handLost = game.playerLost;
+    bool handFinished = game.playerHandFinished;
+    int total;
+    if (handIndex == 1)
+    {
+        visibleCount = game.splitVisibleCount;
+        handLost = game.splitHandLost;
+        handFinished = game.splitHandFinished;
+        total = calculateTotal(game.splitCards, visibleCount, 0);
+    }
+    else
+    {
+        total = calculateTotal(game.playerCards, visibleCount, 0);
+    }
+    float x[maxHandSize] = {};
+    float y[maxHandSize] = {};
+    float width = layoutSplitHand(x, y, getPlayerSlotCount(game, handIndex), layout, handIndex);
+    for (int i = 0; i < visibleCount; i++)
+    {
+        int card = game.playerCards[i];
+        if (handIndex == 1) card = game.splitCards[i];
+        drawPlayingCard(card, x[i], y[i], width, width * 1.4f, handLost, opacity);
+    }
+    char text[48];
+    const char* status = "";
+    if (total > 21) status = " BUST";
+    else if (game.roundFinished == true)
+    {
+        if (handLost == true) status = " LOSE";
+        else if (game.dealerTotal > 21 || total > game.dealerTotal) status = " WIN";
+        else status = " DRAW";
+    }
+    else if (handFinished == true) status = " STAND";
+    sprintf_s(text, 48, "H%d: %d%s", handIndex + 1, total, status);
+    float centerX = layout.left + layout.width * 0.27f;
+    if (handIndex == 1) centerX = layout.left + layout.width * 0.73f;
+    CP_Settings_Fill(CP_Color_Create(246, 240, 201, opacity));
+    CP_Settings_TextSize(15.0f * layout.textScale);
+    CP_Font_DrawText(text, centerX, layout.playerTitleY + layout.height * 0.018f);
+}
+
+//Draw the cards from player hand
+static void drawPlayerHand(blackjackGame game, blackjackLayout layout, int opacity)
+{
+    if (game.hasSplit == true)
+    {
+        drawSplitPlayerHand(game, layout, 0, opacity);
+        drawSplitPlayerHand(game, layout, 1, opacity);
+        return;
+    }
+
     float cardX[maxHandSize] = {};
-    float cardWidth = layoutHand(cardX, slotCount, layout);
+    float cardWidth = layoutHand(cardX, getPlayerSlotCount(game), layout);
     float cardHeight = cardWidth * 1.4f;
     for (int i = 0; i < game.playerVisibleCount; i++)
     {
-        drawPlayingCard(game.playerCards[i], cardX[i], layout.playerCardsY, cardWidth, cardHeight, game.playerLost);
+        drawPlayingCard(game.playerCards[i], cardX[i], layout.playerCardsY, cardWidth, cardHeight, game.playerLost, opacity);
     }
 }
 
@@ -748,12 +977,21 @@ static blackjackGame setupDraw(blackjackGame game, blackjackLayout layout)
     }
     else
     {
-        slotCount = getPlayerSlotCount(game);
+        slotCount = getPlayerSlotCount(game, request.blackjackHandIndex);
         request.toY = layout.playerCardsY;
     }
     float x[maxHandSize] = {};
     //Use the same hand layout so the moving card fits its slot
-    request.toWidth = layoutHand(x, slotCount, layout);
+    if (game.hasSplit == true && request.dealerCard == false)
+    {
+        float y[maxHandSize] = {};
+        request.toWidth = layoutSplitHand(x, y, slotCount, layout, request.blackjackHandIndex);
+        request.toY = y[request.cardIndex];
+    }
+    else
+    {
+        request.toWidth = layoutHand(x, slotCount, layout);
+    }
     request.toX = x[request.cardIndex];
     if (request.revealCard == true)
     {
@@ -793,45 +1031,36 @@ static blackjackGame updateDrawing(blackjackGame game, blackjackLayout layout)
         {
             game.dealerVisibleCount++;
         }
+        else if (currentRequest.blackjackHandIndex == 1)
+        {
+            game.splitVisibleCount++;
+        }
         else
         {
             game.playerVisibleCount++;
         }
         //Wait for all animations before checking if Blackjack should end
-        if (game.animation.count == 0)
+        if (game.animation.count == 0 && game.playerHandFinished == true &&
+            (game.hasSplit == false || game.splitHandFinished == true))
         {
-            if (game.playerTotal > 21)
-            {
-                updatedGame = finishRound(game); //End the round after the last card finishes moving
-                game = updatedGame; //Save the finished round
-            }
-            else if (currentRequest.revealCard == true)
-            {
-                updatedGame = finishRound(game);
-                game = updatedGame; //Save the finished round
-            }
-            //Dealer starts with 2 cards , more than 2 means it drew after Stand
-            else if (currentRequest.dealerCard == true && game.dealerCardCount > 2)
-            {
-                updatedGame = finishRound(game);
-                game = updatedGame; //Save the finished round
-            }
+            updatedGame = finishRound(game); //Both hands and all dealer animations are finished
+            game = updatedGame;
         }
     }
     return game;
 }
 
 //Draw the border behind dealer or player cards
-static void drawHandBox(CP_Image image, blackjackLayout layout, float titleY)
+static void drawHandBox(CP_Image image, blackjackLayout layout, float titleY, int opacity)
 {
     float borderWidth = layout.width * 0.87f;
     float borderHeight = borderWidth * 187.0f / 370.0f;
     float borderY = titleY + borderHeight * 0.40f;
-    drawBlackjackImage(image, layout.centerX, borderY, borderWidth, borderHeight, 255);
+    drawBlackjackImage(image, layout.centerX, borderY, borderWidth, borderHeight, opacity);
 }
 
 //Draw more of the background as the tab opens
-static void drawPanel(blackjackGame game, blackjackLayout layout)
+static void drawPanel(blackjackGame game, blackjackLayout layout, bool showTab = true)
 {
     CP_Settings_ImageMode(CP_POSITION_CENTER);
     float visibleHeight = layout.height * game.panelProgress;
@@ -840,19 +1069,22 @@ static void drawPanel(blackjackGame game, blackjackLayout layout)
     //Draw only the open part of the image so it does not get squashed
     CP_Image_DrawSubImage(blackjackPanelImage, layout.centerX, /*layout.top + */ visibleHeight / 2.0f, layout.width,
                           visibleHeight, 0.0f, 0.0f, imageWidth, imageHeight, 255);
-    //Always draw the blackjack tab button
-    drawButton(blackjackTabImage, game.tab, true);
+    //Only show the tab for the player whose turn it is
+    if (showTab == true)
+    {
+        drawButton(blackjackTabImage, game.tab, true, 255);
+    }
 }
 
 //Draw win , lose or draw text and fade it over 3 seconds
-static void drawResultText(blackjackGame game, blackjackLayout layout)
+static void drawResultText(blackjackGame game, blackjackLayout layout, int fadeOpacity)
 {
     if (game.resultElapsedSeconds >= resultFadeSeconds)
     {
         return; //Stop drawing the result text after 3 seconds
     }
     CP_Image image = blackjackDrawImage;
-    if (game.playerLost == true)
+    if (game.playerLost == true || game.splitHandLost == true)
     {
         image = blackjackLoseImage;
     }
@@ -863,7 +1095,7 @@ static void drawResultText(blackjackGame game, blackjackLayout layout)
     //Fade progress 0 means just started , 1 means finished
     float fadeProgress = game.resultElapsedSeconds / resultFadeSeconds;
     float visibleAmount = 1.0f - fadeProgress;
-    int opacity = (int)(255.0f * visibleAmount);
+    int opacity = (int)(fadeOpacity * visibleAmount);
     float width = layout.width * 0.80f;
     float imageHeight = (float)CP_Image_GetHeight(image);
     float imageWidth = (float)CP_Image_GetWidth(image);
@@ -873,35 +1105,33 @@ static void drawResultText(blackjackGame game, blackjackLayout layout)
 }
 
 //Draw the deck in the middle of Blackjack
-static void drawBlackjackDeck(blackjackLayout layout)
+static void drawBlackjackDeck(blackjackLayout layout, int opacity)
 {
     //Use the same card back for deck and hidden dealer card
     float deckHeight = layout.deckWidth * 1.4f;
     float stackHeight = layout.deckWidth * 106.0f / 635.0f;
     //Put the stack under the card back with 2 pixels overlap
     float stackY = layout.deckY + deckHeight / 2.0f + stackHeight / 2.0f - 2.0f;
-    drawBlackjackImage(blackjackDeckStack, layout.centerX, stackY, layout.deckWidth, stackHeight, 255);
-    drawCardBack(layout.centerX, layout.deckY, layout.deckWidth, deckHeight);
+    drawBlackjackImage(blackjackDeckStack, layout.centerX, stackY, layout.deckWidth, stackHeight, opacity);
+    drawCardBack(layout.centerX, layout.deckY, layout.deckWidth, deckHeight, opacity);
 }
 
 //Draw score boxes , arrows and card totals
-static void drawBlackjackScores(blackjackGame game, blackjackLayout layout)
+static void drawBlackjackScores(blackjackGame game, blackjackLayout layout, int opacity)
 {
     //Dealer total on left , player total on right
     float counterWidth = layout.width * 0.17f;
     float counterHeight = counterWidth * 89.0f / 76.0f;
     float dealerCounterX = layout.left + layout.width * 0.20f;
     float playerCounterX = layout.left + layout.width * 0.80f;
-    drawBlackjackImage(blackjackCounterImage, dealerCounterX, layout.deckY, counterWidth, counterHeight, 255);
-    drawBlackjackImage(blackjackCounterImage, playerCounterX, layout.deckY, counterWidth, counterHeight, 255);
+    drawBlackjackImage(blackjackCounterImage, dealerCounterX, layout.deckY, counterWidth, counterHeight, opacity);
+    drawBlackjackImage(blackjackCounterImage, playerCounterX, layout.deckY, counterWidth, counterHeight, opacity);
     float arrowWidth = layout.width * 0.13f;
     float arrowHeight = arrowWidth * 30.0f / 58.0f;
     //Half box height + half arrow height makes their edges touch
     float arrowOffset = (counterHeight + arrowHeight) / 2.0f;
-    float dealerArrowY = layout.deckY - arrowOffset;
-    float playerArrowY = layout.deckY + arrowOffset;
-    drawBlackjackImage(blackjackArrowUp, dealerCounterX, dealerArrowY, arrowWidth, arrowHeight, 255);
-    drawBlackjackImage(blackjackArrowDown, playerCounterX, playerArrowY, arrowWidth, arrowHeight, 255);
+    drawBlackjackImage(blackjackArrowUp, dealerCounterX, layout.deckY - arrowOffset, arrowWidth, arrowHeight, opacity);
+    drawBlackjackImage(blackjackArrowDown, playerCounterX, layout.deckY + arrowOffset, arrowWidth, arrowHeight, opacity);
 
     int firstDealerCard = 0;
     if (game.dealerRevealed == false)
@@ -911,35 +1141,59 @@ static void drawBlackjackScores(blackjackGame game, blackjackLayout layout)
     int dealerScore = calculateTotal(game.dealerCards, game.dealerVisibleCount, firstDealerCard);
     int playerScore = calculateTotal(game.playerCards, game.playerVisibleCount, 0);
     char text[32];
-    CP_Settings_Fill(CP_Color_Create(246, 240, 201, 255));
+    CP_Settings_Fill(CP_Color_Create(246, 240, 201, opacity));
     CP_Settings_TextSize(38.0f * layout.textScale);
     sprintf_s(text, 32, "%d", dealerScore);
     CP_Font_DrawText(text, dealerCounterX, layout.deckY);
-    sprintf_s(text, 32, "%d", playerScore);
+    if (game.hasSplit == true)
+    {
+        int splitScore = calculateTotal(game.splitCards, game.splitVisibleCount, 0);
+        sprintf_s(text, 32, "%d/%d", playerScore, splitScore);
+        CP_Settings_TextSize(26.0f * layout.textScale);
+    }
+    else
+    {
+        sprintf_s(text, 32, "%d", playerScore);
+    }
     CP_Font_DrawText(text, playerCounterX, layout.deckY);
 }
 
 //Draw the coin image and how many coins the player has
-static void drawBlackjackCoins(blackjackGame game, blackjackLayout layout)
+static void drawBlackjackCoins(blackjackGame game, blackjackLayout layout, int opacity)
 {
     char text[32]; //Store the coin text here before drawing it
     float coinWidth = layout.width * 0.15f;
     drawBlackjackImage(blackjackCoinImage, layout.left + layout.width * 0.27f, layout.coinsY, coinWidth,
-                       coinWidth * 65.0f / 70.0f, 255);
+                       coinWidth * 65.0f / 70.0f, opacity);
+    CP_Settings_Fill(CP_Color_Create(246, 240, 201, opacity));
     CP_Settings_TextSize(34.0f * layout.textScale);
     sprintf_s(text, 32, "%d COINS", game.coins);
     CP_Font_DrawText(text, layout.left + layout.width * 0.60f, layout.coinsY);
+    sprintf_s(text, 32, "WIN STREAK: %d", game.winStreak);
+    CP_Settings_TextSize(16.0f * layout.textScale);
+    CP_Font_DrawText(text, layout.centerX, layout.coinsY + layout.height * 0.025f);
 }
 
 //Draw Hit and Stand or Start and Try Again
-static void drawBlackjackControls(blackjackGame game, blackjackLayout layout)
+static void drawBlackjackControls(blackjackGame game, blackjackLayout layout, int opacity)
 {
     if (game.roundActive == true)
     {
         //Keep Hit and Stand at normal opacity during animations
         //Hit and Stand wait for card animations before acting
-        drawButton(blackjackBlueButton, game.hitButton, true);
-        drawButton(blackjackRedButton, game.standButton, true);
+        drawButton(blackjackBlueButton, game.hitButton,
+                   game.playerHandFinished == false && game.playerCardCount < maxHandSize, opacity);
+        drawButton(blackjackRedButton, game.standButton, game.playerHandFinished == false, opacity);
+        if (game.hasSplit == true)
+        {
+            drawButton(blackjackBlueButton, game.splitHitButton,
+                       game.splitHandFinished == false && game.splitCardCount < maxHandSize, opacity);
+            drawButton(blackjackRedButton, game.splitStandButton, game.splitHandFinished == false, opacity);
+        }
+        else if (canSplit(game) == true)
+        {
+            drawButton(blackjackBlueButton, game.splitButton, true, opacity);
+        }
     }
     else
     {
@@ -954,47 +1208,36 @@ static void drawBlackjackControls(blackjackGame game, blackjackLayout layout)
         }
 
         //Fade Start or Try Again if the player has no coins
-        if (game.coins <= 0)
-        {
-            drawButton(blackjackBlueButton, game.playAgainButton, false);
-        }
-        else
-        {
-            drawButton(blackjackBlueButton, game.playAgainButton, true);
-        }
+        drawButton(blackjackBlueButton, game.playAgainButton, game.coins > 0, opacity);
         if (game.roundFinished == true)
         {
-            drawResultText(game, layout); //Draw the result text
+            drawResultText(game, layout, opacity); //Draw the result text
         }
     }
 }
 
 //Draw Blackjack images , cards , totals and buttons
-static void drawGame(blackjackGame game, blackjackLayout layout)
+static void drawGame(blackjackGame game, blackjackLayout layout, bool showTab = true)
 {
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
-    drawPanel(game, layout);
+    drawPanel(game, layout, showTab);
     if (game.panelProgress < 1.0f)
     {
         return; //Wait for the tab to fully open before drawing inside it
     }
 
-    CP_Settings_Fill(CP_Color_Create(246, 240, 201, 255));
+    //Progress 0 gives opacity 0 , progress 1 gives opacity 255
+    int opacity = (int)(255.0f * game.contentProgress);
+    CP_Settings_Fill(CP_Color_Create(246, 240, 201, opacity));
     CP_Settings_TextSize(95.0f * layout.textScale);
     CP_Font_DrawText("BLACKJACK", layout.centerX, layout.top + layout.height * 0.14f);
-    drawHandBox(blackjackDealerBorder, layout, layout.dealerTitleY);
-    //drawHandBox(blackjackPlayerBorder, layout, layout.playerTitleY);
-
+    drawHandBox(blackjackDealerBorder, layout, layout.dealerTitleY, opacity);
     CP_Settings_ImageMode(CP_POSITION_CENTER);
     float borderWidth = layout.width * 0.87f;
     float borderHeight = borderWidth * 187.0f / 370.0f;
-
     int arraySize = CP_Image_GetHeight(blackjackPlayerBorder) * CP_Image_GetWidth(blackjackPlayerBorder);
-
     CP_Color* colorArray = (CP_Color*)malloc(arraySize * sizeof(CP_Color));
-
     CP_Image_GetPixelData(blackjackPlayerBorder, colorArray);
-
     for (int i = 0; i * CP_Image_GetWidth(blackjackPlayerBorder) < arraySize; i++)
     {
         for (int j = 0; j < CP_Image_GetWidth(blackjackPlayerBorder); j++)
@@ -1006,7 +1249,6 @@ static void drawGame(blackjackGame game, blackjackLayout layout)
                 {
                     colorArray[i * CP_Image_GetWidth(blackjackPlayerBorder) + j] = CP_Color_Create(color.r, color.g, color.b, 100);
                 }
-                
             }
             else
             {
@@ -1014,23 +1256,40 @@ static void drawGame(blackjackGame game, blackjackLayout layout)
             }
         }
     }
-
     CP_Image_UpdatePixelData(blackjackPlayerBorder, colorArray);
     free(colorArray);
-
-    CP_Image_Draw(blackjackPlayerBorder, layout.centerX, layout.playerTitleY + (borderHeight * 0.40f), borderWidth, borderHeight, 255);
-
+    CP_Image_Draw(blackjackPlayerBorder, layout.centerX, layout.playerTitleY + (borderHeight * 0.40f), borderWidth, borderHeight, opacity);
     CP_Settings_TextSize(35.0f * layout.textScale);
     CP_Font_DrawText("DEALER", layout.centerX, layout.dealerTitleY);
     CP_Font_DrawText("PLAYER", layout.centerX, layout.playerTitleY);
-    drawDealerHand(game, layout);
-    drawPlayerHand(game, layout);
+    drawDealerHand(game, layout, opacity);
+    drawPlayerHand(game, layout, opacity);
 
-    drawBlackjackDeck(layout);
+    drawBlackjackDeck(layout, opacity);
+    Draw_Anim(game.animation, opacity);
     Draw_Anim_2(game.animation);
-    drawBlackjackScores(game, layout);
-    drawBlackjackCoins(game, layout);
-    drawBlackjackControls(game, layout);
+    drawBlackjackScores(game, layout, opacity);
+    drawBlackjackCoins(game, layout, opacity);
+    drawBlackjackControls(game, layout, opacity);
+}
+
+//Fade the inside elements in after the dropdown finishes
+static blackjackGame updateContentFade(blackjackGame game)
+{
+    if (game.panelOpen == true && game.panelProgress >= 1.0f)
+    {
+        //2 per second takes half a second to go from 0 to 1
+        game.contentProgress += 2.0f * CP_System_GetDt();
+        if (game.contentProgress > 1.0f)
+        {
+            game.contentProgress = 1.0f;
+        }
+    }
+    else
+    {
+        game.contentProgress = 0.0f; //Start the fade again next time the tab opens
+    }
+    return game;
 }
 
 //Add time for the result to fade , stop at 3 seconds
@@ -1103,6 +1362,16 @@ static blackjackGame checkBlackjackButtons(blackjackGame game, float mouseX, flo
     }
     else
     {
+        if (canSplit(game) == true &&
+            mouseX >= game.splitButton.x - (game.splitButton.width / 2.0f) &&
+            mouseX <= game.splitButton.x + (game.splitButton.width / 2.0f) &&
+            mouseY >= game.splitButton.y - (game.splitButton.height / 2.0f) &&
+            mouseY <= game.splitButton.y + (game.splitButton.height / 2.0f))
+        {
+            blackjackGame updatedGame = splitRound(game);
+            game = updatedGame;
+            return game;
+        }
         //Check if mouse is in hit box 
         if (mouseX >= game.hitButton.x - (game.hitButton.width / 2.0f) &&
             mouseX <= game.hitButton.x + (game.hitButton.width / 2.0f) &&
@@ -1122,12 +1391,30 @@ static blackjackGame checkBlackjackButtons(blackjackGame game, float mouseX, flo
             blackjackGame updatedGame = stand(game);
             game = updatedGame; //Save the dealer's turn
         }
+        else if (game.hasSplit == true &&
+                 mouseX >= game.splitHitButton.x - (game.splitHitButton.width / 2.0f) &&
+                 mouseX <= game.splitHitButton.x + (game.splitHitButton.width / 2.0f) &&
+                 mouseY >= game.splitHitButton.y - (game.splitHitButton.height / 2.0f) &&
+                 mouseY <= game.splitHitButton.y + (game.splitHitButton.height / 2.0f))
+        {
+            blackjackGame updatedGame = hit(game, 1);
+            game = updatedGame;
+        }
+        else if (game.hasSplit == true &&
+                 mouseX >= game.splitStandButton.x - (game.splitStandButton.width / 2.0f) &&
+                 mouseX <= game.splitStandButton.x + (game.splitStandButton.width / 2.0f) &&
+                 mouseY >= game.splitStandButton.y - (game.splitStandButton.height / 2.0f) &&
+                 mouseY <= game.splitStandButton.y + (game.splitStandButton.height / 2.0f))
+        {
+            blackjackGame updatedGame = stand(game, 1);
+            game = updatedGame;
+        }
     }
     return game;
 }
 
 //Update this player's Blackjack then draw it
-static blackjackGame updateGame(blackjackGame game, bool leftSide, float boardCenterX, float squareSize)
+static blackjackGame updateGame(blackjackGame game, bool leftSide, bool playerTurn = true)
 {
 
     if (oneGameTimer > 0.0f && game.roundActive)
@@ -1137,7 +1424,7 @@ static blackjackGame updateGame(blackjackGame game, bool leftSide, float boardCe
 
     float mouseX = CP_Input_GetMouseX();
     float mouseY = CP_Input_GetMouseY();
-    blackjackLayout layout = setupBlackjackLayout(leftSide, boardCenterX, squareSize);
+    blackjackLayout layout = setupBlackjackLayout(leftSide);
 
     //Keep card animations and result timer running even when tab is closed
     blackjackGame updatedGame = updateDrawing(game, layout);
@@ -1145,18 +1432,32 @@ static blackjackGame updateGame(blackjackGame game, bool leftSide, float boardCe
     updatedGame = updateResultFade(game);
     game = updatedGame; //Save the result fade timer
 
+    //Close the inactive player's tab and do not let that player click it
+    if (playerTurn == false)
+    {
+        game.panelOpen = false;
+    }
+
     //Set button positions before checking clicks
     updatedGame = setupBlackjackButtons(game, layout, leftSide);
     game = updatedGame; //Save the button positions
-    updatedGame = checkBlackjackButtons(game, mouseX, mouseY);
-    game = updatedGame; //Save what the clicked button changed
+    if (playerTurn == true)
+    {
+        updatedGame = checkBlackjackButtons(game, mouseX, mouseY);
+        game = updatedGame; //Save what the clicked button changed
+    }
+    //Split can add two buttons this frame , prepare them before drawing
+    updatedGame = setupBlackjackButtons(game, layout, leftSide);
+    game = updatedGame;
 
     //Update tab movement then set positions for any new card animation
     float updatedPanelProgress = Update_Dropdown(game.panelProgress, game.panelOpen);
     game.panelProgress = updatedPanelProgress; //Save how far the panel has opened
+    updatedGame = updateContentFade(game);
+    game = updatedGame; //Save how visible the inside elements are
     updatedGame = setupDraw(game, layout);
     game = updatedGame; //Save the new card animation positions
-    drawGame(game, layout);
+    drawGame(game, layout, playerTurn);
     return game;
 }
 
@@ -1167,124 +1468,59 @@ static CP_Image freeBlackjackImage(CP_Image image)
     return NULL;
 }
 
+//Return the existing image , or load it if it has not been loaded yet
+static CP_Image loadBlackjackImage(CP_Image image, const char* path)
+{
+    if (image == NULL)
+    {
+        return CP_Image_Load(path);
+    }
+    return image;
+}
+
 //Load the 10 card images
 static void loadBlackjackCardImages(void)
 {
     //Use slots 1 to 10 so card number matches image number , slot 0 is unused
     //Load the image if it has not been loaded yet
-    if (blackjackCardImages[1] == NULL)
-    {
-        blackjackCardImages[1] = CP_Image_Load("Assets/Blackjack/Blackjack_Card_1.png");
-    }
-    if (blackjackCardImages[2] == NULL)
-    {
-        blackjackCardImages[2] = CP_Image_Load("Assets/Blackjack/Blackjack_Card_2.png");
-    }
-    if (blackjackCardImages[3] == NULL)
-    {
-        blackjackCardImages[3] = CP_Image_Load("Assets/Blackjack/Blackjack_Card_3.png");
-    }
-    if (blackjackCardImages[4] == NULL)
-    {
-        blackjackCardImages[4] = CP_Image_Load("Assets/Blackjack/Blackjack_Card_4.png");
-    }
-    if (blackjackCardImages[5] == NULL)
-    {
-        blackjackCardImages[5] = CP_Image_Load("Assets/Blackjack/Blackjack_Card_5.png");
-    }
-    if (blackjackCardImages[6] == NULL)
-    {
-        blackjackCardImages[6] = CP_Image_Load("Assets/Blackjack/Blackjack_Card_6.png");
-    }
-    if (blackjackCardImages[7] == NULL)
-    {
-        blackjackCardImages[7] = CP_Image_Load("Assets/Blackjack/Blackjack_Card_7.png");
-    }
-    if (blackjackCardImages[8] == NULL)
-    {
-        blackjackCardImages[8] = CP_Image_Load("Assets/Blackjack/Blackjack_Card_8.png");
-    }
-    if (blackjackCardImages[9] == NULL)
-    {
-        blackjackCardImages[9] = CP_Image_Load("Assets/Blackjack/Blackjack_Card_9.png");
-    }
-    if (blackjackCardImages[10] == NULL)
-    {
-        blackjackCardImages[10] = CP_Image_Load("Assets/Blackjack/Blackjack_Card_10.png");
-    }
-
-    if (blackjackBackImage == NULL)
-    {
-        blackjackBackImage = CP_Image_Load("Assets/Cards/Card_Back.png");
-    }
+    blackjackCardImages[1] = loadBlackjackImage(blackjackCardImages[1], "Assets/Blackjack/Blackjack_Card_1.png");
+    blackjackCardImages[2] = loadBlackjackImage(blackjackCardImages[2], "Assets/Blackjack/Blackjack_Card_2.png");
+    blackjackCardImages[3] = loadBlackjackImage(blackjackCardImages[3], "Assets/Blackjack/Blackjack_Card_3.png");
+    blackjackCardImages[4] = loadBlackjackImage(blackjackCardImages[4], "Assets/Blackjack/Blackjack_Card_4.png");
+    blackjackCardImages[5] = loadBlackjackImage(blackjackCardImages[5], "Assets/Blackjack/Blackjack_Card_5.png");
+    blackjackCardImages[6] = loadBlackjackImage(blackjackCardImages[6], "Assets/Blackjack/Blackjack_Card_6.png");
+    blackjackCardImages[7] = loadBlackjackImage(blackjackCardImages[7], "Assets/Blackjack/Blackjack_Card_7.png");
+    blackjackCardImages[8] = loadBlackjackImage(blackjackCardImages[8], "Assets/Blackjack/Blackjack_Card_8.png");
+    blackjackCardImages[9] = loadBlackjackImage(blackjackCardImages[9], "Assets/Blackjack/Blackjack_Card_9.png");
+    blackjackCardImages[10] = loadBlackjackImage(blackjackCardImages[10], "Assets/Blackjack/Blackjack_Card_10.png");
+    blackjackBackImage = loadBlackjackImage(blackjackBackImage, "Assets/Cards/Card_Back.png");
 }
 
 //Load images for the tab , buttons and result text
 static void loadBlackjackPanelImages(void)
 {
     //Only load images that have not been loaded yet
-    if (blackjackPanelImage == NULL)
-    {
-        blackjackPanelImage = CP_Image_Load("Assets/Background/Background_Blackjack.png");
-    }
-    if (blackjackTabImage == NULL)
-    {
-        blackjackTabImage = CP_Image_Load("Assets/Background/Background_Blackjack_Button.png");
-    }
-    if (blackjackDealerBorder == NULL)
-    {
-        blackjackDealerBorder = CP_Image_Load("Assets/Background/Background_Blackjack_DealerBorder.png");
-    }
-    if (blackjackPlayerBorder == NULL)
-    {
-        blackjackPlayerBorder = CP_Image_Load("Assets/Background/Background_Blackjack_PlayerBorder.png");
-    }
-    if (blackjackCounterImage == NULL)
-    {
-        blackjackCounterImage = CP_Image_Load("Assets/Background/Background_Blackjack_Counter.png");
-    }
-    if (blackjackCoinImage == NULL)
-    {
-        blackjackCoinImage = CP_Image_Load("Assets/Background/Background_Blackjack_Coin.png");
-    }
-    if (blackjackArrowUp == NULL)
-    {
-        blackjackArrowUp = CP_Image_Load("Assets/Background/Background_Blackjack_Arrowup.png");
-    }
-    if (blackjackArrowDown == NULL)
-    {
-        blackjackArrowDown = CP_Image_Load("Assets/Background/Background_Blackjack_Arrowdown.png");
-    }
-    if (blackjackBlueButton == NULL)
-    {
-        blackjackBlueButton = CP_Image_Load("Assets/Background/Background_Button_Blue.png");
-    }
-    if (blackjackRedButton == NULL)
-    {
-        blackjackRedButton = CP_Image_Load("Assets/Background/Background_Button_Red.png");
-    }
-    if (blackjackDeckStack == NULL)
-    {
-        blackjackDeckStack = CP_Image_Load("Assets/Background/Background_Card_Stack.png");
-    }
-    if (blackjackWinImage == NULL)
-    {
-        blackjackWinImage = CP_Image_Load("Assets/Blackjack/Blackjack_Result_Win.png");
-    }
-    if (blackjackLoseImage == NULL)
-    {
-        blackjackLoseImage = CP_Image_Load("Assets/Blackjack/Blackjack_Result_Lose.png");
-    }
-    if (blackjackDrawImage == NULL)
-    {
-        blackjackDrawImage = CP_Image_Load("Assets/Blackjack/Blackjack_Result_Draw.png");
-    }
+    blackjackPanelImage = loadBlackjackImage(blackjackPanelImage, "Assets/Background/Background_Blackjack.png");
+    blackjackTabImage = loadBlackjackImage(blackjackTabImage, "Assets/Background/Background_Blackjack_Button.png");
+    blackjackDealerBorder = loadBlackjackImage(blackjackDealerBorder, "Assets/Background/Background_Blackjack_DealerBorder.png");
+    blackjackPlayerBorder = loadBlackjackImage(blackjackPlayerBorder, "Assets/Background/Background_Blackjack_PlayerBorder.png");
+    blackjackCounterImage = loadBlackjackImage(blackjackCounterImage, "Assets/Background/Background_Blackjack_Counter.png");
+    blackjackCoinImage = loadBlackjackImage(blackjackCoinImage, "Assets/Background/Background_Blackjack_Coin.png");
+    blackjackArrowUp = loadBlackjackImage(blackjackArrowUp, "Assets/Background/Background_Blackjack_Arrowup.png");
+    blackjackArrowDown = loadBlackjackImage(blackjackArrowDown, "Assets/Background/Background_Blackjack_Arrowdown.png");
+    blackjackBlueButton = loadBlackjackImage(blackjackBlueButton, "Assets/Background/Background_Button_Blue.png");
+    blackjackRedButton = loadBlackjackImage(blackjackRedButton, "Assets/Background/Background_Button_Red.png");
+    blackjackDeckStack = loadBlackjackImage(blackjackDeckStack, "Assets/Background/Background_Card_Stack.png");
+    blackjackWinImage = loadBlackjackImage(blackjackWinImage, "Assets/Blackjack/Blackjack_Result_Win.png");
+    blackjackLoseImage = loadBlackjackImage(blackjackLoseImage, "Assets/Blackjack/Blackjack_Result_Lose.png");
+    blackjackDrawImage = loadBlackjackImage(blackjackDrawImage, "Assets/Blackjack/Blackjack_Result_Draw.png");
 
     int arraySize = CP_Image_GetHeight(blackjackPlayerBorder) * CP_Image_GetWidth(blackjackPlayerBorder);
-
-    playerBorderArray = (CP_Color*)malloc(arraySize * sizeof(CP_Color));
-
-    CP_Image_GetPixelData(blackjackPlayerBorder, playerBorderArray);
+    if (playerBorderArray == NULL)
+    {
+        playerBorderArray = (CP_Color*)malloc(arraySize * sizeof(CP_Color));
+        CP_Image_GetPixelData(blackjackPlayerBorder, playerBorderArray);
+    }
 }
 
 //Load images , give each player 1 coin and close their tab
@@ -1303,31 +1539,43 @@ void blackjackInit(bool useTwoPlayers)
     blackjackPrimary.rewardPlayerId = 1;   //Black , right hand
     blackjackSecondary.rewardPlayerId = 0; //White , left hand
     srand((unsigned int)time(NULL));
+    //Shuffle each player's deck once when the chess game starts
+    shuffleDeck(blackjackPrimary.deck);
+    shuffleDeck(blackjackSecondary.deck);
 }
 
 //Update Blackjack every frame
-void blackjackUpdate(float boardCenterX, float squareSize)
+void blackjackUpdate(void)
 {
 
 
     //Primary is the right player , Black in two player mode
     //Keep this tab on the same side as its ability hand
     //leftSide false puts this tab on the right
-    blackjackGame updatedGame = updateGame(blackjackPrimary, false, boardCenterX, squareSize);
+    bool primaryTurn = twoPlayerMode == false || gameTurnState == TURN_PLAYER;
+    blackjackGame updatedGame = updateGame(blackjackPrimary, false, primaryTurn);
     blackjackPrimary = updatedGame; //Save this player's updated game
     //Secondary is White on the left , only show it in two player mode
     //leftSide true puts this player's separate Blackjack on the left
     if (twoPlayerMode == true)
     {
-        updatedGame = updateGame(blackjackSecondary, true, boardCenterX, squareSize);
+        bool secondaryTurn = gameTurnState == TURN_OPPONENT;
+        updatedGame = updateGame(blackjackSecondary, true, secondaryTurn);
         blackjackSecondary = updatedGame; //Save the other player's updated game
+    }
+    else
+    {
+        //The bot uses the secondary game , move its cards without drawing its tab
+        blackjackLayout layout = setupBlackjackLayout(false);
+        updatedGame = updateDrawing(blackjackSecondary, layout);
+        blackjackSecondary = updatedGame;
     }
 }
 
 //Free the shared Blackjack images when leaving the chess game
 void blackjackExit(void)
 {
-    //Normal card images stay loaded for reuse
+    //Free all images
     blackjackBackImage = freeBlackjackImage(blackjackBackImage);
     blackjackPanelImage = freeBlackjackImage(blackjackPanelImage);
     blackjackTabImage = freeBlackjackImage(blackjackTabImage);
@@ -1343,10 +1591,18 @@ void blackjackExit(void)
     blackjackWinImage = freeBlackjackImage(blackjackWinImage);
     blackjackLoseImage = freeBlackjackImage(blackjackLoseImage);
     blackjackDrawImage = freeBlackjackImage(blackjackDrawImage);
+
+    for (int i = 1; i <= 10; i++)
+    {
+        blackjackCardImages[i] = freeBlackjackImage(blackjackCardImages[i]);
+    }
+
+    //Clear all struts values
     blackjackPrimary = {};
     blackjackSecondary = {};
 
     free(playerBorderArray);
+    playerBorderArray = NULL;
 }
 
 //Give a coin when the player's chess turn ends
@@ -1358,16 +1614,19 @@ void blackjackAddCoin(int chessTurn)
     if (chessTurn == 0)
     {
         blackjackPrimary.coins++;
-        //A new opponent turn starts after the player's turn ends.
-        //Allow the bot to start a new Blackjack round.
-        blackjackSecondary.roundFinished = false;
+        if (twoPlayerMode == false)
+        {
+            //A new opponent turn starts after the player's turn ends.
+            //Allow the bot to start a new Blackjack round.
+            blackjackSecondary.coins = 1; //One round for this bot turn
+            blackjackSecondary.roundFinished = false;
+        }
     }
     //Give secondary player 1 coin for turn 1 in two player mode
     //AI turn does not give coins in single player
     else if (chessTurn == 1 && twoPlayerMode == true)
     {
         blackjackSecondary.coins++;
-        blackjackSecondary.roundFinished = false;
     }
 }
 
