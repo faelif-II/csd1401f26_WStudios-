@@ -12,13 +12,22 @@ static drawAnimation abilityAnimation = {};
 
 static float discard_timer = 0.0f; // timer that controls the rocking of the card
 static float discard_scale = 1.0f; // card size multiplier, 1.0 is normal size, shrinking is adjustable
-
+bool complete = true; // check whether the card drawing animation is completed, true = complete, false = not complete
+static float swap_hover = 0.0f;
+static float swap_bob_timer = 0.0f;
 
 // ease in and out scalar movement
 // TODO edit it into all movement, need somehow add it into animation.movement
 float easeInOut(float time)
 {
     return time * time * (3.0f - 2.0f * time);
+}
+
+// from time(0,1)
+float easeOutCubic(float time)
+{
+    float easeOut = 1.0f - time;
+    return 1.0 - easeOut * easeOut * easeOut;
 }
 
 
@@ -109,7 +118,7 @@ static drawAnimation updateBlackjackDraw(drawAnimation animation)
     //Stage 3 , move up to dealer or down to player
     if (animation.stage == 3)
     {
-        animation.movement += 2.0f * frameSeconds; //2 x frameSeconds makes movement take about half a second
+        animation.movement += 3.0f * frameSeconds; //2 x frameSeconds makes movement take about half a second
         if (animation.movement >= 1.0f)
         {
             return finishDraw(animation); //Card arrived , start the next animation
@@ -124,7 +133,7 @@ static drawAnimation updateBlackjackDraw(drawAnimation animation)
     }
     //500 x frameSeconds gives how many pixels to flip this frame
     //Divide by card width to get how much of its width to flip
-    float flipAmount = 500.0f * frameSeconds / startCardWidth;
+    float flipAmount = 1000.0f * frameSeconds / startCardWidth;
 
     if (animation.stage == 1)
     {
@@ -156,6 +165,13 @@ static drawAnimation updateBlackjackDraw(drawAnimation animation)
 //Check if the animation is for Blackjack or Card Logic
 drawAnimation Update_Draw(drawAnimation animation)
 {
+    static float timer = 0;
+
+    if (timer > 0)
+    {
+        timer -= CP_System_GetDt();
+    }
+
     if (animation.count == 0)
     {
         return animation;
@@ -169,13 +185,13 @@ drawAnimation Update_Draw(drawAnimation animation)
 
     //Belongs to Card Logic only from here to the end of this function
     float dt = CP_System_GetDt();
-    float movespeed = 2.0f * dt; //Travel from 0 to 1 in about half a second
+    float movespeed = 3.0f * dt; //Travel from 0 to 1 in about half a second
     float width = request.fromWidth;
     if (width < 1.0f)
     {
         width = 1.0f;
     }
-    float flipspeed = 500.0f * dt / width; //Convert pixels to a width multiplier from 0 to 1
+    float flipspeed = 1500.0f * dt / width; //Convert pixels to a width multiplier from 0 to 1
 
     //Stage 0 is the ability card travelling from the bottom to its middle position
     if (animation.stage == 0)
@@ -194,6 +210,7 @@ drawAnimation Update_Draw(drawAnimation animation)
         {
             animation.flipWidth = 0.0f;
             animation.stage = 2; //Switch pictures at the thin edge
+            timer = 5.0f;
         }
     }
     else if (animation.stage == 2)
@@ -232,10 +249,10 @@ drawAnimation Update_Draw(drawAnimation animation)
             {
                 animation.zoom = 2.0f;
             }
-            if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) != 0 &&
+            if ((CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) != 0 &&
                 card_selection(request.flipX, request.flipY, request.fromWidth * animation.zoom,
                                request.fromWidth * request.heightRatio * animation.zoom, CP_Input_GetMouseX(),
-                               CP_Input_GetMouseY()) != 0)
+                               CP_Input_GetMouseY()) != 0) || timer < 0.0f )
             {
                 animation.stage = 3;
             }
@@ -261,7 +278,8 @@ drawAnimation Update_Draw(drawAnimation animation)
 }
 
 //Draw the card currently animating
-void Draw_Anim(drawAnimation animation)
+//void Draw_Anim_2(drawAnimation animation)
+void Draw_Anim_2(drawAnimation animation, int opacity)
 {
     if (animation.count == 0)
     {
@@ -311,14 +329,14 @@ void Draw_Anim(drawAnimation animation)
         return; //Skip drawing if the image is missing or width is 0
     }
     CP_Settings_ImageMode(CP_POSITION_CENTER);
-    CP_Image_Draw(image, x, y, width, height, 255);
+    CP_Image_Draw(image, x, y, width, height, opacity);
 }
 
 //Blackjack only , move the tab open or closed
 float Update_Dropdown(float panelProgress, bool panelOpen)
 {
     //Return the changed progress so the tab can save it
-    float progressStep = 2.0f * CP_System_GetDt();
+    float progressStep = 5.0f * CP_System_GetDt();
     if (panelOpen == true)
     {
         panelProgress += progressStep;
@@ -339,7 +357,7 @@ float Update_Dropdown(float panelProgress, bool panelOpen)
 }
 
 
-bool Start_Draw(int handsize, float target_x, float target_y, Card drawn, bool automatic)
+bool Start_Draw(int handsize, float target_x, float target_y, Card drawn, bool automatic, int owner)
 {
     if (handsize >= max_handsize)
     {
@@ -361,6 +379,7 @@ bool Start_Draw(int handsize, float target_x, float target_y, Card drawn, bool a
     request.fromWidth = cardwidth;
     request.toWidth = cardwidth;
     request.heightRatio = cardheight / cardwidth;
+    request.owner = owner;
     int cardsBefore = abilityAnimation.count;
     abilityAnimation = Start_Draw(abilityAnimation, request); 
     return abilityAnimation.count > cardsBefore; 
@@ -372,9 +391,22 @@ int Cards_In_Queue()
     return Cards_In_Queue(abilityAnimation);
 }
 
-bool Card_Arriving()
+
+int Cards_In_Queue(int owner)
 {
-    return abilityAnimation.count > 0 && abilityAnimation.stage == 3;
+    int mine = 0;
+    for (int i = 0; i < abilityAnimation.count; i++) {
+        if (abilityAnimation.queue[i].owner == owner) {
+            mine++;
+        }
+    }
+    return mine;
+}
+
+
+bool Card_Arriving(int owner)
+{
+    return abilityAnimation.count > 0 && abilityAnimation.stage == 3 && abilityAnimation.queue[0].owner == owner;
 }
 
 
@@ -384,16 +416,16 @@ void Reset_Draw()
 }
 
 
-bool Update_Draw(Card* landed)
+bool Update_Draw(Card* landed, int owner)
 {
-    if (abilityAnimation.count == 0)
+    if (abilityAnimation.count == 0 || abilityAnimation.queue[0].owner != owner)
     {
         return false;
     }
     Card card = abilityAnimation.queue[0].card; 
     int cardsBefore = abilityAnimation.count;
     abilityAnimation = Update_Draw(abilityAnimation); 
-    bool complete = abilityAnimation.count < cardsBefore; 
+    complete = abilityAnimation.count < cardsBefore; 
     if (complete == true)
     {
         *landed = card; 
@@ -404,7 +436,11 @@ bool Update_Draw(Card* landed)
 
 void Draw_Anim()
 {
-    Draw_Anim(abilityAnimation);
+    if (abilityAnimation.count > 0 && abilityAnimation.queue[0].automatic == true) { // checks whether there is a card in draw queue and if the card being drawn is the bots or players
+        return;                                                                      // bots card are set to automatic == true, so no drawing animation plays
+    }
+
+    Draw_Anim_2(abilityAnimation);
 }
 
 
@@ -434,4 +470,35 @@ void Discard_Anim_Reset(void) // reset values
 {
 	discard_timer = 0.0f;
 	discard_scale = 1.0f;
+}
+
+void Draw_Swap_Icon(float size, bool overPiece)
+{
+    float dt = CP_System_GetDt();
+
+    if (!isSWAPActive || isSwapping)
+    {
+        swap_hover = 0.0f; // reset values
+        swap_bob_timer = 0.0f;
+        return; // draw nothing if swap ability or swapping is not active
+    }
+
+    float target = overPiece ? 1.0f : 0.0f; // check whether hovering over a piece
+    swap_hover = CP_Math_LerpFloat(swap_hover, target, CP_Math_ClampFloat(10.0f * dt, 0.0f, 1.0f)); // smooth movement
+    if (overPiece) {
+        swap_bob_timer += dt; // timer to run while over a piece
+    }
+
+    float push = 0.5f * (1.0f - cosf(swap_bob_timer * 5.0f)); // give the animation a smooth motion, swap * speed
+    float move = push * size * 0.18f * swap_hover; // how far up it goes, push * (how far it travels) * fade the motion in and out
+
+    float mx = CP_Input_GetMouseX();
+    float my = CP_Input_GetMouseY();
+    
+    float h = size; // arrow height and width
+    float w = size * CP_Image_GetWidth(swapIcon) / CP_Image_GetHeight(swapIcon);
+    float spacing = w * 0.6f; // dist from mouse to either arrows center
+
+    CP_Image_DrawAdvanced(swapIcon, mx - spacing, my - move, w, h, 255, 0.0f); // draw both arrows
+    CP_Image_DrawAdvanced(swapIcon, mx + spacing, my + move, w, h, 255, 180.0f);
 }

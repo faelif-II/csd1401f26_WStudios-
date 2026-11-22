@@ -1,5 +1,7 @@
 #include  "cprocessing.h"
 #include "../MainMenu/mainmenu.h"
+#include <stdio.h>
+#include <math.h>
 
 /*
 0 sec: start of programme
@@ -7,6 +9,7 @@
 0.6 - 1.9 sec: digipen image remains on screen
 1.9 - 2.5 sec: digipen image fades out
 2.5 - 3.1 sec: our team logo fades in
+2.5 - 4 sec: eye on team logo starts moving around
 3.1 - 4.4 sec: our logo remains on screen
 4.4 - 5 sec: our logo fades out
 */
@@ -15,16 +18,29 @@
 #define fade 0.6f // from start fade in fully at 0.6sec and fade out fully at 0.6sec from end of anim
 #define logocount 2 // image count that will be cycled through
 
+#define PI 3.14159f
+#define eye_x 1178.5f // location of where the eye pupil will be located
+#define eye_y 487.0f
+#define eye_w 25.0f // width and height of pupil
+#define eye_h 126.0f
+#define eye_travel 20.0f // how far it will travel from left to right
+#define eye_start 0.0f // when the eye will start moving from load
+#define eye_time 1.5f // how long it will move for
+#define eye_cycles 1.5f // how many times the eye moves left to right
+#define WStudio_picture 1
+
 static float timer; // start time
 static int picture; // picture counter, starts from 0 to etc
 static CP_Image logos[logocount]; // array of images
+CP_Image eye;
 
 
 void splash_screen_init(void)
 {
 	// images stored in an array
-	logos[0] = CP_Image_Load("../../Assets/DigiPen_Singapore_WEB_WHITE.png");
-	logos[1] = CP_Image_Load("../../Assets/DigiPen_Singapore_WEB_WHITE.png"); // add in our team logo here
+	logos[0] = CP_Image_Load("../../Assets/DigiPen_Singapore_WEB_WHITE.png"); // digipen logo
+	logos[1] = CP_Image_Load("../../Assets/WStudio_logo.png"); // team logo
+	eye = CP_Image_Load("../../Assets/eye.png"); // eye pupil logo
 
 	timer = 0.0f; // reset timer to 0 every init
 	picture = 0; // track which image to load
@@ -63,6 +79,28 @@ void splash_screen_update(void)
 			CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
 		}
 	}
+
+	if (picture == WStudio_picture) { // drawing of the pupil for WStudio logo
+		float t = timer - eye_start; // timing of when the
+		float offset = 0.0f; // for the left to right movement
+		if (t >= 0.0f && t < eye_time) { // runs a timer that lasts 1.5sec
+			float r = (eye_cycles + 1.0f) / eye_time; // full speed, calculated in cycles per second
+			float tc = (eye_cycles - 1.0f) / r; // time spent at full speed
+			float phase; // keep track of cycles done
+
+			if (t < tc) { // first two phases, steady movement
+				phase = r * t;
+			}
+			else { // third phase, eyes slows down gradually
+				float td = t - tc;
+				phase = (eye_cycles - 1.0f) + r * td - 0.25f * r * r * td * td;
+			}
+
+			offset = eye_travel * sinf(2.0f * PI * phase); // calculating offset based on phase
+		}
+
+		CP_Image_Draw(eye, (eye_x + offset), eye_y, eye_w, eye_h, (int)opacity); // draw the eye pupil
+	}
 }
 
 
@@ -71,4 +109,5 @@ void splash_screen_exit(void)
 	for (int i = 0; i < logocount; i++) { // free all images in the array
 		CP_Image_Free(logos[i]);
 	}
+	CP_Image_Free(eye);
 }

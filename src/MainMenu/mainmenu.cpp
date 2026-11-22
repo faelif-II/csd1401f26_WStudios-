@@ -13,9 +13,59 @@ button menuButtons[MENU_NUM_BUTTONS];
 
 CP_Sound background_music = NULL;
 CP_Font mainMenuFont;
+static bool showExitConfirmation = false;
+static button exitYesButton = {};
+static button exitNoButton = {};
+
+//Set the Yes and No button positions for the exit confirmation
+static void setupExitConfirmationButtons(void)
+{
+    float centerX = (float)CP_System_GetWindowWidth() / 2.0f;
+    float centerY = (float)CP_System_GetWindowHeight() / 2.0f;
+    exitYesButton.label = "YES";
+    exitYesButton.x = centerX - 90.0f;
+    exitYesButton.y = centerY + 80.0f;
+    exitYesButton.width = 140.0f;
+    exitYesButton.height = 60.0f;
+    exitNoButton.label = "NO";
+    exitNoButton.x = centerX + 90.0f;
+    exitNoButton.y = centerY + 80.0f;
+    exitNoButton.width = 140.0f;
+    exitNoButton.height = 60.0f;
+}
+
+//Draw the confirmation over the main menu
+static void drawExitConfirmation(float mouseX, float mouseY)
+{
+    float width = (float)CP_System_GetWindowWidth();
+    float height = (float)CP_System_GetWindowHeight();
+    CP_Settings_Fill(CP_Color_Create(0, 0, 0, 180));
+    CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height);
+    CP_Settings_Fill(CP_Color_Create(43, 23, 23, 255));
+    CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, 520.0f, 300.0f);
+    CP_Settings_TextSize(45.0f);
+    CP_Settings_Fill(CP_Color_Create(246, 240, 201, 255));
+    CP_Font_DrawText("ARE YOU SURE?", width / 2.0f, height / 2.0f - 70.0f);
+
+    button confirmationButtons[2] = { exitYesButton, exitNoButton };
+    for (int i = 0; i < 2; i++)
+    {
+        CP_Settings_Fill(CP_Color_Create(246, 240, 201, 255));
+        if (IsMouseOverButton(mouseX, mouseY, confirmationButtons[i]) != 0)
+        {
+            CP_Settings_Fill(CP_Color_Create(205, 199, 167, 255));
+        }
+        CP_Graphics_DrawRect(confirmationButtons[i].x, confirmationButtons[i].y,
+                             confirmationButtons[i].width, confirmationButtons[i].height);
+        CP_Settings_TextSize(28.0f);
+        CP_Settings_Fill(CP_Color_Create(35, 25, 25, 255));
+        CP_Font_DrawText(confirmationButtons[i].label, confirmationButtons[i].x, confirmationButtons[i].y);
+    }
+}
 
 void main_menu_init(void)
 {
+    showExitConfirmation = false;
     load_settings();
     
     mainMenuFont = CP_Font_Load("Assets/Exo2-Regular.ttf");
@@ -23,7 +73,7 @@ void main_menu_init(void)
 
     if (background_music == NULL)
     {
-        background_music = CP_Sound_LoadMusic("Assets/placeholder.mp3");
+        background_music = CP_Sound_LoadMusic("Assets/backgroundmusic.mp3");
         CP_Sound_PlayMusic(background_music);
     }
     
@@ -64,7 +114,8 @@ void main_menu_init(void)
 
 void main_menu_update(void)
 {
-    CP_Graphics_ClearBackground(CP_Color_Create(40, 40, 45, 255));
+    setupExitConfirmationButtons();
+    CP_Graphics_ClearBackground(CP_Color_Create(43, 23, 23, 255));
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
     CP_Settings_RectMode(CP_POSITION_CENTER);
     
@@ -85,7 +136,7 @@ void main_menu_update(void)
         {
             CP_Settings_Fill(menuButtons[i].hoverColor);
 
-            if (clicked)
+            if (clicked && showExitConfirmation == false)
             {
                 if (i == 0)
                 {
@@ -103,10 +154,12 @@ void main_menu_update(void)
                 }
                 else if (i == 3)
                 {
+                   
                     CP_Engine_SetNextGameState(settings_init, settings_update, settings_exit);
                 }
                 else if (i == 4)
                 {
+                    showExitConfirmation = true;
                     CP_Engine_Terminate();
                 }
                 else
@@ -119,6 +172,23 @@ void main_menu_update(void)
         
         CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
         CP_Font_DrawText(menuButtons[i].label, menuButtons[i].x, menuButtons[i].y);
+    }
+
+    if (showExitConfirmation == true)
+    {
+        drawExitConfirmation(mx, my);
+        if (CP_Input_KeyTriggered(KEY_ESCAPE) != 0)
+        {
+            showExitConfirmation = false;
+        }
+        else if (clicked && IsMouseOverButton(mx, my, exitYesButton) != 0)
+        {
+            CP_Engine_Terminate();
+        }
+        else if (clicked && IsMouseOverButton(mx, my, exitNoButton) != 0)
+        {
+            showExitConfirmation = false;
+        }
     }
 }
 

@@ -52,7 +52,7 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\SplashScreen\SplashScreen.cpp">
-       <Filter>Source Files</Filter>
+      <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\History\history.cpp">
       <Filter>Source Files</Filter>

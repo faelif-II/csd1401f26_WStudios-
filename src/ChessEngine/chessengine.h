@@ -3,6 +3,9 @@
 #include <list>
 
 #define GRID 8
+#define COOLDOWN_MAXSIZE 32
+#define MAXTIME_TURN 30.0f
+#define GAME_LENGTH_IN_SECONDS 600.0f
 
 enum PIECE_TYPE
 {
@@ -40,7 +43,8 @@ enum TURN_STATE
 typedef enum EVENT_WINSTATE {
     EVENT_WIN,
     EVENT_LOSE,
-    EVENT_INPROGRESS
+    EVENT_INPROGRESS,
+    EVENT_DRAW
 } EVENT_WINSTATE;
 
 typedef struct PieceCooldown
@@ -49,7 +53,8 @@ typedef struct PieceCooldown
     int cooldownCount;
 };
 
-extern Board_Settings boardSettings;
+//extern Board_Settings boardSettings;
+extern Board_Settings activeBoard;
 extern TURN_STATE gameTurnState;
 extern CP_Image chessPiecesAtlas;
 extern PIECE_TYPE selectedPiece;
@@ -58,15 +63,22 @@ extern int moveToPosition;
 extern int isPieceSelected;
 extern char turn_label[32];
 extern int turnCount;
-extern int moves;
+extern int whiteMoves;
+extern int blackMoves;
+extern float turnTimer;
+extern float gameTimerInSeconds;
 
 extern int isWhiteKingEaten;
 extern int isBlackKingEaten;
 extern int isAOEActive;
+extern int isKingProtected;
+extern CP_Image swapIcon;
+extern int isSWAPActive;
+extern int isSwapping;
 
 char** InitBoard(char board[GRID][GRID]);
 void DrawChessBoard(Board_Settings boardSettings);
-void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign);
+void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign, int alpha = 255);
 int MouseToBoardPosition(Board_Settings boardSettings, float mousePosX, float mousePosY);
 CP_Vector BoardPositionToScreenCoordinates(Board_Settings boardSettings, int boardPos);
 PIECE_TYPE GetPieceType(char piece);
@@ -78,7 +90,7 @@ char* InitChessBoard(void);
 int CheckIfValidMove(int piecePos, int moveToPos);
 void DrawValidChessMoves(Board_Settings boardSettings, int piecePos);
 void DrawKingCheckWarning(Board_Settings boardSettings);
-void AddPieceToBoard(PIECE_TYPE ptype, int boardPos);
+void AddPieceToBoard(PIECE_TYPE ptype, int boardPos, PIECE_TYPE cooldownType = EMPTY);
 std::list<int> GetNeighbourTiles(int boardPos, int size);
 void RemovePieceFromBoard(int boardPos);
 void DrawValidSummonArea(Board_Settings boardSettings, PIECE_TYPE pType);
@@ -90,9 +102,13 @@ int CheckIfPieceHasACooldown(int boardPos);
 void ClearCooldownOnBoardPosition(int boardPos);
 void DrawCooldownOnBoard(Board_Settings boardset);
 void StartSwap(int startPos);
-void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard, int player1Health, int player2Health);
+//void ResetGameMenu(EVENT_WINSTATE *event, char** gameBoard, int player1Health, int player2Health);
+void GetCurrentState(EVENT_WINSTATE* event);
 void CompleteBotSwap(int startPos, int endPos);
 void DrawMoves(int moves, float posX, float posY);
+void DrawPawnPromotion(PIECE_TYPE pawnType, Board_Settings boardsettings, int boardPos);
+int CheckIfPawnReachedEnd(PIECE_TYPE pawnType, int boardPos);
+void PlaceRandomPiece(PIECE_TYPE piece, PIECE_TYPE cooldownType);
 
 void NewTurn();
 
