@@ -130,7 +130,7 @@ void game_init()
 
 void game_update()
 {
-    if (game_menu_update() == true) return; //Settings pauses the match without resetting it
+    if (settingButtonHandler() == true) return; //Settings pauses the match without resetting it
 	windowWidth = CP_System_GetWindowWidth();
 	windowHeight = CP_System_GetWindowHeight();
 

@@ -111,7 +111,7 @@ void vsplayergame_init()
 
 void vsplayergame_update()
 {
-    if (game_menu_update() == true) return; //Settings pauses both players and their animations
+    if (settingButtonHandler() == true) return; //Settings pauses both players and their animations
 	basicFrameRateCounter();
 
 	if (CP_Input_KeyDown(KEY_Q))

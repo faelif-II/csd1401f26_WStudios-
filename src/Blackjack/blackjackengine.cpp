@@ -288,8 +288,11 @@ static bool canSplit(blackjackGame game)
     {
         return false;
     }
-    //The two stored ranks must match , so 10 , Jack , Queen and King stay separate
-    return game.playerCards[0] == game.playerCards[1];
+    int firstValue = game.playerCards[0];
+    int secondValue = game.playerCards[1];
+    if (firstValue > 10) firstValue = 10;
+    if (secondValue > 10) secondValue = 10;
+    return firstValue == secondValue;
 }
 
 //Set button positions and sizes for drawing and clicking
