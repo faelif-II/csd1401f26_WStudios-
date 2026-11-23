@@ -2,6 +2,25 @@
 #include "../Utils/utils.h"
 #include "../ChessEngine/chessengine.h"
 #include "../VFX/vfx.h"
+#include "../Animation/animation.h"
+#include "gamemechanics.h"
+	
+char const* imgCharLivBodyPath = "Assets/Character/Character_Liv_Body.png";
+char const* imgCharLivFaceNaturalPath = "Assets/Character/Character_Liv_Natural.png";
+char const* imgCharLivFaceShockPath = "Assets/Character/Character_Liv_Shocked.png";
+char const* imgCharLivMouthClosePath = "Assets/Character/Character_Liv_Natural_Mouth.png";
+char const* imgCharLivMouthOpenPath = "Assets/Character/Character_Liv_Open_Mouth.png";
+char const* imgCharLivMouthSmilePath = "Assets/Character/Character_Liv_Smile_Mouth.png";
+char const* imgCharLivMouthShockPath = "Assets/Character/Character_Liv_Shocked_Mouth.png";
+
+CP_Image imgCharLivBody;
+CP_Image imgCharLivFaceNatural;
+CP_Image imgCharLivFaceShock;
+CP_Image imgCharLivMouthClose;
+CP_Image imgCharLivMouthOpen;
+CP_Image imgCharLivMouthSmile;
+CP_Image imgCharLivMouthShock;
+
 
 void DrawWinLoseScreen(EVENT_WINSTATE gameEvent, int *retryWasClicked, int *mainMenuWasClicked)
 {
@@ -136,4 +155,108 @@ void DrawGameMessages()
 
 	Generate_AddGlobalText(centerX, centerY,
 		100.0f, 10.0f, 5.0f, "GENERATOR", CP_Color_Create(220, 55, 62, 255));
+}
+
+
+void InitEnemyProfile()
+{
+	imgCharLivBody = CP_Image_Load(imgCharLivBodyPath);
+	imgCharLivFaceNatural = CP_Image_Load(imgCharLivFaceNaturalPath);
+	imgCharLivFaceShock = CP_Image_Load(imgCharLivFaceShockPath);
+	imgCharLivMouthClose = CP_Image_Load(imgCharLivMouthClosePath);
+	imgCharLivMouthOpen = CP_Image_Load(imgCharLivMouthOpenPath);
+	imgCharLivMouthSmile = CP_Image_Load(imgCharLivMouthSmilePath);
+	imgCharLivMouthShock = CP_Image_Load(imgCharLivMouthShockPath);
+}
+
+void ExitEnemyProfile()
+{
+	CP_Image_Free(imgCharLivBody);
+	CP_Image_Free(imgCharLivFaceNatural);
+	CP_Image_Free(imgCharLivFaceShock);
+	CP_Image_Free(imgCharLivMouthClose);
+	CP_Image_Free(imgCharLivMouthOpen);
+	CP_Image_Free(imgCharLivMouthSmile);
+	CP_Image_Free(imgCharLivMouthShock);
+}
+
+
+int isTakeDamage = 0;
+void DrawEnemyProfile(CharacterFaceExpressions facialExpression, CharacterMouthExpressions mouthExpression)
+{
+	static float damageTimer = 0.0f;
+	const float maxDamageTimer = 1.0f;
+
+	if (isTakeDamage)
+	{
+		damageTimer = maxDamageTimer;
+		isTakeDamage = 0;
+	}
+
+	float originalWidth = CP_Image_GetWidth(imgCharLivBody);
+	float originalHeight = CP_Image_GetHeight(imgCharLivBody);
+	float scaled = 0.45f;
+
+	float posX = CP_System_GetWindowWidth() / 2 + 270.0f;
+	float posY = originalHeight * scaled / 2 + 30.0f;
+
+	float facePosXOffset = 90.0f;
+	float facePosYOffset = 324.0f;
+
+	static float bounceSpeed = 1.0f;
+	//static float bounceScaleX = 1.0f;
+	static float bounceScaleY = 1.0f;
+
+	//bounceScaleX = CP_Math_LerpFloat(0.9f, 1.1f, easeOutCubic(fabsf(sinf(CP_System_GetSeconds() * bounceSpeed))));
+	bounceScaleY = CP_Math_LerpFloat(0.99f, 1.01f, easeInOut(fabsf(cosf(CP_System_GetSeconds() * bounceSpeed))));
+
+	CP_Settings_NoStroke();
+	CP_Settings_Fill(CP_Color_Create(0, 0,0, 255));
+	CP_Settings_RectMode(CP_POSITION_CENTER);
+	CP_Graphics_DrawRect(posX, posY + (originalHeight * scaled / 2.5f), originalWidth * scaled + 20.0f, originalHeight * scaled / 4);
+
+	if (damageTimer > 0)
+	{
+		facialExpression = FACE_SHOCK;
+		mouthExpression = MOUTH_SHOCK;
+		damageTimer -= CP_System_GetDt();
+	}
+
+	float DamageOffsetX = CP_Math_LerpFloat(10.0f, 0.0f, easeOutCubic(1.0f - damageTimer / maxDamageTimer));
+
+	// BODY
+	CP_Image_Draw(imgCharLivBody, posX + DamageOffsetX, posY, originalWidth * scaled, originalHeight * scaled * bounceScaleY, 255);
+
+	// EYES
+	switch (facialExpression)
+	{
+		case FACE_SHOCK:
+			CP_Image_Draw(imgCharLivFaceShock, posX + DamageOffsetX + (facePosXOffset * scaled), posY - (facePosYOffset * scaled * bounceScaleY), CP_Image_GetWidth(imgCharLivFaceNatural) * scaled, CP_Image_GetHeight(imgCharLivFaceNatural) * scaled * bounceScaleY, 255);
+			break;
+		case FACE_NATURAL:
+			CP_Image_Draw(imgCharLivFaceNatural, posX + DamageOffsetX + (facePosXOffset * scaled), posY - (facePosYOffset * scaled * bounceScaleY), CP_Image_GetWidth(imgCharLivFaceNatural) * scaled, CP_Image_GetHeight(imgCharLivFaceNatural) * scaled * bounceScaleY, 255);
+			break;
+		
+	}
+		
+	//MOUTH
+	switch (mouthExpression)
+	{
+		case MOUTH_SHOCK:
+			CP_Image_Draw(imgCharLivMouthShock, posX + DamageOffsetX + (facePosXOffset * scaled), posY - (facePosYOffset * scaled * bounceScaleY), CP_Image_GetWidth(imgCharLivMouthClose) * scaled, CP_Image_GetHeight(imgCharLivMouthClose) * scaled * bounceScaleY, 255);
+			break;
+		case MOUTH_CLOSED:
+			CP_Image_Draw(imgCharLivMouthClose, posX + DamageOffsetX + (facePosXOffset * scaled), posY - (facePosYOffset * scaled * bounceScaleY), CP_Image_GetWidth(imgCharLivMouthClose) * scaled, CP_Image_GetHeight(imgCharLivMouthClose) * scaled * bounceScaleY, 255);
+			break;
+		case MOUTH_OPEN:
+			CP_Image_Draw(imgCharLivMouthOpen, posX + DamageOffsetX + (facePosXOffset * scaled), posY - (facePosYOffset * scaled * bounceScaleY), CP_Image_GetWidth(imgCharLivMouthClose) * scaled, CP_Image_GetHeight(imgCharLivMouthClose) * scaled * bounceScaleY, 255);
+			break;
+		case MOUTH_SMILE:
+			CP_Image_Draw(imgCharLivMouthSmile, posX + DamageOffsetX + (facePosXOffset * scaled), posY - (facePosYOffset * scaled * bounceScaleY), CP_Image_GetWidth(imgCharLivMouthClose) * scaled, CP_Image_GetHeight(imgCharLivMouthClose) * scaled * bounceScaleY, 255);
+			break;
+	}
+
+	
+	// Enemy Health
+	//DrawHealth(bot.lives, windowWidth / 2 + activeBoard.squareSize + paddingX, 180.0f + paddingY + height - 10.0f, 1);
 }

@@ -47,6 +47,9 @@ int playerLife = 3;
 int enemyLife = 3;
 EVENT_WINSTATE vsBotWinState;
 
+CharacterFaceExpressions faceExprs = FACE_NATURAL;
+CharacterMouthExpressions mouthExprs = MOUTH_CLOSED;
+
 // End turn button
 const char* turn_labels[2] = { "END TURN", "AWAITING BOT..." };
 button TurnButton;
@@ -61,19 +64,6 @@ float paddingY = 20.0f;
 float mouseX;
 float mouseY;
 
-void DrawEnemyProfile()
-{
-	float width = 360.0f;
-	float height = 420.0f;
-
-	CP_Settings_NoStroke();
-	CP_Settings_Fill(CP_Color_Create(13, 6, 6, 255));
-	CP_Settings_RectMode(CP_POSITION_CORNER);
-	CP_Graphics_DrawRect(windowWidth / 2 + activeBoard.squareSize - 30.0f, 180.0f + paddingY, width, height);
-
-	// Enemy Health
-	//DrawHealth(bot.lives, windowWidth / 2 + activeBoard.squareSize + paddingX, 180.0f + paddingY + height - 10.0f, 1);
-}
 
 void game_init()
 {
@@ -124,6 +114,11 @@ void game_init()
 
 	// Initalize counter Triggers
 	ResetGameMessageTrigger();
+
+	// Initalize Enemy Screens
+	InitEnemyProfile();
+	faceExprs = FACE_NATURAL;
+	mouthExprs = MOUTH_CLOSED;
 
 	// Place pawns randomly
 	for (int i = 0; i < CP_Random_RangeInt(0, 6); i++)
@@ -212,10 +207,13 @@ void game_update()
 	
 	// HEALTH =======================================================================================
 	// Player 1 health
-	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 2.5f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.5f, 0);
+	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 2.5f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 3.0f, 0);
+	CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
+	CP_Settings_TextSize(80.0f);
+	CP_Font_DrawText("BLACK'S", CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 1.2f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 3.7f);
 
 	if (gameTurnState == TURN_PLAYER)
-		DrawMoves(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 4.2f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.3f);
+		DrawMoves(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 4.2f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.8f);
 
 	// HEALTH =======================================================================================
 
@@ -226,6 +224,8 @@ void game_update()
 	{
 		if (vsBotWinState != EVENT_WIN)
 		{
+			faceExprs = FACE_SHOCK;
+			mouthExprs = MOUTH_SHOCK;
 			playerLife--;
 			isShaking = 1;
 			toGenerateExplosionAmount++;
@@ -237,6 +237,8 @@ void game_update()
 	{
 		if (vsBotWinState != EVENT_LOSE)
 		{
+			faceExprs = FACE_NATURAL;
+			mouthExprs = MOUTH_SMILE;
 			bot.lives--;
 			isShaking = 1;
 			toGenerateExplosionAmount++;
@@ -259,8 +261,12 @@ void game_update()
 		60.0f, 100.0f, 3.0f, "GENERATOR", CP_Color_Create(255, 100, 100, 255));
 	// ==========================================================================================
 
+
 	// Enemy profile
-	//DrawEnemyProfile();
+	mouthExprs = (gameTurnState == TURN_OPPONENT) ? MOUTH_SMILE : MOUTH_CLOSED;
+		
+
+	DrawEnemyProfile(faceExprs, mouthExprs);
 
 	//Update ability cards and any waiting Blackjack reward
 	//Update rewards and the card animation
@@ -310,6 +316,8 @@ void game_update()
 			//player2Life = 3;			
 			//ResetHealth();
 
+			faceExprs = FACE_NATURAL;
+			mouthExprs = MOUTH_CLOSED;
 			vsBotWinState = EVENT_INPROGRESS;
 
 			board = InitBoard(gameBoard);
@@ -379,4 +387,7 @@ void game_exit()
 	// Unload VFX Background
 	VFX_Exit();
     game_menu_exit();
+
+	// Unload Enemy Screen
+	ExitEnemyProfile();
 }

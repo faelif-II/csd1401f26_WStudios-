@@ -6,6 +6,7 @@
 #include "../History/history.h"
 #include "../VFX/vfx.h"
 #include "../Animation/animation.h"
+#include "../Game/gamemechanics.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -824,6 +825,7 @@ void UpdateBoardPosition(int fromPos, int toPos)
                     , 'a' + selectedPosition / 10 - 1, selectedPosition % 10);
             LogHistoryMessage(buffer);
             lastMove = toPos;
+            isTakeDamage = 1;
             CP_Vector boardPosXY = BoardPositionToScreenCoordinates(activeBoard, toPos);
             groundPlacePosX = boardPosXY.x + activeBoard.squareSize / 2;
             groundPlacePosY = boardPosXY.y + activeBoard.squareSize / 2;
@@ -858,6 +860,9 @@ void RemovePieceFromBoard(int boardPos)
 
     if (GetPieceType(universalGameBoard[row][column]) != B_KING && GetPieceType(universalGameBoard[row][column]) != W_KING)
     universalGameBoard[row][column] = ' ';
+
+    if (GetPieceType(universalGameBoard[row][column]) >= 10)
+        isTakeDamage = 1;
 
     int index = CheckIfPieceHasACooldown(boardPos);
     if (index != -1)
