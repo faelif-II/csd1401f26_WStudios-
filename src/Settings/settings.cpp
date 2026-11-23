@@ -29,7 +29,7 @@ void load_settings(void)
         fscanf_s(file, "Music Volume Level = %d\n", &music_volume_level);
         if (music_volume_level < 0) music_volume_level = 0;
         if (music_volume_level > 100) music_volume_level = 100;
-        
+
         fscanf_s(file, "Sound Effects Volume Level = %d\n", &sound_effects_volume_level);
         if (sound_effects_volume_level < 0) sound_effects_volume_level = 0;
         if (sound_effects_volume_level > 100) sound_effects_volume_level = 100;
@@ -57,26 +57,26 @@ void settings_init(void)
     custom_font = CP_Font_Load("Assets/Exo2-Regular.ttf");
     CP_Font_Set(custom_font);
     CP_System_SetWindowTitle("Settings");
-    
+
     center_x = (float)CP_System_GetWindowWidth() / 2.0f;
     float button_text_size = 35.0f;
-    
+
     CP_Color base_color = CP_Color_Create(70, 70, 75, 255);
     CP_Color hover_color = CP_Color_Create(100, 150, 200, 255);
     CP_Color back_hover_color = CP_Color_Create(200, 100, 100, 255);
-    
+
     music_button.x = center_x;
     music_button.y = 280.0f;
     music_button.height = button_text_size + padding_y;
     music_button.baseColor = base_color;
     music_button.hoverColor = hover_color;
-    
+
     sound_effects_button.x = center_x;
     sound_effects_button.y = 450.0f;
     sound_effects_button.height = button_text_size + padding_y;
     sound_effects_button.baseColor = base_color;
     sound_effects_button.hoverColor = hover_color;
-    
+
     back_button.label = (char*)"Back to Menu";
     back_button.x = center_x;
     back_button.y = (float)CP_System_GetWindowHeight() - 100.0f;
@@ -120,28 +120,28 @@ static int settingsVolumeSlider(const char* label, int volume, float x, float y,
 
 void settings_update(void)
 {
-    
+
 
     CP_Graphics_ClearBackground(CP_Color_Create(43, 23, 23, 255));
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
     CP_Settings_RectMode(CP_POSITION_CENTER);
-    
+
     CP_Settings_TextSize(70.0f);
     CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
     CP_Font_DrawText("SETTINGS", (float)CP_System_GetWindowWidth() / 2.0f, 150.0f);
-    
+
     back_button.width = (float)strlen(back_button.label) * (text_size * char_ratio) + padding_x;
-    
+
     float mouse_x = CP_Input_GetMouseX();
     float mouse_y = CP_Input_GetMouseY();
     int clicked = (int)CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT);
-    
+
     CP_Settings_TextSize(text_size);
-    
+
     music_volume_level = settingsVolumeSlider("Music Volume", music_volume_level,
-                                             center_x, music_button.y, CP_SOUND_GROUP_MUSIC);
+        center_x, music_button.y, CP_SOUND_GROUP_MUSIC);
     sound_effects_volume_level = settingsVolumeSlider("Sound Effects Volume", sound_effects_volume_level,
-                                                     center_x, sound_effects_button.y, CP_SOUND_GROUP_SFX);
+        center_x, sound_effects_button.y, CP_SOUND_GROUP_SFX);
 
     if (settings_is_mouse_over(mouse_x, mouse_y, back_button))
     {
@@ -155,7 +155,7 @@ void settings_update(void)
     {
         CP_Settings_Fill(back_button.baseColor);
     }
-    CP_Graphics_DrawRect(back_button.x , back_button.y, back_button.width, back_button.height);
+    CP_Graphics_DrawRect(back_button.x, back_button.y, back_button.width, back_button.height);
     CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
     CP_Font_DrawText(back_button.label, back_button.x, back_button.y);
 }
@@ -188,21 +188,19 @@ struct PauseButtons
 static PauseButtons pauseButtons;
 
 //Draw only , mouse presses are checked in settingButtonHandler
-static void drawGameMenuButton(button currentButton, bool settingsStyle = false)
+static void drawGameMenuButton(button currentButton, float fontSize, bool settingsStyle = false)
 {
     CP_Settings_RectMode(CP_POSITION_CENTER);
     CP_Settings_NoStroke();
     CP_Color baseColor = CP_Color_Create(246, 240, 201, 255);
     CP_Color hoverColor = CP_Color_Create(205, 199, 167, 255);
     CP_Color textColor = CP_Color_Create(35, 25, 25, 255);
-    float fontSize = currentButton.height * 0.36f;
     //The Settings back button uses the same colours as the actual Settings page
     if (settingsStyle == true)
     {
         baseColor = CP_Color_Create(70, 70, 75, 255);
         hoverColor = CP_Color_Create(200, 100, 100, 255);
         textColor = CP_Color_Create(255, 255, 255, 255);
-        fontSize = text_size;
     }
     CP_Settings_Fill(baseColor);
     if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), currentButton))
@@ -218,7 +216,7 @@ static void drawGameMenuButton(button currentButton, bool settingsStyle = false)
 
 void game_menu_draw(void)
 {
-    drawGameMenuButton(pauseButtons.icon);
+    drawGameMenuButton(pauseButtons.icon, text_size);
     CP_Settings_ImageMode(CP_POSITION_CENTER);
     CP_Image_Draw(gameSettingsIcon, pauseButtons.icon.x, pauseButtons.icon.y, pauseButtons.icon.width * 0.82f, pauseButtons.icon.height * 0.82f, 255);
 }
@@ -244,30 +242,35 @@ static void settingPanel(void)
     CP_Settings_TextSize(height / 22.0f);
     if (showMainMenuConfirmation == true)
     {
+        CP_Settings_TextSize(50.0f);
         CP_Font_DrawText("ARE YOU SURE?", width / 2.0f, height * 0.40f);
-        CP_Settings_TextSize(height / 35.0f);
+        CP_Settings_TextSize(32.0f);
         CP_Font_DrawText("RETURN TO MAIN MENU", width / 2.0f, height * 0.48f);
-        drawGameMenuButton(pauseButtons.yes);
-        drawGameMenuButton(pauseButtons.no);
+        //Font size for Yes/No Comfirmation buttons 
+        const float confirmationFontSize = 20.0f;
+        drawGameMenuButton(pauseButtons.yes, confirmationFontSize);
+        drawGameMenuButton(pauseButtons.no, confirmationFontSize);
     }
     else if (showMatchSettings == true)
     {
         CP_Font_Set(matchSettingsFont);
         CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
-        CP_Settings_TextSize(70.0f);
+        CP_Settings_TextSize(75.0f);
         CP_Font_DrawText("SETTINGS", width / 2.0f, height * 0.30f);
         music_volume_level = settingsVolumeSlider("Music Volume", music_volume_level,
-                                                 width / 2.0f, height * 0.44f, CP_SOUND_GROUP_MUSIC);
+            width / 2.0f, height * 0.44f, CP_SOUND_GROUP_MUSIC);
         sound_effects_volume_level = settingsVolumeSlider("Sound Effects Volume", sound_effects_volume_level,
-                                                         width / 2.0f, height * 0.58f, CP_SOUND_GROUP_SFX);
-        drawGameMenuButton(pauseButtons.back, true);
+            width / 2.0f, height * 0.58f, CP_SOUND_GROUP_SFX);
+        drawGameMenuButton(pauseButtons.back, text_size, true);
     }
     else
     {
         CP_Font_DrawText("GAME PAUSED", width / 2.0f, height * 0.30f);
-        drawGameMenuButton(pauseButtons.resume);
-        drawGameMenuButton(pauseButtons.settings);
-        drawGameMenuButton(pauseButtons.mainMenu);
+        //Adjust font size for Resume , Settings , Menu 
+        const float pauseMenuFontSize = 50.0f;
+        drawGameMenuButton(pauseButtons.resume, pauseMenuFontSize);
+        drawGameMenuButton(pauseButtons.settings, pauseMenuFontSize);
+        drawGameMenuButton(pauseButtons.mainMenu, pauseMenuFontSize);
     }
 
 
