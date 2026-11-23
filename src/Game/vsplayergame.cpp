@@ -111,7 +111,8 @@ void vsplayergame_init()
 
 void vsplayergame_update()
 {
-    if (settingButtonHandler() == true) return; //Settings pauses both players and their animations
+	//Check if mini setting menu is open 
+    if (settingButtonHandler() == true) return; 
 	basicFrameRateCounter();
 
 	if (CP_Input_KeyDown(KEY_Q))

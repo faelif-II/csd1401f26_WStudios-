@@ -130,7 +130,8 @@ void game_init()
 
 void game_update()
 {
-    if (settingButtonHandler() == true) return; //Settings pauses the match without resetting it
+	//Check if mini setting menu is open
+    if (settingButtonHandler() == true) return; 
 	windowWidth = CP_System_GetWindowWidth();
 	windowHeight = CP_System_GetWindowHeight();
 
