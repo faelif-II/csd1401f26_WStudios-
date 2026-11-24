@@ -201,7 +201,7 @@ void ability_use(abilityID id, int boardPos)
 		const PIECE_TYPE replacement = GetPieceByAbilityID(id, targetPiece);
 		if (replacement != EMPTY)
 		{
-			AddPieceToBoard(replacement, boardPos, B_FIRSTPAWN);
+			AddPieceToBoard(replacement, boardPos, B_ROOK);
 		}
 		break;
 	}
@@ -946,13 +946,13 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 			Discard_Anim(mouse_x, mouse_y, secondaryhand[held_secondary]); // discard anim is used to draw the held card at the mouse
 		}
 	}
-	else
-	{
-		isAOEActive = false;
-		isFlamesRunning = 0;
-		isSWAPActive = false;
-		isExtraTurnActive = 0;
-	}
+	//else
+	//{
+	//	isAOEActive = false;
+	//	isFlamesRunning = 0;
+	//	isSWAPActive = false;
+	//	isExtraTurnActive = 0;
+	//}
 
 
 	if (over_discard && held_secondary != -1) { // if card is grabbed and within discard zone

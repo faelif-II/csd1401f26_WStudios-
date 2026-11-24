@@ -208,13 +208,13 @@ void game_update()
 	
 	// HEALTH =======================================================================================
 	// Player 1 health
-	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 2.5f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 3.0f, 0);
+	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 2.5f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 3.5f, 0);
 	CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
 	CP_Settings_TextSize(80.0f);
-	CP_Font_DrawText("BLACK'S", CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 1.2f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 3.7f);
+	CP_Font_DrawText("BLACK'S", CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 1.0f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 4.1f);
 
 	if (gameTurnState == TURN_PLAYER)
-		DrawMoves(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 4.2f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.8f);
+		DrawMoves(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 4.2f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 3.3f);
 
 	// HEALTH =======================================================================================
 
@@ -312,11 +312,6 @@ void game_update()
 
 		if (retryClicked)
 		{
-			//ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard), player1Life, player2Life);
-			//player1Life = 3;
-			//player2Life = 3;			
-			//ResetHealth();
-
 			faceExprs = FACE_NATURAL;
 			mouthExprs = MOUTH_CLOSED;
 			vsBotWinState = EVENT_INPROGRESS;
@@ -326,16 +321,6 @@ void game_update()
 			blackjackInit(1);
 			card_logic_init();
 			complete = 1;
-
-			//ClearAllDecks();
-
-			//DrawWithoutAnimation(0, 0, 4);
-			//DrawWithoutAnimation(1, 0, 4);
-			//for (int i = 0; i < 3; i++)
-			//{
-			//	DrawWithoutAnimation(1);
-			//	DrawWithoutAnimation(0);
-			//}
 
 			// Initalize counter Triggers
 			ResetGameMessageTrigger();
@@ -372,6 +357,7 @@ void game_exit()
 	CP_Image_Free(bgTurnBtnHover);
 	CP_Font_Free(vsBotFont);
 
+	free(board);
 	chessEngine_exit();
 	//Free the ability card images
 	//Clear ability animations before freeing their images

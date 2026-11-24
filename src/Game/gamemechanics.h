@@ -3,7 +3,9 @@
 typedef enum CharacterFaceExpressions
 {
 	FACE_NATURAL,
-	FACE_SHOCK
+	FACE_SHOCK,
+	FACE_CLOSED,
+	FACE_MAXAMOUNT
 };
 
 typedef enum CharacterMouthExpressions
@@ -11,7 +13,8 @@ typedef enum CharacterMouthExpressions
 	MOUTH_CLOSED,
 	MOUTH_OPEN,
 	MOUTH_SHOCK,
-	MOUTH_SMILE
+	MOUTH_SMILE,
+	MOUTH_MAXAMOUNT
 };
 
 extern int isTakeDamage;

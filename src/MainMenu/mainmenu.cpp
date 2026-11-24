@@ -6,6 +6,7 @@
 #include "../bot/difficulty_menu.h"
 #include "../Game/vsplayergame.h"
 #include "../how-to-play/how-to-play.h"
+#include "../VFX/vfx.h"
 #include <cstdio>
 
 
@@ -118,7 +119,7 @@ void main_menu_update(void)
     CP_Graphics_ClearBackground(CP_Color_Create(43, 23, 23, 255));
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
     CP_Settings_RectMode(CP_POSITION_CENTER);
-    
+
     CP_Settings_TextSize(70.0);
     CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
     CP_Font_DrawText("HOUSE OF KINGS", (float)CP_System_GetWindowWidth() / 2.0f, 120.0f);
