@@ -323,8 +323,8 @@ void DrawHealth(int health, int posX, int posY, int isSecondPlayer = 0)
 		//	Draw_Glow(posX + offsetX, posY + offsetY, BG_UTILS_HLTH_WIDTH + BG_PADDING, BG_UTILS_HLTH_HEIGHT, 8.0f, RED);
 		//}
 
-		CP_Image_Draw(bgHealLFill, posX, posY, BG_UTILS_HLTH_WIDTH, CP_Image_GetHeight(bgHealLFill), 255);
-		CP_Image_Draw(bgHealLBorder, posX, posY, BG_UTILS_HLTH_WIDTH, CP_Image_GetHeight(bgHealLBorder), 255);
+		CP_Image_Draw(bgHealLFill, posX, posY, CP_Image_GetWidth(bgHealLFill) * 0.9f, CP_Image_GetHeight(bgHealLFill) * 0.9f, 255);
+		CP_Image_Draw(bgHealLBorder, posX, posY, CP_Image_GetWidth(bgHealLBorder) * 0.9f, CP_Image_GetHeight(bgHealLBorder) * 0.9f, 255);
 	}
 
 	if (timer > 0)

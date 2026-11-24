@@ -234,7 +234,7 @@ drawAnimation Update_Draw(drawAnimation animation)
             //Player ability cards keep their hover effect and wait for a click on the revealed card
             float targetZoom = 1.0f;
             bool hovered = card_selection(request.flipX, request.flipY, request.fromWidth * animation.zoom,
-                                          request.fromWidth * request.heightRatio * animation.zoom,
+                                          cardheight * animation.zoom,
                                           CP_Input_GetMouseX(), CP_Input_GetMouseY());
             if (hovered == true)
             {
@@ -251,7 +251,7 @@ drawAnimation Update_Draw(drawAnimation animation)
             }
             if ((CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) != 0 &&
                 card_selection(request.flipX, request.flipY, request.fromWidth * animation.zoom,
-                               request.fromWidth * request.heightRatio * animation.zoom, CP_Input_GetMouseX(),
+                    cardheight * animation.zoom, CP_Input_GetMouseX(),
                                CP_Input_GetMouseY()) != 0) || timer < 0.0f )
             {
                 animation.stage = 3;
@@ -290,7 +290,7 @@ void Draw_Anim_2(drawAnimation animation, int opacity)
     float x = request.flipX;
     float y = request.flipY;
     float width = request.fromWidth * animation.flipWidth;  //Only width shrinks during a flip
-    float height = request.fromWidth * request.heightRatio; //Keep height the same so the card looks like it is flipping
+    float height = cardheight; //Keep height the same so the card looks like it is flipping
 
     //Belongs to Card Logic only 
     if (animation.stage == 0)
@@ -313,7 +313,7 @@ void Draw_Anim_2(drawAnimation animation, int opacity)
         x = CP_Math_LerpFloat(request.flipX, request.toX, animation.movement);
         y = CP_Math_LerpFloat(request.flipY, request.toY, animation.movement);
         width = CP_Math_LerpFloat(request.fromWidth, request.toWidth, animation.movement) * animation.zoom;
-        height = width * request.heightRatio;
+        height = cardheight;
     }
 
     //Get the card front image first
@@ -378,7 +378,7 @@ bool Start_Draw(int handsize, float target_x, float target_y, Card drawn, bool a
     request.toY = target_y;
     request.fromWidth = cardwidth;
     request.toWidth = cardwidth;
-    request.heightRatio = cardheight / cardwidth;
+    request.heightRatio = 1.4f;
     request.owner = owner;
     int cardsBefore = abilityAnimation.count;
     abilityAnimation = Start_Draw(abilityAnimation, request); 

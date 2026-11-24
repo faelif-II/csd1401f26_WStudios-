@@ -232,7 +232,7 @@ static void LoadCards(void)
     summonCards[1] = { "SUMMON BISHOP", "Assets/Cards/Summon_Card_Bishop.png",
         "Places a Bishop in an empty square in the player's summon area", "Cooldown: 2 turns", NULL };
     summonCards[2] = { "SUMMON PAWN", "Assets/Cards/Summon_Card_Pawn.png",
-        "Places a Pawn in an empty square in the player's summon area", "Cooldown: 2 turns", NULL };
+        "Places a Pawn in an empty square in the player's summon area", "Cooldown: 0 turns", NULL };
     summonCards[3] = { "SUMMON KNIGHT", "Assets/Cards/Summon_Card_Knight.png",
         "Places a Knight in an empty square in the player's summon area", "Cooldown: 2 turns", NULL };
     summonCards[4] = { "SUMMON QUEEN", "Assets/Cards/Summon_Card_Queen.png",
@@ -527,12 +527,12 @@ static void DrawBlackjackMode(float mouseX, float mouseY)
 
     float panelWidth = 460.0f;
     float panelHeight = panelWidth * 878.0f / 429.0f;
-    if (windowWidth != 1920.0f)
+    if (windowWidth != 1600.0f)
     {
         panelWidth = panelHeight = 0.0f;
     }
 
-    if (windowWidth >= 1920.0f)
+    if (windowWidth >= 1600.0f)
     {
         panelWidth = 460.0f;
         panelHeight = panelWidth * 878.0f / 429.0f;

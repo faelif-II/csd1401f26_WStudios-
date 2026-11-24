@@ -216,9 +216,9 @@ void DrawEnemyProfile(CharacterFaceExpressions facialExpression, CharacterMouthE
 
 	float originalWidth = CP_Image_GetWidth(imgCharLivBody);
 	float originalHeight = CP_Image_GetHeight(imgCharLivBody);
-	float scaled = 0.45f;
+	float scaled = 0.38f;
 
-	float posX = CP_System_GetWindowWidth() / 2 + 270.0f;
+	float posX = CP_System_GetWindowWidth() / 2 + 230.0f;
 	float posY = originalHeight * scaled / 2 + 30.0f;
 
 	float facePosXOffset = 90.0f;
@@ -280,7 +280,7 @@ void DrawEnemyProfile(CharacterFaceExpressions facialExpression, CharacterMouthE
 	//CP_Settings_RectMode(CP_POSITION_CENTER);
 	//CP_Graphics_DrawRect(posX, posY + (originalHeight * scaled / 2.5f), originalWidth * scaled + 20.0f, originalHeight * scaled / 4);
 
-	CP_Image_Draw(imgBgCharPortal, posX + 30.0f, posY + (originalHeight * scaled / 2.5f), CP_Image_GetWidth(imgBgCharPortal), CP_Image_GetHeight(imgBgCharPortal), 255);
+	CP_Image_Draw(imgBgCharPortal, posX + 30.0f, posY + (originalHeight * scaled / 2.5f), CP_Image_GetWidth(imgBgCharPortal) * scaled * 2.2f, CP_Image_GetHeight(imgBgCharPortal) * scaled * 2.2f, 255);
 
 	if (blinkTimer > 0)
 	{

@@ -4,4 +4,4 @@
 
 void difficulty_menu_init(void);
 void difficulty_menu_update(void);
-void difficulty_menu_exit(void);
+//void difficulty_menu_exit(void);

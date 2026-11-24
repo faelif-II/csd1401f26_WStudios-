@@ -27,7 +27,7 @@ float card_gap = -80.0f; // dist between each card in the hand
 
 unsigned int drawn = 0; // drawn card from deck
 unsigned int weight = 0; // weight for card rarity
-float discard_x = 250.0f;
+float discard_x = 200.0f;
 float discard_y = 200.0f;
 
 // primary player hand
@@ -454,8 +454,8 @@ void card_logic_init(void)
 	// everything else
 	back = CP_Image_Load("../../Assets/Cards/Card_Back.png");
 	RockSalt = CP_Font_Load("../../Assets/RockSalt-Regular.ttf");
-	primaryuser = CP_Vector_Set(width * 0.8f, height);
-	secondaryuser = CP_Vector_Set(width * 0.2f, height);
+	primaryuser = CP_Vector_Set(width * 0.82f, height);
+	secondaryuser = CP_Vector_Set(width * 0.18f, height);
 	primarydiscard = CP_Vector_Set(width * 0.925f, height * 0.72f);
 	secondarydiscard = CP_Vector_Set(width * 0.075f, height * 0.72f);
 	
@@ -494,12 +494,16 @@ void card_logic_init(void)
 // player 1
 void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 {
+	if (singlePlayer && primaryuser.x != width * 0.775f)
+	{
+		primaryuser = CP_Vector_Set(width * 0.775f, height);
+	}
 	// DISCARD PILE ===========================================================================================================
 	CP_Settings_Fill(CP_Color_Create(162, 55, 62, 150));
 	CP_Settings_NoStroke();
 	CP_Settings_RectMode(CP_POSITION_CENTER);
 	CP_Graphics_DrawRect(primarydiscard.x, primarydiscard.y, discard_x, discard_y); // temporary square to show discard area
-	CP_Image_Draw(bgDiscardIcon, primarydiscard.x, primarydiscard.y, CP_Image_GetWidth(bgDiscardIcon), CP_Image_GetHeight(bgDiscardIcon), 255);
+	CP_Image_Draw(bgDiscardIcon, primarydiscard.x, primarydiscard.y, CP_Image_GetWidth(bgDiscardIcon) * 0.8f, CP_Image_GetHeight(bgDiscardIcon) * 0.8f, 255);
 	zoom_primary_on = false;
 	CP_Settings_Fill(CP_Color_Create(255, 0, 0, 255));
 
@@ -517,7 +521,8 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 		
 	}
 	
-	CP_Image_Draw_ScaledBy9Slice(bgCardBorder, primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4, cardheight, 255);
+	CP_Image_Draw(bgCardBorder, primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING, singlePlayer ? cardwidth * 4 : cardwidth * 4 - BG_PADDING, cardheight, 255);
+	//CP_Image_Draw_ScaledBy9Slice(bgCardBorder, primaryuser.x, primaryuser.y - cardheight / 2 + BG_PADDING, cardwidth * 4, cardheight, 255);
 
 	if (gameTurnState == TURN_PLAYER)
 	{

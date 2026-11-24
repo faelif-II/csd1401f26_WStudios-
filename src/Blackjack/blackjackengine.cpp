@@ -237,16 +237,16 @@ struct blackjackLayout
     float textScale;    //Text size scale , 1 when tab width is 429
 };
 
-//Fixed layout for the 1920 x 1080 window , keep the image ratio of 429 x 878
+//Fixed layout for the 1600 x 900 window , keep the image ratio of 429 x 878
 static blackjackLayout setupBlackjackLayout(bool leftSide)
 {
     blackjackLayout layout = {};
     //460 pixels wide leaves room beside both versions of the chessboard
-    layout.width = 460.0f;
+    layout.width = 460.0f * 0.95f;
     layout.top = 0.0f;
     //Calculate height from width so the image keeps its shape
-    layout.height = layout.width * 878.0f / 429.0f;
-    layout.left = 1920.0f - 20.0f - layout.width; //20 pixels from the right edge
+    layout.height = layout.width * 878.0f / 429.0f * 0.95f;
+    layout.left = 1600.0f - 20.0f - layout.width; //20 pixels from the right edge
     if (leftSide == true)
     {
         layout.left = 20.0f;
@@ -789,7 +789,7 @@ static float layoutHand(float x[maxHandSize], int cardCount, blackjackLayout lay
         return 0.0f;
     }
 
-    //Fixed spacing for the 1920 x 1080 layout
+    //Fixed spacing for the 1600 x 900 layout
     float gap = 12.0f;        //Space between the cards
     float sidePadding = 35.0f; //Space at each side of the hand
     float cardWidth = layout.cardWidth;                     //Get the normal card width first
