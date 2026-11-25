@@ -133,14 +133,14 @@ static void shuffleDeck(int deck[deckSize])
     //Swapping only changes positions , there are still 4 of each rank
 }
 
-//Keep the remaining cards , only shuffle again after all 52 cards were drawn
-//Return the next card position so the caller can save it
+//if nextDeckIndex is 52 , which is deck it will reshuffle the deck
+//and set the index back to 0
 static int checkDeck(int deck[deckSize], int nextDeckIndex)
 {
     if (nextDeckIndex >= deckSize)
     {
         shuffleDeck(deck); //Shuffle the deck
-        nextDeckIndex = 0; //Check the upcoming card
+        nextDeckIndex = 0; 
     }
     return nextDeckIndex;
 }
@@ -222,10 +222,10 @@ struct blackjackLayout
     float left;         //Left side of the tab
     float top;          //Top of the tab
     float width;        //Width of the tab
-    float height;       //Full tab height before opening animation
-    float centerX;       //Middle X of the tab for cards and text
-    float cardWidth;    //Card width before making it fit the hand
-    float deckWidth;    //Deck width , cards start their animation at this width
+    float height;       //Height of the tab
+    float centerX;       //Middle of the tab
+    float cardWidth;    //Card width 
+    float deckWidth;    //Deck width 
     float dealerTitleY; //Y for dealer label
     float dealerCardsY; //Y for dealer cards
     float deckY;        //Y for deck and card flips
@@ -234,10 +234,10 @@ struct blackjackLayout
     float coinsY;       //Y for coin text
     float buttonY;      //Y for the bottom buttons
     float buttonHeight; //Same height for all buttons
-    float textScale;    //Text size scale , 1 when tab width is 429
+    float textScale;    //Text size scale
 };
 
-//Fixed layout for the 1600 x 900 window , keep the image ratio of 429 x 878
+//Fixed layout for the 1600 x 900 window 
 static blackjackLayout setupBlackjackLayout(bool leftSide)
 {
     blackjackLayout layout = {};
@@ -373,20 +373,23 @@ static blackjackGame finishRound(blackjackGame game)
 
     game.roundFinished = true; //All outcomes finish the round
     int winningHands = 0;
+    //More than 21 means player lost
     if (game.playerTotal > 21)
     {
-        game.playerLost = true; //More than 21 means player lost
+        game.playerLost = true;
     }
+    //Player win if dealer above 21 or player score above dealer 
     else if (game.dealerTotal > 21 || game.playerTotal > game.dealerTotal)
     {
         winningHands++;
     }
+    //if they are below 21 , but dealer is higher , dealer won
     else if (game.playerTotal < game.dealerTotal)
     {
         game.playerLost = true;
     }
-    //Same total means draw , neither hand loses and there is no reward
-
+    //Draw will result in nothing happening
+    //Check for 2nd hand , if they split 
     if (game.hasSplit == true)
     {
         if (game.splitTotal > 21)
@@ -403,20 +406,23 @@ static blackjackGame finishRound(blackjackGame game)
         }
     }
 
-    //Humans get streak rewards , the single-player bot keeps one reward per win
-    int rewards = winningHands; //Start with one reward for each winning hand
+    //Bot wont get win streak.
+    int rewards = winningHands; 
     if (twoPlayerMode == true || game.rewardPlayerId == 1)
     {
+        //If either hand (main & split) loses , streak will get reset
         if (game.playerLost == true || game.splitHandLost == true)
         {
-            game.winStreak = 0; //A losing split hand ends the streak , but a winning hand still gives one card
+            game.winStreak = 0; 
         }
+        //Increase the streak
         else if (winningHands > 0)
         {
             game.winStreak++;
-            rewards = game.winStreak; //The streak decides how many ability cards to draw
+            rewards = game.winStreak; 
         }
     }
+    //set dealer lost to true to make hand fade.
     if (winningHands > 0 && game.playerLost == false && game.splitHandLost == false)
     {
         game.dealerLost = true;
@@ -433,8 +439,10 @@ static blackjackGame finishRound(blackjackGame game)
         card_logic_award_blackjack_win(game.rewardPlayerId);
     }
 
-    //Write one history message after both hands have been checked
+    //Write message after round has finished
     const char* roundResult = "DRAW";
+    //if either 1 of your main hand or split hand lost 
+    //it is consider you losing , as your streak has reset to 0 anyways
     if (game.playerLost == true || game.splitHandLost == true)
     {
         roundResult = "LOST";
@@ -580,7 +588,8 @@ static blackjackGame startRound(blackjackGame game)
     return game;
 }
 
-//Keep one original card in each hand and deal one new card to each
+//Check if they can split , and if they have split draw the next card
+//and set the split hand.
 static blackjackGame splitRound(blackjackGame game)
 {
     if (canSplit(game) == false)
@@ -592,7 +601,6 @@ static blackjackGame splitRound(blackjackGame game)
     game.splitCardCount = 2;
     game.playerVisibleCount = 1;
     game.splitVisibleCount = 1;
-    //Splitting is free , both hands use the same remaining deck
     game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
     game.playerCards[1] = game.deck[game.nextDeckIndex];
     game.nextDeckIndex++;
@@ -643,15 +651,16 @@ static blackjackGame playDealer(blackjackGame game)
         //Check that dealer hand is less than 21 
         while (game.dealerTotal < 21 && game.dealerCardCount < maxHandSize)
         {
-            //Check if you are more than the player hand 
+            //Check if you beat the main hand 
             bool dealerBeatFirstHand =  game.dealerTotal > game.playerTotal;
 
-            //Check if two hands are present , and if you are more than the player hand 
+            //Check if you beat the split hand if it exist
             bool dealerBeatSecondHand = game.hasSplit == true && game.dealerTotal > game.splitTotal;
 
+            //dealer will stop drawing as long as it beats either hand 
             if (dealerBeatFirstHand == true || dealerBeatSecondHand == true)
             {
-                break; //Stop drawing but continue to the result calculation below
+                break; 
             }
             updatedGame = dealerDrawCard(game);
             game = updatedGame;
@@ -675,11 +684,12 @@ static blackjackGame hit(blackjackGame game, int handIndex = 0)
     }
 
     //Cant draw more than 5
+    //for main hand
     if (handIndex == 0)
     {
+        //check if any of this conditions are true which will disable hit
         if (game.playerHandFinished == true || game.playerCardCount >= maxHandSize) return game;
         int cardIndex = game.playerCardCount;
-        //Copy the next card straight into the empty hand slot
         game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
         game.playerCards[cardIndex] = game.deck[game.nextDeckIndex];
         game.nextDeckIndex++;
@@ -689,8 +699,10 @@ static blackjackGame hit(blackjackGame game, int handIndex = 0)
         game = updatedGame;
         if (game.playerTotal > 21) game.playerHandFinished = true;
     }
+    //for split hand 
     else
     {
+        //check if any of this conditions are true , which will disable the hit 
         if (game.hasSplit == false || game.splitHandFinished == true || game.splitCardCount >= maxHandSize) return game;
         int cardIndex = game.splitCardCount;
         game.nextDeckIndex = checkDeck(game.deck, game.nextDeckIndex);
@@ -702,6 +714,7 @@ static blackjackGame hit(blackjackGame game, int handIndex = 0)
         game = updatedGame;
         if (game.splitTotal > 21) game.splitHandFinished = true;
     }
+    //check if all hands have finished their actions 
     if (game.playerHandFinished == true &&
         (game.hasSplit == false || game.splitHandFinished == true))
     {
@@ -720,7 +733,7 @@ static blackjackGame stand(blackjackGame game, int handIndex = 0)
     {
         return game; 
     }
-
+    
     if (handIndex == 0)
     {
         game.playerHandFinished = true;
@@ -850,7 +863,7 @@ static int getDealerSlotCount(blackjackGame game)
     return slotCount;
 }
 
-//Draw the cards from dealer hand
+//Draw the cards for dealer hand
 static void drawDealerHand(blackjackGame game, blackjackLayout layout, int opacity)
 {
 
