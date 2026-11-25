@@ -22,6 +22,11 @@
 - A player will draw a limited resource called coins every player turn.
 - The player can then choose to spend a coin to play blackjack.
 - If the player wins in blackjack, the player will draw another card. Otherwise, the player doesn't draw anything and loses their coin.
+- After the game reaches a certain time, the game behavior changes to try force the match to come to a conclusion.
+- At the 5 minute mark, the player will draw a card every turn instead.
+- At the 3 minute mark, it would now be possible to take the king after moving more than once per turn.
+- At the 1 minute mark, the player turn's timer is cut in half.
+- At the 30 second mark, the player turn's timer is further cut to 8 seconds.
 
 ## Chess Rules
 - The game is played on a standard 8x8 chessboard.
@@ -67,21 +72,21 @@
 
 ## Ability Cards
 ### Summon Cards
-- Pawn
-- Knight
-- Bishop
-- Rook
-- Queen
+- Pawn; Cooldown: 0
+- Knight; Cooldown: 2
+- Bishop; Cooldown: 2
+- Rook; Cooldown: 2
+- Queen; Cooldown: 4
 
 ### Special Ability Cards
 - Destroy:
   - Destroy a piece on the board. Except for the king, which cannot be destroyed.
 
-- Promote:
-    - Promote a pawn to the piece that is shown on the card.
+- Change:
+    - Change a piece to the specified piece that is shown on the card. Applies a 2 turn cooldown to the card.
 
-- Extra Turn:
-    - Take an extra turn after the current turn.
+- Extra Moves:
+    - Add an extra move to the counter. Player may choose to move another piece again.
 
 - Swap Position:
-    - Swap the position of two pieces on the board.
+    - Swap the position of two pieces on the board, with the exception of the king.
