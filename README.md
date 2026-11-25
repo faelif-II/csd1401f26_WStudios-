@@ -1,4 +1,4 @@
-# react || dormio 
+![react || dormio](Assets/Background/Title.png) 
 ## General Rules
 - Can be played alone or with one other player. (Local Multiplayer Only)
 - You play against a bot in Singleplayer.

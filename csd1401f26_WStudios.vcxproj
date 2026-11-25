@@ -274,6 +274,7 @@
     <Content Include="Extern\CProcessing\lib\x86\CProcessingd.lib" />
     <Content Include="Extern\CProcessing\lib\x86\fmod.dll" />
     <Content Include="Extern\CProcessing\lib\x86\fmodL.dll" />
+    <Content Include="README.md" />
     <Content Include="src\bot\difficulty_menu.cpp" />
   </ItemGroup>
   <ItemGroup>
