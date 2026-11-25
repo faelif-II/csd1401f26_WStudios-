@@ -31,7 +31,7 @@ void bot_update(void)
     if (gameTurnState != TURN_OPPONENT) return;
 
     //Single-player bot Blackjack is progressed independently of chess moves.
-    blackjackBotPlay();
+    blackjackBotPlay(bot.difficulty);
 
     if ((gameTurnState == TURN_PLAYER && !blackMoves) || (gameTurnState == TURN_OPPONENT && !whiteMoves))
     {
