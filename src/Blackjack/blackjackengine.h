@@ -7,7 +7,7 @@ extern int roundInProgress;
 
 //Set up Blackjack , false for single player and true for two players
 void blackjackInit(bool useTwoPlayers);
-//Update Blackjack using the fixed 1920 x 1080 layout
+//Update Blackjack using the fixed 1600 x 900 layout
 void blackjackUpdate(void);
 //Free Blackjack images and clear both games when leaving
 void blackjackExit(void);

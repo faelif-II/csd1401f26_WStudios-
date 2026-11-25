@@ -232,7 +232,7 @@ static void LoadCards(void)
     summonCards[1] = { "SUMMON BISHOP", "Assets/Cards/Summon_Card_Bishop.png",
         "Places a Bishop in an empty square in the player's summon area", "Cooldown: 2 turns", NULL };
     summonCards[2] = { "SUMMON PAWN", "Assets/Cards/Summon_Card_Pawn.png",
-        "Places a Pawn in an empty square in the player's summon area", "Cooldown: 2 turns", NULL };
+        "Places a Pawn in an empty square in the player's summon area", "Cooldown: 0 turns", NULL };
     summonCards[3] = { "SUMMON KNIGHT", "Assets/Cards/Summon_Card_Knight.png",
         "Places a Knight in an empty square in the player's summon area", "Cooldown: 2 turns", NULL };
     summonCards[4] = { "SUMMON QUEEN", "Assets/Cards/Summon_Card_Queen.png",
@@ -485,12 +485,12 @@ static void DrawCardMode(float windowWidth, float mouseX, float mouseY, int clic
     CP_Settings_Fill(CP_Color_Create(160, 160, 165, 255));
     CP_Settings_TextSize(34.0f);
     CP_Font_DrawText("SUMMON ABILITIES", windowWidth / 2.0f, 125.0f);
-    CP_Font_DrawText("OTHER ABILITIES", windowWidth / 2.0f, 525.0f);
+    CP_Font_DrawText("OTHER ABILITIES", windowWidth / 2.0f, 500.0f);
 
     if (selectedCard < 0)
     {
         int summonSelection = DrawCardRow(summonCards, HOW_TO_SUMMON_COUNT, windowWidth / 2.0f,
-            310.0f, 150.0f, 210.0f, mouseX, mouseY, clicked);
+            310.0f, (635.0f * 0.3f), (889.0f * 0.3f), mouseX, mouseY, clicked);
         if (summonSelection >= 0)
         {
             selectedCard = summonSelection;
@@ -498,7 +498,7 @@ static void DrawCardMode(float windowWidth, float mouseX, float mouseY, int clic
         }
 
         int otherSelection = DrawCardRow(otherCards, HOW_TO_OTHER_COUNT, windowWidth / 2.0f,
-            765.0f, 115.0f, 161.0f, mouseX, mouseY, clicked);
+            665.0f, (635.0f * 0.25f), (889.0f * 0.25f), mouseX, mouseY, clicked);
         if (otherSelection >= 0)
         {
             selectedCard = otherSelection;
@@ -527,12 +527,12 @@ static void DrawBlackjackMode(float mouseX, float mouseY)
 
     float panelWidth = 460.0f;
     float panelHeight = panelWidth * 878.0f / 429.0f;
-    if (windowWidth != 1920.0f)
+    if (windowWidth != 1600.0f)
     {
         panelWidth = panelHeight = 0.0f;
     }
 
-    if (windowWidth >= 1920.0f)
+    if (windowWidth >= 1600.0f)
     {
         panelWidth = 460.0f;
         panelHeight = panelWidth * 878.0f / 429.0f;
@@ -666,13 +666,13 @@ static void DrawTutorialCardTray(Board_Settings boardSettings)
     float mouseY = (float)CP_Input_GetMouseY();
     int mouseTriggered = CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT);
     int mouseReleased = CP_Input_MouseReleased(MOUSE_BUTTON_LEFT);
-    float cardWidth = 130.0f;
-    float cardHeight = 197.0f;
+    float cardWidth = (635.0f * 0.17f);
+    float cardHeight = (889.0f * 0.17f);
     float gap = 10.0f;
     float trayWidth = (13.0f * cardWidth) + (12.0f * gap);
     float firstX = ((float)CP_System_GetWindowWidth() / 2.0f)
         - (trayWidth / 2.0f) + (cardWidth / 2.0f);
-    float cardY = (float)CP_System_GetWindowHeight() - 190.0f;
+    float cardY = (float)CP_System_GetWindowHeight() - 150.0f;
     gameplayTooltipTitle = NULL;
     gameplayTooltipDetail[0] = '\0';
 
@@ -740,37 +740,45 @@ static void DrawTutorialCardTray(Board_Settings boardSettings)
         HowToCard* draggedCard = tutorialDraggedCard < HOW_TO_SUMMON_COUNT
             ? &summonCards[tutorialDraggedCard]
             : &otherCards[tutorialDraggedCard - HOW_TO_SUMMON_COUNT];
-        if (draggedCard->image != NULL)
-        {
-            CP_Image_Draw(draggedCard->image, mouseX, mouseY,
-                cardWidth * 1.15f, cardHeight * 1.15f, 255);
-        }
 
-        if (tutorialSelectedAbility <= ability_summonqueen)
+        int boardPos;
+        if (boardPos = MouseToBoardPosition(boardSettings, mouseX, mouseY))
         {
-            PIECE_TYPE piece = GetPieceByAbilityID(tutorialSelectedAbility);
-            DrawPiece(piece, boardSettings.squareSize, mouseX, mouseY, 0);
-            DrawValidSummonArea(boardSettings, piece);
+            if (tutorialSelectedAbility <= ability_summonqueen)
+            {
+                PIECE_TYPE piece = GetPieceByAbilityID(tutorialSelectedAbility);
+                DrawPiece(piece, boardSettings.squareSize, mouseX, mouseY, 0);
+                DrawValidSummonArea(boardSettings, piece);
+            }
+            else if (tutorialSelectedAbility == ability_fireball)
+            {
+                isAOEActive = 1;
+            }
+
+            
         }
-        else if (tutorialSelectedAbility == ability_fireball)
+        else
         {
-            isAOEActive = 1;
+            if (draggedCard->image != NULL)
+            {
+                CP_Image_Draw(draggedCard->image, mouseX, mouseY,
+                    cardWidth * 1.15f, cardHeight * 1.15f, 255);
+            }
         }
 
         if (mouseReleased)
         {
-            int boardPosition = MouseToBoardPosition(boardSettings, mouseX, mouseY);
-            if (boardPosition != 0)
-            {
-                ApplyTutorialAbility(tutorialSelectedAbility, boardPosition);
-            }
+            ApplyTutorialAbility(tutorialSelectedAbility, boardPos);
             tutorialDragging = 0;
             tutorialDraggedCard = -1;
             isAOEActive = 0;
+
         }
+        
     }
     else
     {
+        
         isAOEActive = 0;
     }
 }
@@ -784,9 +792,9 @@ static void DrawGameplayMode(float mouseX, float mouseY)
     turnTimer = 1000000.0f;
 
     Board_Settings boardSettings = {};
-    boardSettings.squareSize = 82.0f;
+    boardSettings.squareSize = 80.0f;
     boardSettings.positionX = (float)CP_System_GetWindowWidth() / 2.0f;
-    boardSettings.positionY = 410.0f;
+    boardSettings.positionY = 345.0f;
 
     chessEngine_update(boardSettings);
     DrawTutorialCardTray(boardSettings);
@@ -826,7 +834,7 @@ void how_to_play_init(void)
 
 void how_to_play_update(void)
 {
-    CP_Graphics_ClearBackground(CP_Color_Create(35, 35, 40, 255));
+    CP_Graphics_ClearBackground(CP_Color_Create(43, 23, 23, 255));
     CP_Settings_RectMode(CP_POSITION_CENTER);
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
     CP_Settings_NoStroke();

@@ -31,23 +31,27 @@ void LogHistoryMessage(const char* message)
 
 void DrawHistoryMessageBoard()
 {
-	float centerX = CP_System_GetWindowWidth() - 275.0f;
-	float centerY = CP_System_GetWindowHeight() / 2 - 250.0f;
-	float width = BG_HISTORY_WIDTH;
-	float height = BG_HISTORY_HEIGHT;
-	float textSize = 30.0f;
+	float scale = 0.8f;
+	float width = CP_Image_GetWidth(bg1Image) * scale;
+	float height = CP_Image_GetHeight(bg1Image) * scale;
+	float width2 = CP_Image_GetWidth(bg2Image) * scale;
+	float height2 = CP_Image_GetHeight(bg2Image) * scale;
+
+	float centerX = CP_System_GetWindowWidth() - width / 2 - 25.0f;
+	float centerY = CP_System_GetWindowHeight() / 2 - height / 2;
+	float textSize = 28.0f;
 	float padding = BG_PADDING;
 
 	float yOffset = 0.0f;
 
-	CP_Image_Draw(bg1Image, centerX, centerY, BG_HISTORY_WIDTH, BG_HISTORY_HEIGHT, 255);
+	CP_Image_Draw(bg1Image, centerX, centerY, width, height, 255);
 		
 	// Will add fade background in the future
 	for (int i = 0; i < HISTORY_MAXSIZE && (centerY + height / 2 - padding) - (i * textSize) - yOffset >= (centerY + height / 2 - padding) - ((HISTORY_MAXSIZE + 2) * textSize); i++)
 	{
 		int offset = indexPointer - i - 1;
 		if (offset < 0) offset += HISTORY_MAXSIZE;
-		if (strlen(messageHistory[offset]) > HISTORY_MAXMESSAGE_LENGTH / 2) yOffset += textSize;
+		if (strlen(messageHistory[offset]) > HISTORY_MAXMESSAGE_LENGTH * 0.4f) yOffset += textSize;
 
 		char buffer[HISTORY_MAXMESSAGE_LENGTH] = "";
 
@@ -66,7 +70,7 @@ void DrawHistoryMessageBoard()
 	}
 	CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
 
-	CP_Image_Draw(bg2Image, centerX, centerY - BG_HISTORY_HEIGHT / 2 + BG_HISTORY_HEIGHT_2 / 2, BG_HISTORY_WIDTH, BG_HISTORY_HEIGHT_2, 255);
+	CP_Image_Draw(bg2Image, centerX, centerY - width / 2 + height2 / 2, width, height2, 255);
 }
 
 void UnloadHistoryBackground()

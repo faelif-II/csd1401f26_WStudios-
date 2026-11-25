@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 extern int music_volume_level;
 extern int sound_effects_volume_level;
@@ -12,6 +12,6 @@ void settings_exit(void);
 
 //The icon opens a pause menu , Settings returns to the paused match
 void game_menu_init(void);
-bool game_menu_update(void); //True means the game should skip the rest of this frame
+bool settingButtonHandler(void); //True means the game should skip the rest of this frame
 void game_menu_draw(void);
 void game_menu_exit(void);

@@ -1,4 +1,4 @@
-﻿#include "cprocessing.h"
+#include "cprocessing.h"
 #include "settings.h"
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"
@@ -29,7 +29,7 @@ void load_settings(void)
         fscanf_s(file, "Music Volume Level = %d\n", &music_volume_level);
         if (music_volume_level < 0) music_volume_level = 0;
         if (music_volume_level > 100) music_volume_level = 100;
-        
+
         fscanf_s(file, "Sound Effects Volume Level = %d\n", &sound_effects_volume_level);
         if (sound_effects_volume_level < 0) sound_effects_volume_level = 0;
         if (sound_effects_volume_level > 100) sound_effects_volume_level = 100;
@@ -57,26 +57,26 @@ void settings_init(void)
     custom_font = CP_Font_Load("Assets/Exo2-Regular.ttf");
     CP_Font_Set(custom_font);
     CP_System_SetWindowTitle("Settings");
-    
+
     center_x = (float)CP_System_GetWindowWidth() / 2.0f;
     float button_text_size = 35.0f;
-    
+
     CP_Color base_color = CP_Color_Create(70, 70, 75, 255);
     CP_Color hover_color = CP_Color_Create(100, 150, 200, 255);
     CP_Color back_hover_color = CP_Color_Create(200, 100, 100, 255);
-    
+
     music_button.x = center_x;
     music_button.y = 280.0f;
     music_button.height = button_text_size + padding_y;
     music_button.baseColor = base_color;
     music_button.hoverColor = hover_color;
-    
+
     sound_effects_button.x = center_x;
     sound_effects_button.y = 450.0f;
     sound_effects_button.height = button_text_size + padding_y;
     sound_effects_button.baseColor = base_color;
     sound_effects_button.hoverColor = hover_color;
-    
+
     back_button.label = (char*)"Back to Menu";
     back_button.x = center_x;
     back_button.y = (float)CP_System_GetWindowHeight() - 100.0f;
@@ -120,28 +120,28 @@ static int settingsVolumeSlider(const char* label, int volume, float x, float y,
 
 void settings_update(void)
 {
-    
+
 
     CP_Graphics_ClearBackground(CP_Color_Create(43, 23, 23, 255));
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
     CP_Settings_RectMode(CP_POSITION_CENTER);
-    
+
     CP_Settings_TextSize(70.0f);
     CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
     CP_Font_DrawText("SETTINGS", (float)CP_System_GetWindowWidth() / 2.0f, 150.0f);
-    
+
     back_button.width = (float)strlen(back_button.label) * (text_size * char_ratio) + padding_x;
-    
+
     float mouse_x = CP_Input_GetMouseX();
     float mouse_y = CP_Input_GetMouseY();
     int clicked = (int)CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT);
-    
+
     CP_Settings_TextSize(text_size);
-    
+
     music_volume_level = settingsVolumeSlider("Music Volume", music_volume_level,
-                                             center_x, music_button.y, CP_SOUND_GROUP_MUSIC);
+        center_x, music_button.y, CP_SOUND_GROUP_MUSIC);
     sound_effects_volume_level = settingsVolumeSlider("Sound Effects Volume", sound_effects_volume_level,
-                                                     center_x, sound_effects_button.y, CP_SOUND_GROUP_SFX);
+        center_x, sound_effects_button.y, CP_SOUND_GROUP_SFX);
 
     if (settings_is_mouse_over(mouse_x, mouse_y, back_button))
     {
@@ -155,7 +155,7 @@ void settings_update(void)
     {
         CP_Settings_Fill(back_button.baseColor);
     }
-    CP_Graphics_DrawRect(back_button.x , back_button.y, back_button.width, back_button.height);
+    CP_Graphics_DrawRect(back_button.x, back_button.y, back_button.width, back_button.height);
     CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
     CP_Font_DrawText(back_button.label, back_button.x, back_button.y);
 }
@@ -174,87 +174,36 @@ static bool showMainMenuConfirmation = false;
 static CP_Image gameSettingsIcon = NULL;
 static CP_Image pausedMatchImage = NULL;
 static CP_Font matchSettingsFont = NULL; //Use the same font as the Settings page
-static button matchSettingsButton = {};
-static button matchMenuButton = {};
-static button matchResumeButton = {};
-static button matchOpenSettingsButton = {};
-static button matchBackButton = {};
-static button matchYesButton = {};
-static button matchNoButton = {};
-
-//Calculate positions again each frame so the controls follow the window size
-static void setupGameMenuButtons(void)
+struct PauseButtons
 {
-    float width = (float)CP_System_GetWindowWidth();
-    float height = (float)CP_System_GetWindowHeight();
-    float size = height / 20.0f;
-    if (size < 32.0f) size = 32.0f;
-    if (size > 56.0f) size = 56.0f;
-    matchSettingsButton.label = "";
-    matchSettingsButton.x = width - (width / 100.0f) - size / 2.0f;
-    matchSettingsButton.y = size / 2.0f + 8.0f;
-    matchSettingsButton.width = matchSettingsButton.height = size;
-    matchMenuButton.label = "MAIN MENU";
-    matchMenuButton.width = size * 4.2f;
-    matchMenuButton.height = size;
-    matchMenuButton.x = width / 2.0f;
-    matchMenuButton.y = height * 0.66f;
-    matchOpenSettingsButton.label = "SETTINGS";
-    matchOpenSettingsButton.x = width / 2.0f;
-    matchOpenSettingsButton.y = height * 0.54f;
-    matchOpenSettingsButton.width = size * 4.2f;
-    matchOpenSettingsButton.height = size;
-    matchBackButton.label = "Back to Pause";
-    matchBackButton.x = width / 2.0f;
-    matchBackButton.y = height * 0.70f;
-    matchBackButton.width = (float)strlen(matchBackButton.label) * (text_size * char_ratio) + padding_x;
-    matchBackButton.height = text_size + padding_y;
-    matchResumeButton.label = "RESUME";
-    matchResumeButton.x = width / 2.0f;
-    matchResumeButton.y = height * 0.42f;
-    matchResumeButton.width = size * 4.2f;
-    matchResumeButton.height = size;
-    matchYesButton.label = "YES";
-    matchYesButton.x = width / 2.0f - size * 1.2f;
-    matchYesButton.y = height * 0.58f;
-    matchYesButton.width = size * 2.0f;
-    matchYesButton.height = size;
-    matchNoButton.label = "NO";
-    matchNoButton.x = width / 2.0f + size * 1.2f;
-    matchNoButton.y = height * 0.58f;
-    matchNoButton.width = size * 2.0f;
-    matchNoButton.height = size;
-}
+    button icon;
+    button mainMenu;
+    button resume;
+    button settings;
+    button back;
+    button yes;
+    button no;
+};
 
-static bool mouseInsideGameMenuButton(button currentButton)
-{
-    float x = CP_Input_GetMouseX();
-    float y = CP_Input_GetMouseY();
-    return x >= currentButton.x - currentButton.width / 2.0f &&
-           x <= currentButton.x + currentButton.width / 2.0f &&
-           y >= currentButton.y - currentButton.height / 2.0f &&
-           y <= currentButton.y + currentButton.height / 2.0f;
-}
+static PauseButtons pauseButtons;
 
-//Draw only , mouse presses are checked in game_menu_update
-static void drawGameMenuButton(button currentButton, bool settingsStyle = false)
+//Draw only , mouse presses are checked in settingButtonHandler
+static void drawGameMenuButton(button currentButton, float fontSize, bool settingsStyle = false)
 {
     CP_Settings_RectMode(CP_POSITION_CENTER);
     CP_Settings_NoStroke();
     CP_Color baseColor = CP_Color_Create(246, 240, 201, 255);
     CP_Color hoverColor = CP_Color_Create(205, 199, 167, 255);
     CP_Color textColor = CP_Color_Create(35, 25, 25, 255);
-    float fontSize = currentButton.height * 0.36f;
     //The Settings back button uses the same colours as the actual Settings page
     if (settingsStyle == true)
     {
         baseColor = CP_Color_Create(70, 70, 75, 255);
         hoverColor = CP_Color_Create(200, 100, 100, 255);
         textColor = CP_Color_Create(255, 255, 255, 255);
-        fontSize = text_size;
     }
     CP_Settings_Fill(baseColor);
-    if (mouseInsideGameMenuButton(currentButton) == true)
+    if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), currentButton))
     {
         CP_Settings_Fill(hoverColor);
     }
@@ -267,14 +216,12 @@ static void drawGameMenuButton(button currentButton, bool settingsStyle = false)
 
 void game_menu_draw(void)
 {
-    //A light background keeps the supplied black icon visible
-    drawGameMenuButton(matchSettingsButton);
+    drawGameMenuButton(pauseButtons.icon, text_size);
     CP_Settings_ImageMode(CP_POSITION_CENTER);
-    CP_Image_Draw(gameSettingsIcon, matchSettingsButton.x, matchSettingsButton.y,
-                  matchSettingsButton.width * 0.82f, matchSettingsButton.height * 0.82f, 255);
+    CP_Image_Draw(gameSettingsIcon, pauseButtons.icon.x, pauseButtons.icon.y, pauseButtons.icon.width * 0.82f, pauseButtons.icon.height * 0.82f, 255);
 }
 
-static void drawPausedMatch(void)
+static void settingPanel(void)
 {
     float width = (float)CP_System_GetWindowWidth();
     float height = (float)CP_System_GetWindowHeight();
@@ -295,32 +242,38 @@ static void drawPausedMatch(void)
     CP_Settings_TextSize(height / 22.0f);
     if (showMainMenuConfirmation == true)
     {
+        CP_Settings_TextSize(50.0f);
         CP_Font_DrawText("ARE YOU SURE?", width / 2.0f, height * 0.40f);
-        CP_Settings_TextSize(height / 35.0f);
+        CP_Settings_TextSize(32.0f);
         CP_Font_DrawText("RETURN TO MAIN MENU", width / 2.0f, height * 0.48f);
-        drawGameMenuButton(matchYesButton);
-        drawGameMenuButton(matchNoButton);
+        //Font size for Yes/No Comfirmation buttons 
+        const float confirmationFontSize = 20.0f;
+        drawGameMenuButton(pauseButtons.yes, confirmationFontSize);
+        drawGameMenuButton(pauseButtons.no, confirmationFontSize);
     }
     else if (showMatchSettings == true)
     {
         CP_Font_Set(matchSettingsFont);
         CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
-        CP_Settings_TextSize(70.0f);
+        CP_Settings_TextSize(75.0f);
         CP_Font_DrawText("SETTINGS", width / 2.0f, height * 0.30f);
         music_volume_level = settingsVolumeSlider("Music Volume", music_volume_level,
-                                                 width / 2.0f, height * 0.44f, CP_SOUND_GROUP_MUSIC);
+            width / 2.0f, height * 0.44f, CP_SOUND_GROUP_MUSIC);
         sound_effects_volume_level = settingsVolumeSlider("Sound Effects Volume", sound_effects_volume_level,
-                                                         width / 2.0f, height * 0.58f, CP_SOUND_GROUP_SFX);
-        drawGameMenuButton(matchBackButton, true);
+            width / 2.0f, height * 0.58f, CP_SOUND_GROUP_SFX);
+        drawGameMenuButton(pauseButtons.back, text_size, true);
     }
     else
     {
         CP_Font_DrawText("GAME PAUSED", width / 2.0f, height * 0.30f);
-        drawGameMenuButton(matchResumeButton);
-        drawGameMenuButton(matchOpenSettingsButton);
-        drawGameMenuButton(matchMenuButton);
+        //Adjust font size for Resume , Settings , Menu 
+        const float pauseMenuFontSize = 50.0f;
+        drawGameMenuButton(pauseButtons.resume, pauseMenuFontSize);
+        drawGameMenuButton(pauseButtons.settings, pauseMenuFontSize);
+        drawGameMenuButton(pauseButtons.mainMenu, pauseMenuFontSize);
     }
-    game_menu_draw();
+
+
 }
 
 static void closeGamePause(void)
@@ -338,7 +291,6 @@ void game_menu_init(void)
     gamePaused = false;
     showMatchSettings = false;
     showMainMenuConfirmation = false;
-    setupGameMenuButtons();
     if (gameSettingsIcon == NULL)
     {
         gameSettingsIcon = CP_Image_Load("Assets/UI/Settings_Icon.png");
@@ -349,82 +301,112 @@ void game_menu_init(void)
     }
 }
 
-bool game_menu_update(void)
+bool settingButtonHandler(void)
 {
-    setupGameMenuButtons();
+    //Place the buttons for this frame
+    float width = (float)CP_System_GetWindowWidth();
+    float height = (float)CP_System_GetWindowHeight();
+    float size = height / 20.0f;
+
+    pauseButtons.icon.label = "";
+    pauseButtons.icon.x = width - (width / 100.0f) - size / 2.0f;
+    pauseButtons.icon.y = size / 2.0f + 8.0f;
+    pauseButtons.icon.width = pauseButtons.icon.height = size;
+
+    pauseButtons.mainMenu.label = "MAIN MENU";
+    pauseButtons.mainMenu.width = size * 4.2f;
+    pauseButtons.mainMenu.height = size;
+    pauseButtons.mainMenu.x = width / 2.0f;
+    pauseButtons.mainMenu.y = height * 0.66f;
+
+    pauseButtons.settings.label = "SETTINGS";
+    pauseButtons.settings.x = width / 2.0f;
+    pauseButtons.settings.y = height * 0.54f;
+    pauseButtons.settings.width = size * 4.2f;
+    pauseButtons.settings.height = size;
+
+    pauseButtons.back.label = "Back to Pause";
+    pauseButtons.back.x = width / 2.0f;
+    pauseButtons.back.y = height * 0.70f;
+    pauseButtons.back.width = (float)strlen(pauseButtons.back.label) * (text_size * char_ratio) + padding_x;
+    pauseButtons.back.height = text_size + padding_y;
+
+    pauseButtons.resume.label = "RESUME";
+    pauseButtons.resume.x = width / 2.0f;
+    pauseButtons.resume.y = height * 0.42f;
+    pauseButtons.resume.width = size * 4.2f;
+    pauseButtons.resume.height = size;
+
+    pauseButtons.yes.label = "YES";
+    pauseButtons.yes.x = width / 2.0f - size * 1.2f;
+    pauseButtons.yes.y = height * 0.58f;
+    pauseButtons.yes.width = size * 2.0f;
+    pauseButtons.yes.height = size;
+
+    pauseButtons.no.label = "NO";
+    pauseButtons.no.x = width / 2.0f + size * 1.2f;
+    pauseButtons.no.y = height * 0.58f;
+    pauseButtons.no.width = size * 2.0f;
+    pauseButtons.no.height = size;
+
     bool clicked = CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) != 0;
-    if (gamePaused == false)
+    if ((CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) && IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), pauseButtons.icon)) || CP_Input_KeyTriggered(KEY_ESCAPE))
     {
-        if (clicked == false || mouseInsideGameMenuButton(matchSettingsButton) == false)
+        if (gamePaused)
         {
-            return false;
+            closeGamePause();
+            return true; //Keep the closing press inside the menu
         }
+
         pausedMatchImage = CP_Image_Screenshot(0, 0, CP_System_GetWindowWidth(), CP_System_GetWindowHeight());
         gamePaused = true;
-        drawPausedMatch();
-        return true;
     }
-
-    //Draw the frozen match while all chess and card updates are skipped
-    drawPausedMatch();
-    if (clicked == true && mouseInsideGameMenuButton(matchSettingsButton) == true)
+    else if (!gamePaused)
     {
-        closeGamePause();
-        return true; //Do not let the closing click also hit a game button
+        return false; //Let the match run
     }
-    if (CP_Input_KeyTriggered(KEY_ESCAPE) != 0)
+    else if (clicked)
     {
-        if (showMainMenuConfirmation == true)
+        if (showMainMenuConfirmation)
         {
-            showMainMenuConfirmation = false; //Escape returns to the pause menu
+            if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), pauseButtons.yes))
+            {
+                closeGamePause();
+                CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
+            }
+            else if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), pauseButtons.no))
+            {
+                showMainMenuConfirmation = false;
+            }
         }
-        else if (showMatchSettings == true)
+        else if (showMatchSettings)
         {
-            showMatchSettings = false; //Escape from Settings returns to the pause menu
-            save_settings();
+            if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), pauseButtons.back))
+            {
+                showMatchSettings = false;
+                save_settings();
+            }
         }
         else
         {
-            closeGamePause();
+            if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), pauseButtons.resume))
+            {
+                closeGamePause();
+            }
+            else if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), pauseButtons.settings))
+            {
+                showMatchSettings = true;
+            }
+            else if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), pauseButtons.mainMenu))
+            {
+                showMainMenuConfirmation = true;
+            }
         }
-        return true;
-    }
-    if (clicked == false)
-    {
-        return true;
     }
 
-    if (showMainMenuConfirmation == true)
+    if (gamePaused)
     {
-        if (mouseInsideGameMenuButton(matchYesButton) == true)
-        {
-            closeGamePause();
-            CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
-        }
-        else if (mouseInsideGameMenuButton(matchNoButton) == true)
-        {
-            showMainMenuConfirmation = false;
-        }
-    }
-    else if (showMatchSettings == false)
-    {
-        if (mouseInsideGameMenuButton(matchResumeButton) == true)
-        {
-            closeGamePause();
-        }
-        else if (mouseInsideGameMenuButton(matchOpenSettingsButton) == true)
-        {
-            showMatchSettings = true;
-        }
-        else if (mouseInsideGameMenuButton(matchMenuButton) == true)
-        {
-            showMainMenuConfirmation = true;
-        }
-    }
-    else if (mouseInsideGameMenuButton(matchBackButton) == true)
-    {
-        showMatchSettings = false; //Keep the match paused when leaving Settings
-        save_settings();
+        settingPanel(); //Draw the current page every paused frame
     }
     return true;
 }

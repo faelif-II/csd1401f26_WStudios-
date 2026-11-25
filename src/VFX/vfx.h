@@ -41,5 +41,9 @@ void Generate_AddWarningText(float posX, float posY, float size, float speed, fl
 extern int isDrawGlobalText;
 void Generate_AddGlobalText(float posX, float posY, float size, float speed, float deathTime, const char* text, CP_Color color);
 
+//void Init_Shader_Flames();
+//void Shader_Flames();
+//void Exit_Shader_Flames();
+
 // DEBUGGING
 //void Create_Glow_File(CP_Color color);

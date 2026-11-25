@@ -1,7 +1,7 @@
 #pragma once
 #include "cprocessing.h"
-#define BG_UTILS_HLTH_WIDTH 450.0f
-#define BG_UTILS_HLTH_HEIGHT 189.0f
+#define BG_UTILS_HLTH_WIDTH 450.0f * 0.9f
+#define BG_UTILS_HLTH_HEIGHT 189.0f * 0.9f
 #define BG_PADDING 80.0f
 
 typedef struct button

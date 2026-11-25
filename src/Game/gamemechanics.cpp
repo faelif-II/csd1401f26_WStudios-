@@ -6,20 +6,20 @@
 #include "gamemechanics.h"
 	
 char const* imgCharLivBodyPath = "Assets/Character/Character_Liv_Body.png";
-char const* imgCharLivFaceNaturalPath = "Assets/Character/Character_Liv_Natural.png";
-char const* imgCharLivFaceShockPath = "Assets/Character/Character_Liv_Shocked.png";
-char const* imgCharLivMouthClosePath = "Assets/Character/Character_Liv_Natural_Mouth.png";
-char const* imgCharLivMouthOpenPath = "Assets/Character/Character_Liv_Open_Mouth.png";
-char const* imgCharLivMouthSmilePath = "Assets/Character/Character_Liv_Smile_Mouth.png";
-char const* imgCharLivMouthShockPath = "Assets/Character/Character_Liv_Shocked_Mouth.png";
+char const* imgBgCharPortalPath = "Assets/Background/Background_Character_Portal.png";
+char const* imgCharLivFacePath[FACE_MAXAMOUNT] = {		"Assets/Character/Character_Liv_Natural.png", 
+														"Assets/Character/Character_Liv_Shocked.png",
+														"Assets/Character/Character_Liv_Eyeclosed.png" };
+
+char const* imgCharLivMouthPath[MOUTH_MAXAMOUNT] = {	"Assets/Character/Character_Liv_Natural_Mouth.png",
+														"Assets/Character/Character_Liv_Open_Mouth.png",
+														"Assets/Character/Character_Liv_Shocked_Mouth.png",
+														"Assets/Character/Character_Liv_Smile_Mouth.png" };
 
 CP_Image imgCharLivBody;
-CP_Image imgCharLivFaceNatural;
-CP_Image imgCharLivFaceShock;
-CP_Image imgCharLivMouthClose;
-CP_Image imgCharLivMouthOpen;
-CP_Image imgCharLivMouthSmile;
-CP_Image imgCharLivMouthShock;
+CP_Image imgBgCharPortal;
+CP_Image imgCharLivFace[FACE_MAXAMOUNT];
+CP_Image imgCharLivMouth[MOUTH_MAXAMOUNT];
 
 
 void DrawWinLoseScreen(EVENT_WINSTATE gameEvent, int *retryWasClicked, int *mainMenuWasClicked)
@@ -161,23 +161,33 @@ void DrawGameMessages()
 void InitEnemyProfile()
 {
 	imgCharLivBody = CP_Image_Load(imgCharLivBodyPath);
-	imgCharLivFaceNatural = CP_Image_Load(imgCharLivFaceNaturalPath);
-	imgCharLivFaceShock = CP_Image_Load(imgCharLivFaceShockPath);
-	imgCharLivMouthClose = CP_Image_Load(imgCharLivMouthClosePath);
-	imgCharLivMouthOpen = CP_Image_Load(imgCharLivMouthOpenPath);
-	imgCharLivMouthSmile = CP_Image_Load(imgCharLivMouthSmilePath);
-	imgCharLivMouthShock = CP_Image_Load(imgCharLivMouthShockPath);
+	imgBgCharPortal = CP_Image_Load(imgBgCharPortalPath);
+
+	for (int i = 0; i < FACE_MAXAMOUNT; i++)
+	{
+		imgCharLivFace[i] = CP_Image_Load(imgCharLivFacePath[i]);
+	}
+
+	for (int i = 0; i < MOUTH_MAXAMOUNT; i++)
+	{
+		imgCharLivMouth[i] = CP_Image_Load(imgCharLivMouthPath[i]);
+	}
 }
 
 void ExitEnemyProfile()
 {
 	CP_Image_Free(imgCharLivBody);
-	CP_Image_Free(imgCharLivFaceNatural);
-	CP_Image_Free(imgCharLivFaceShock);
-	CP_Image_Free(imgCharLivMouthClose);
-	CP_Image_Free(imgCharLivMouthOpen);
-	CP_Image_Free(imgCharLivMouthSmile);
-	CP_Image_Free(imgCharLivMouthShock);
+	CP_Image_Free(imgBgCharPortal);
+
+	for (int i = 0; i < FACE_MAXAMOUNT; i++)
+	{
+		CP_Image_Free(imgCharLivFace[i]);
+	}
+
+	for (int i = 0; i < MOUTH_MAXAMOUNT; i++)
+	{
+		CP_Image_Free(imgCharLivMouth[i]);
+	}
 }
 
 
@@ -187,6 +197,17 @@ void DrawEnemyProfile(CharacterFaceExpressions facialExpression, CharacterMouthE
 	static float damageTimer = 0.0f;
 	const float maxDamageTimer = 1.0f;
 
+	static float blinkTimer = 0.0f;
+	const float maxBlinkTimer = 4.0f;
+
+	static float clickTooManyTimer = 0.0f;
+	const float maxClickTooManyTimer = 1.5f;
+	static int isClickedTooManyTimes = 0;
+
+	static int isClicked = 0;
+	static float clickedTimer = 0.0f;
+	static float maxClickedTimer = 0.2f;
+
 	if (isTakeDamage)
 	{
 		damageTimer = maxDamageTimer;
@@ -195,9 +216,9 @@ void DrawEnemyProfile(CharacterFaceExpressions facialExpression, CharacterMouthE
 
 	float originalWidth = CP_Image_GetWidth(imgCharLivBody);
 	float originalHeight = CP_Image_GetHeight(imgCharLivBody);
-	float scaled = 0.45f;
+	float scaled = 0.38f;
 
-	float posX = CP_System_GetWindowWidth() / 2 + 270.0f;
+	float posX = CP_System_GetWindowWidth() / 2 + 230.0f;
 	float posY = originalHeight * scaled / 2 + 30.0f;
 
 	float facePosXOffset = 90.0f;
@@ -207,13 +228,73 @@ void DrawEnemyProfile(CharacterFaceExpressions facialExpression, CharacterMouthE
 	//static float bounceScaleX = 1.0f;
 	static float bounceScaleY = 1.0f;
 
+	float mouseX = CP_Input_GetMouseX();
+	float mouseY = CP_Input_GetMouseY();
+
+
+
+	if (!isClicked && CP_Input_MouseTriggered(MOUSE_BUTTON_1) && mouseX >= posX - originalWidth * scaled / 2.0f && mouseX <= posX + originalWidth * scaled / 2.0f
+		&& mouseY >= posY - originalHeight * scaled * bounceScaleY / 2.0f && mouseY <= posY + originalHeight * scaled * bounceScaleY / 2.0f)
+	{
+		isClicked = 1;
+		clickTooManyTimer += 0.5f;
+	}
+
+	if (clickTooManyTimer)
+	{
+		if (clickTooManyTimer > maxClickTooManyTimer)
+		{
+			clickTooManyTimer = maxClickTooManyTimer;
+			isClickedTooManyTimes = 1;
+		}
+
+		clickTooManyTimer -= CP_System_GetDt();
+	}
+
+	if (isClickedTooManyTimes)
+	{
+		if (clickTooManyTimer > 0)
+		{
+			facialExpression = FACE_SHOCK;
+		}
+		else
+		{
+			isClickedTooManyTimes = 0;
+		}
+		
+	}
+
+	if (isClicked)
+	{
+		clickedTimer = maxClickedTimer;
+		isClicked = 0;
+	}
+
+	float scaleWithBounceSpeed = CP_Math_LerpFloat(1.0f, 1.1f, clickedTimer / maxClickedTimer);
+
 	//bounceScaleX = CP_Math_LerpFloat(0.9f, 1.1f, easeOutCubic(fabsf(sinf(CP_System_GetSeconds() * bounceSpeed))));
 	bounceScaleY = CP_Math_LerpFloat(0.99f, 1.01f, easeInOut(fabsf(cosf(CP_System_GetSeconds() * bounceSpeed))));
 
-	CP_Settings_NoStroke();
-	CP_Settings_Fill(CP_Color_Create(0, 0,0, 255));
-	CP_Settings_RectMode(CP_POSITION_CENTER);
-	CP_Graphics_DrawRect(posX, posY + (originalHeight * scaled / 2.5f), originalWidth * scaled + 20.0f, originalHeight * scaled / 4);
+	//CP_Settings_NoStroke();
+	//CP_Settings_Fill(CP_Color_Create(0, 0,0, 255));
+	//CP_Settings_RectMode(CP_POSITION_CENTER);
+	//CP_Graphics_DrawRect(posX, posY + (originalHeight * scaled / 2.5f), originalWidth * scaled + 20.0f, originalHeight * scaled / 4);
+
+	CP_Image_Draw(imgBgCharPortal, posX + 30.0f, posY + (originalHeight * scaled / 2.5f), CP_Image_GetWidth(imgBgCharPortal) * scaled * 2.2f, CP_Image_GetHeight(imgBgCharPortal) * scaled * 2.2f, 255);
+
+	if (blinkTimer > 0)
+	{
+		blinkTimer -= CP_System_GetDt();
+	}
+	else if (blinkTimer <= 0 && blinkTimer > -0.1f)
+	{
+		facialExpression = FACE_CLOSED;
+		blinkTimer -= CP_System_GetDt();
+	}
+	else
+	{
+		blinkTimer = CP_Random_RangeFloat(maxBlinkTimer, 3.0f + maxBlinkTimer);
+	}
 
 	if (damageTimer > 0)
 	{
@@ -222,40 +303,23 @@ void DrawEnemyProfile(CharacterFaceExpressions facialExpression, CharacterMouthE
 		damageTimer -= CP_System_GetDt();
 	}
 
+	if (clickedTimer > 0)
+	{
+		clickedTimer -= CP_System_GetDt();
+	}
+
 	float DamageOffsetX = CP_Math_LerpFloat(10.0f, 0.0f, easeOutCubic(1.0f - damageTimer / maxDamageTimer));
 
 	// BODY
-	CP_Image_Draw(imgCharLivBody, posX + DamageOffsetX, posY, originalWidth * scaled, originalHeight * scaled * bounceScaleY, 255);
+	CP_Image_Draw(imgCharLivBody, posX + DamageOffsetX, posY, originalWidth * scaled * scaleWithBounceSpeed, originalHeight * scaled * bounceScaleY * scaleWithBounceSpeed, 255);
 
 	// EYES
-	switch (facialExpression)
-	{
-		case FACE_SHOCK:
-			CP_Image_Draw(imgCharLivFaceShock, posX + DamageOffsetX + (facePosXOffset * scaled), posY - (facePosYOffset * scaled * bounceScaleY), CP_Image_GetWidth(imgCharLivFaceNatural) * scaled, CP_Image_GetHeight(imgCharLivFaceNatural) * scaled * bounceScaleY, 255);
-			break;
-		case FACE_NATURAL:
-			CP_Image_Draw(imgCharLivFaceNatural, posX + DamageOffsetX + (facePosXOffset * scaled), posY - (facePosYOffset * scaled * bounceScaleY), CP_Image_GetWidth(imgCharLivFaceNatural) * scaled, CP_Image_GetHeight(imgCharLivFaceNatural) * scaled * bounceScaleY, 255);
-			break;
-		
-	}
+	CP_Image_Draw(imgCharLivFace[facialExpression], posX + DamageOffsetX + (facePosXOffset * scaled * scaleWithBounceSpeed), posY - (facePosYOffset * scaled * bounceScaleY * scaleWithBounceSpeed),
+		CP_Image_GetWidth(imgCharLivFace[facialExpression]) * scaled * scaleWithBounceSpeed, CP_Image_GetHeight(imgCharLivFace[facialExpression]) * scaled * bounceScaleY * scaleWithBounceSpeed, 255);
 		
 	//MOUTH
-	switch (mouthExpression)
-	{
-		case MOUTH_SHOCK:
-			CP_Image_Draw(imgCharLivMouthShock, posX + DamageOffsetX + (facePosXOffset * scaled), posY - (facePosYOffset * scaled * bounceScaleY), CP_Image_GetWidth(imgCharLivMouthClose) * scaled, CP_Image_GetHeight(imgCharLivMouthClose) * scaled * bounceScaleY, 255);
-			break;
-		case MOUTH_CLOSED:
-			CP_Image_Draw(imgCharLivMouthClose, posX + DamageOffsetX + (facePosXOffset * scaled), posY - (facePosYOffset * scaled * bounceScaleY), CP_Image_GetWidth(imgCharLivMouthClose) * scaled, CP_Image_GetHeight(imgCharLivMouthClose) * scaled * bounceScaleY, 255);
-			break;
-		case MOUTH_OPEN:
-			CP_Image_Draw(imgCharLivMouthOpen, posX + DamageOffsetX + (facePosXOffset * scaled), posY - (facePosYOffset * scaled * bounceScaleY), CP_Image_GetWidth(imgCharLivMouthClose) * scaled, CP_Image_GetHeight(imgCharLivMouthClose) * scaled * bounceScaleY, 255);
-			break;
-		case MOUTH_SMILE:
-			CP_Image_Draw(imgCharLivMouthSmile, posX + DamageOffsetX + (facePosXOffset * scaled), posY - (facePosYOffset * scaled * bounceScaleY), CP_Image_GetWidth(imgCharLivMouthClose) * scaled, CP_Image_GetHeight(imgCharLivMouthClose) * scaled * bounceScaleY, 255);
-			break;
-	}
-
+	CP_Image_Draw(imgCharLivMouth[mouthExpression], posX + DamageOffsetX + (facePosXOffset * scaled * scaleWithBounceSpeed), posY - (facePosYOffset * scaled * bounceScaleY * scaleWithBounceSpeed),
+		CP_Image_GetWidth(imgCharLivMouth[mouthExpression]) * scaled * scaleWithBounceSpeed, CP_Image_GetHeight(imgCharLivMouth[mouthExpression]) * scaled * bounceScaleY * scaleWithBounceSpeed, 255);
 	
 	// Enemy Health
 	//DrawHealth(bot.lives, windowWidth / 2 + activeBoard.squareSize + paddingX, 180.0f + paddingY + height - 10.0f, 1);
