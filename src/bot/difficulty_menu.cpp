@@ -8,12 +8,14 @@
 button difficultyButtons[NUM_BUTTONS];
 
 void difficulty_menu_init(void)
-{
-    CP_Font_Load("Assets/Exo2-Regular.ttf");
-    
-    float centerX = (float)CP_System_GetWindowWidth() / 2.0f;
-    float startY = (float)CP_System_GetWindowHeight() / 3.0f;
-    float spacing = 100.0f;
+{   
+    float buttonTextSize = 35.0f;
+    float paddingY = 30.0f;
+    float uniform_width = 300.0f;
+
+    float startX = 52.0f + uniform_width / 2;
+    float startY = (float)CP_System_GetWindowHeight() / 3.0f + 20.0f;
+    float spacing = 70.0f;
     
     const char* labels[NUM_BUTTONS] = {"Easy", "Medium", "Hard", "Back"};
     CP_Color hoverColors[NUM_BUTTONS] = {
@@ -23,14 +25,12 @@ void difficulty_menu_init(void)
         CP_Color_Create(255, 0, 0, 255)
     };
     
-    float buttonTextSize = 35.0f;
-    float paddingY = 30.0f;
-    float uniform_width = 300.0f;
+
 
     for (int i = 0; i < NUM_BUTTONS; ++i)
     {
         difficultyButtons[i].label = labels[i];
-        difficultyButtons[i].x = centerX;
+        difficultyButtons[i].x = startX;
         difficultyButtons[i].y = startY + ((float)i * spacing);
         
         difficultyButtons[i].width = uniform_width;
@@ -43,54 +43,73 @@ void difficulty_menu_init(void)
 
 void difficulty_menu_update(void)
 {
-    CP_Graphics_ClearBackground(CP_Color_Create(43, 23, 23, 255));
-    CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
+    CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_LEFT, CP_TEXT_ALIGN_V_BASELINE);
     CP_Settings_RectMode(CP_POSITION_CENTER);
     
     float mx = (float)CP_Input_GetMouseX();
     float my = (float)CP_Input_GetMouseY();
     int clicked = (int)CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT);
+
+    
     
     CP_Settings_TextSize(35.0);
 
     for (int i = 0; i < NUM_BUTTONS; ++i)
     {
-        CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+        
         if (IsMouseOverButton(mx, my, difficultyButtons[i]))
         {
-            CP_Settings_Fill(difficultyButtons[i].hoverColor);
-            
+            CP_Image_Draw(bgMainMenu[MAINMENU_BUTTON], difficultyButtons[i].x + 50.0f, difficultyButtons[i].y, CP_Image_GetWidth(bgMainMenu[MAINMENU_BUTTON]), CP_Image_GetHeight(bgMainMenu[MAINMENU_BUTTON]), 255);
+
+            CP_Settings_TextSize(90.0f);
+            CP_Settings_Fill(CP_Color_Create(236, 236, 236, 255));
+            CP_Font_DrawText(difficultyButtons[i].label, difficultyButtons[i].x - difficultyButtons[i].width / 2, difficultyButtons[i].y);
             if (clicked)
             {
                 if (i == 0)
                 {
                     bot_init(1);
+                    isDifficultyTriggered = 0;
+                    CP_Settings_TextSize(90.0f);
+                    CP_Settings_Fill(CP_Color_Create(236, 236, 236, 255));
+                    CP_Font_DrawText("NOW LOADING...", CP_System_GetWindowWidth() - 600.0f, CP_System_GetWindowHeight() - 30.0f);
                     CP_Engine_SetNextGameState(game_init, game_update, game_exit);
                 }
                 else if (i == 1)
                 {
                     bot_init(2);
+                    isDifficultyTriggered = 0;
+                    CP_Settings_TextSize(90.0f);
+                    CP_Settings_Fill(CP_Color_Create(236, 236, 236, 255));
+                    CP_Font_DrawText("NOW LOADING...", CP_System_GetWindowWidth() - 600.0f, CP_System_GetWindowHeight() - 30.0f);
                     CP_Engine_SetNextGameState(game_init, game_update, game_exit);
                 }
                 else if (i == 2)
                 {
                     bot_init(3);
+                    isDifficultyTriggered = 0;
+                    CP_Settings_TextSize(90.0f);
+                    CP_Settings_Fill(CP_Color_Create(236, 236, 236, 255));
+                    CP_Font_DrawText("NOW LOADING...", CP_System_GetWindowWidth() - 600.0f, CP_System_GetWindowHeight() - 30.0f);
                     CP_Engine_SetNextGameState(game_init, game_update, game_exit);
                 }
                 else if (i == 3)
                 {
-                    CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
+                    //CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
+                    isDifficultyTriggered = 0;
                 }
             }
         }
-        CP_Graphics_DrawRect(difficultyButtons[i].x, difficultyButtons[i].y, difficultyButtons[i].width, difficultyButtons[i].height);
-        
-        CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-        CP_Font_DrawText(difficultyButtons[i].label, difficultyButtons[i].x, difficultyButtons[i].y);
+        else
+        {
+            CP_Settings_TextSize(60.0f);
+            CP_Settings_Fill(CP_Color_Create(151, 151, 156, 255));
+            CP_Font_DrawText(difficultyButtons[i].label, difficultyButtons[i].x - difficultyButtons[i].width / 2, difficultyButtons[i].y);
+        }
     }
 }
 
-void difficulty_menu_exit(void)
-{
-    CP_Font_Load("Assets/Exo2-Regular.ttf");
-}
+//void difficulty_menu_exit(void)
+//{
+//
+//}

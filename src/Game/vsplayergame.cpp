@@ -55,6 +55,9 @@ int player2Life = 3;
 
 int frameTimeElapsedVsPlayer;
 
+static float fadeInTimer = 0.0f;
+static const float fadeInTimerMax = 2.0f;
+
 void vsplayergame_init()
 {
 	vsPlayerBackgroundColor = CP_Color_Create(43, 23, 23, 255);
@@ -79,7 +82,7 @@ void vsplayergame_init()
 	vsPlayerTurnButton.width = CP_Image_GetWidth(bgNextTurnBtn);
 	vsPlayerTurnButton.label = "END TURN";
 	vsPlayerTurnButton.x = CP_System_GetWindowWidth() / 2;
-	vsPlayerTurnButton.y = CP_System_GetWindowHeight() - 100.0f;
+	vsPlayerTurnButton.y = CP_System_GetWindowHeight() - 80.0f;
 
 
 	//Set up both ability hands for Blackjack rewards
@@ -107,11 +110,14 @@ void vsplayergame_init()
 		PlaceRandomPiece(B_FIRSTPAWN, B_KING);
 		PlaceRandomPiece(W_FIRSTPAWN, B_KING);
 	}
+
+	fadeInTimer = fadeInTimerMax;
 }
 
 void vsplayergame_update()
 {
-    if (game_menu_update() == true) return; //Settings pauses both players and their animations
+	//Check if mini setting menu is open 
+    if (settingButtonHandler() == true) return; 
 	basicFrameRateCounter();
 
 	if (CP_Input_KeyDown(KEY_Q))
@@ -140,8 +146,8 @@ void vsplayergame_update()
 	GetCurrentState(&vsPlayerGameWinState);
 
 	// NEXT TURN
-	vsPlayerTurnButton.x = CP_System_GetWindowWidth() / 2;
-	vsPlayerTurnButton.y = CP_System_GetWindowHeight() - 100.0f;
+	//vsPlayerTurnButton.x = CP_System_GetWindowWidth() / 2;
+	//vsPlayerTurnButton.y = CP_System_GetWindowHeight() - 100.0f;
 
 	static float sizeAnimTrigger = 1.0f;
 	float speed = 4.0f;
@@ -178,12 +184,12 @@ void vsplayergame_update()
 	
 	CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
 	CP_Settings_TextSize(90.0f);
-	CP_Image_Draw(bgTurnBanner, CP_Image_GetWidth(bgTurnBanner) / 2 - 20.0f, CP_Image_GetHeight(bgTurnBanner) / 2 + 100.0f, CP_Image_GetWidth(bgTurnBanner), CP_Image_GetHeight(bgTurnBanner) - 50.0f, 255);
-	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? "BLACK TURN" : "WHITE TURN", CP_Image_GetWidth(bgTurnBanner) / 2 - 40.0f, CP_Image_GetHeight(bgTurnBanner) / 2 + 70.0f);
+	CP_Image_Draw(bgTurnBanner, CP_Image_GetWidth(bgTurnBanner) / 2 - 70.0f, CP_Image_GetHeight(bgTurnBanner) / 2 + 100.0f, CP_Image_GetWidth(bgTurnBanner) * 0.9, CP_Image_GetHeight(bgTurnBanner) - 50.0f, 255);
+	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? "BLACK TURN" : "WHITE TURN", CP_Image_GetWidth(bgTurnBanner) / 2 - 80.0f, CP_Image_GetHeight(bgTurnBanner) / 2 + 70.0f);
 
 	CP_Settings_TextSize(50.0f);
 	sprintf_s(buffer, 20, "Turn: %d", turnCount);
-	CP_Font_DrawText(buffer, CP_Image_GetWidth(bgTurnBanner) / 2 - 40.0f, CP_Image_GetHeight(bgTurnBanner) + 15.0f);
+	CP_Font_DrawText(buffer, CP_Image_GetWidth(bgTurnBanner) / 2 - 80.0f, CP_Image_GetHeight(bgTurnBanner) + 15.0f);
 
 	CP_Settings_TextSize(60.0f);
 
@@ -203,19 +209,19 @@ void vsplayergame_update()
 
 	// HEALTH =======================================================================================
 	// Player 1 health
-	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH / 2 - BG_PADDING / 2, CP_System_GetWindowHeight() / 2 + BG_PADDING, 0);
+	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH / 2 - BG_PADDING / 2 + 10.0f, CP_System_GetWindowHeight() / 2 + 60.0f, 0);
 	CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
 	CP_Settings_TextSize(80.0f);
-	CP_Font_DrawText("BLACK'S", CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH / 2 - BG_PADDING / 2 - 110.0f, CP_System_GetWindowHeight() / 2 + BG_PADDING + 110.0f);
+	CP_Font_DrawText("BLACK'S", CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH / 2 - BG_PADDING / 2 - 90.0f, CP_System_GetWindowHeight() / 2 + BG_PADDING + 90.0f);
 	
 	// Player 2 health
-	DrawHealth(whiteMoves, BG_UTILS_HLTH_WIDTH / 2 + BG_PADDING / 2, CP_System_GetWindowHeight() / 2 + BG_PADDING, 1);
+	DrawHealth(whiteMoves, BG_UTILS_HLTH_WIDTH / 2 + BG_PADDING / 2 - 10.0f, CP_System_GetWindowHeight() / 2 + 60.0f, 1);
 	CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
 	CP_Settings_TextSize(80.0f);
-	CP_Font_DrawText("WHITE'S", BG_UTILS_HLTH_WIDTH / 2 + BG_PADDING / 2 + 110.0f, CP_System_GetWindowHeight() / 2 + BG_PADDING + 110.0f);
+	CP_Font_DrawText("WHITE'S", BG_UTILS_HLTH_WIDTH / 2 + BG_PADDING / 2 + 90.0f, CP_System_GetWindowHeight() / 2 + BG_PADDING + 90.0f);
 
-	DrawMoves(gameTurnState == TURN_PLAYER ? blackMoves : whiteMoves, gameTurnState == TURN_PLAYER ? CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH + BG_PADDING * 0.5f :
-		BG_UTILS_HLTH_WIDTH - BG_PADDING * 0.6f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 0.8f);
+	DrawMoves(gameTurnState == TURN_PLAYER ? blackMoves : whiteMoves, gameTurnState == TURN_PLAYER ? CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH + BG_PADDING * 0.6f :
+		BG_UTILS_HLTH_WIDTH - BG_PADDING * 0.6f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 0.6f);
 
 	static CP_Vector explPos = {0};
 	static int explosionToGenerate = 0;
@@ -357,13 +363,22 @@ void vsplayergame_update()
 
     game_menu_draw();
 
+	// Game Timer
+	DrawTimer(300.0f, 80.0f, 100.0f, (int)gameTimerInSeconds);
+
 	if (turnTimer <= 5.0f)
 	{
 		PostEffect_Vignette(4.0f);
 	}
 
-	// Game Timer
-	DrawTimer(400.0f, 80.0f, 100.0f, (int)gameTimerInSeconds);
+	if (fadeInTimer > 0)
+	{
+		fadeInTimer -= CP_System_GetDt();
+	}
+
+	// Fade in Screen
+	CP_Settings_Fill(CP_Color_Create(0, 0, 0, CP_Math_LerpInt(0, 255, fadeInTimer / fadeInTimerMax)));
+	CP_Graphics_DrawRect(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2, CP_System_GetWindowWidth(), CP_System_GetWindowHeight());
 }
 
 void vsplayergame_exit()

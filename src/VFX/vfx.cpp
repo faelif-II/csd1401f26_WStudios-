@@ -6,8 +6,6 @@
 #include <math.h>
 #include <stdbool.h>
 
-//#define STB_IMAGE_WRITE_IMPLEMENTATION
-//#include "../stb_image_write.h"
 
 #define GLOW_OFFSET 50.0f
 #define MAX_PARTICLES 200
@@ -63,74 +61,9 @@ void VFX_Exit()
 
 void Draw_Glow(float posX, float posY, float width, float height, float pulseRate, VFXGLOWCOLOR color)
 {
-	// @TODO: Store new color data after generation
-	//int arraySize = CP_Image_GetWidth(vfxGlow) * CP_Image_GetHeight(vfxGlow);
-
-	//CP_Color* colorArray = (CP_Color*)malloc(arraySize * sizeof(CP_Color));
-
-	//CP_Image_GetPixelData(vfxGlow, colorArray);
-
-	//if (colorArray != NULL)
-	//{
-	//	for (int i = 0; i < arraySize; i++)
-	//	{
-	//		if (colorArray[i].a > 0)
-	//		{
-	//			colorArray[i] = CP_Color_Create(color.r, color.g, color.b, colorArray[i].a);
-	//		}
-	//	}
-	//}
-
-	//CP_Image_UpdatePixelData(vfxGlow, colorArray);
-	//free(colorArray);
-
 	CP_Image_Draw(vfxGlow[color], posX, posY, width + (GLOW_OFFSET * sinf(CP_System_GetSeconds() * pulseRate)),
 		height + (GLOW_OFFSET * sinf(CP_System_GetSeconds() * pulseRate)), 255);
 }
-
-// WILL REMOVE!!!!!!
-//void Create_Glow_File(CP_Color color)
-//{
-//	// @TODO: Store new color data after generation
-//	int width = CP_Image_GetWidth(vfxGlow[0]);
-//	int height = CP_Image_GetHeight(vfxGlow[0]);
-//	int channels = 4;
-//	int arraySize = width * height;
-//
-//	CP_Color* colorArray = (CP_Color*)malloc(arraySize * sizeof(CP_Color));
-//
-//	CP_Image_GetPixelData(vfxGlow[0], colorArray);
-//
-//	if (colorArray != NULL)
-//	{
-//		for (int i = 0; i < arraySize; i++)
-//		{
-//			colorArray[i] = CP_Color_Create(color.r, color.g, color.b, 255 - CP_Math_ClampInt(colorArray[i].a * 2,0,255));
-//		}
-//	}
-//
-//	//CP_Image_UpdatePixelData(vfxGlow, colorArray);
-//
-//	uint8_t* pixels = (uint8_t*)malloc(arraySize * channels);
-//	if (!pixels) return;
-//
-//	for (int y = 0; y < height; y++) {
-//		for (int x = 0; x < width; x++) {
-//			int index = (y * width + x) * channels;
-//			pixels[index + 0] = (uint8_t)colorArray[y * width + x].r;       // Red
-//			pixels[index + 1] = colorArray[y * width + x].g;                // Green
-//			pixels[index + 2] = (uint8_t)colorArray[y * width + x].b;       // Blue
-//			pixels[index + 3] = colorArray[y * width + x].a;              // Alpha (255 = opaque)
-//		}
-//	}
-//	
-//	int stride = width * channels;
-//	stbi_write_png("output.png", width, height, channels, pixels, stride);
-//	
-//	free(colorArray);
-//	free(pixels);
-//}
-
 
 
 void ParticleSystem_Emit(ParticleSystem* ps, float x, float y, float vx, float vy, float life, float size, CP_Color color = CP_Color_Create(255,255,255,255))
@@ -305,9 +238,6 @@ void Generate_FlamesFlicker(float posX, float posY, float size, float speed, flo
 				CP_Math_LerpInt(p->color.g, 0, 1 - p->life / p->maxLife),
 				CP_Math_LerpInt(p->color.b, 0, 1 - p->life / p->maxLife),
 				CP_Math_LerpInt(0, 255, p->life / p->maxLife));
-
-			//p->vx += (p->vx > 0 ? -CP_System_GetDt() : CP_System_GetDt()) * speed * 2.0f;
-			//p->vy += (p->vy > 0 ? -CP_System_GetDt() : CP_System_GetDt()) * speed * 2.0f;
 
 			p->size = CP_Math_LerpFloat(0, size, p->life / p->maxLife);
 
@@ -569,5 +499,3 @@ void PostEffect_Vignette(float pulseRate)
 		CP_System_GetWindowWidth() * 1.5f, CP_System_GetWindowHeight() * 1.5f,
 		CP_Math_LerpInt(0, 70, fabsf(sinf(CP_System_GetSeconds() * pulseRate))));
 }
-
-

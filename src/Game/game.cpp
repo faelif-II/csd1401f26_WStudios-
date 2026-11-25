@@ -54,7 +54,7 @@ CharacterMouthExpressions mouthExprs = MOUTH_CLOSED;
 const char* turn_labels[2] = { "END TURN", "AWAITING BOT..." };
 button TurnButton;
 
-// Game padding @TODO: Edit for both fullscreen and for 1920 x 1080 default setting
+// Game padding @TODO: Edit for both fullscreen and for 1600 x 900 default setting
 float windowWidth;
 float windowHeight;
 float paddingX = 50.0f;
@@ -64,6 +64,8 @@ float paddingY = 20.0f;
 float mouseX;
 float mouseY;
 
+static float fadeInTimer = 0.0f;
+static const float fadeInTimerMax = 2.0f;
 
 void game_init()
 {
@@ -96,11 +98,11 @@ void game_init()
 
 	TurnButton.baseColor = CP_Color_Create(255, 255, 255, 255);
 	TurnButton.hoverColor = CP_Color_Create(100, 100, 100, 255);
-	TurnButton.height = CP_Image_GetHeight(bgTurnBtn);
-	TurnButton.width = CP_Image_GetWidth(bgTurnBtn);
+	TurnButton.height = CP_Image_GetHeight(bgTurnBtn) * 0.8f;
+	TurnButton.width = CP_Image_GetWidth(bgTurnBtn) * 0.8f;
 	TurnButton.label = turn_labels[0];
 	TurnButton.x = windowWidth - 20.0f - (TurnButton.width / 2);
-	TurnButton.y = windowHeight / 2 + 50.0f;
+	TurnButton.y = windowHeight / 2 + 35.0f;
 
 
 	// Initialize History Background
@@ -126,11 +128,13 @@ void game_init()
 		PlaceRandomPiece(B_FIRSTPAWN, B_KING);
 		PlaceRandomPiece(W_FIRSTPAWN, B_KING);
 	}
+	fadeInTimer = fadeInTimerMax;
 }
 
 void game_update()
 {
-    if (game_menu_update() == true) return; //Settings pauses the match without resetting it
+	//Check if mini setting menu is open
+    if (settingButtonHandler() == true) return; 
 	windowWidth = CP_System_GetWindowWidth();
 	windowHeight = CP_System_GetWindowHeight();
 
@@ -164,7 +168,7 @@ void game_update()
 	if (sizeAnimTrigger < 1.0f)
 		sizeAnimTrigger += CP_System_GetDt() * speed;
 
-	CP_Image_Draw(bgTurnBtn, TurnButton.x, TurnButton.y, CP_Image_GetWidth(bgTurnBtn) * sizeAnimTrigger, CP_Image_GetHeight(bgTurnBtn) * sizeAnimTrigger, gameTurnState == TURN_PLAYER ? 255 : 100);
+	CP_Image_Draw(bgTurnBtn, TurnButton.x, TurnButton.y, TurnButton.width * sizeAnimTrigger, TurnButton.height * sizeAnimTrigger, gameTurnState == TURN_PLAYER ? 255 : 100);
 
 	CP_Settings_TextSize(60.0f * sizeAnimTrigger);
 	CP_Font_Set(vsBotFont);
@@ -201,19 +205,19 @@ void game_update()
 	}
 
 	sprintf_s(buffer, 20, "%d", (int)turnTimer);
-	CP_Font_DrawText(buffer, TurnButton.x, TurnButton.y - TurnButton.height / 2 - 5.0f);
+	CP_Font_DrawText(buffer, TurnButton.x - TurnButton.width / 4 , TurnButton.y + TurnButton.height / 2 + 10.0f);
 
 
 	
 	// HEALTH =======================================================================================
 	// Player 1 health
-	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 2.5f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 3.0f, 0);
+	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 1.0f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 3.0f, 0);
 	CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
 	CP_Settings_TextSize(80.0f);
-	CP_Font_DrawText("BLACK'S", CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 1.2f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 3.7f);
+	CP_Font_DrawText("BLACK'S", CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH + 20.0f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 3.6f);
 
 	if (gameTurnState == TURN_PLAYER)
-		DrawMoves(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 4.2f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.8f);
+		DrawMoves(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 2.5f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 2.8f);
 
 	// HEALTH =======================================================================================
 
@@ -311,11 +315,6 @@ void game_update()
 
 		if (retryClicked)
 		{
-			//ResetGameMenu(&vsPlayerGameWinState, InitBoard(emptyBoard), player1Life, player2Life);
-			//player1Life = 3;
-			//player2Life = 3;			
-			//ResetHealth();
-
 			faceExprs = FACE_NATURAL;
 			mouthExprs = MOUTH_CLOSED;
 			vsBotWinState = EVENT_INPROGRESS;
@@ -325,16 +324,6 @@ void game_update()
 			blackjackInit(1);
 			card_logic_init();
 			complete = 1;
-
-			//ClearAllDecks();
-
-			//DrawWithoutAnimation(0, 0, 4);
-			//DrawWithoutAnimation(1, 0, 4);
-			//for (int i = 0; i < 3; i++)
-			//{
-			//	DrawWithoutAnimation(1);
-			//	DrawWithoutAnimation(0);
-			//}
 
 			// Initalize counter Triggers
 			ResetGameMessageTrigger();
@@ -363,6 +352,18 @@ void game_update()
 	{
 		PostEffect_Vignette(4.0f);
 	}
+
+	// Game Timer
+	DrawTimer(CP_System_GetWindowWidth() - 300.0f, 40.0f, 100.0f, (int)gameTimerInSeconds);
+
+	if (fadeInTimer > 0)
+	{
+		fadeInTimer -= CP_System_GetDt();
+	}
+
+	// Fade in Screen
+	CP_Settings_Fill(CP_Color_Create(0, 0, 0, CP_Math_LerpInt(0, 255, fadeInTimer / fadeInTimerMax)));
+	CP_Graphics_DrawRect(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2, CP_System_GetWindowWidth(), CP_System_GetWindowHeight());
 }
 
 void game_exit()
@@ -371,6 +372,7 @@ void game_exit()
 	CP_Image_Free(bgTurnBtnHover);
 	CP_Font_Free(vsBotFont);
 
+	free(board);
 	chessEngine_exit();
 	//Free the ability card images
 	//Clear ability animations before freeing their images

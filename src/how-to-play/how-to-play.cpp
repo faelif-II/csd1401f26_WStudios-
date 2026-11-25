@@ -232,7 +232,7 @@ static void LoadCards(void)
     summonCards[1] = { "SUMMON BISHOP", "Assets/Cards/Summon_Card_Bishop.png",
         "Places a Bishop in an empty square in the player's summon area", "Cooldown: 2 turns", NULL };
     summonCards[2] = { "SUMMON PAWN", "Assets/Cards/Summon_Card_Pawn.png",
-        "Places a Pawn in an empty square in the player's summon area", "Cooldown: 2 turns", NULL };
+        "Places a Pawn in an empty square in the player's summon area", "Cooldown: 0 turns", NULL };
     summonCards[3] = { "SUMMON KNIGHT", "Assets/Cards/Summon_Card_Knight.png",
         "Places a Knight in an empty square in the player's summon area", "Cooldown: 2 turns", NULL };
     summonCards[4] = { "SUMMON QUEEN", "Assets/Cards/Summon_Card_Queen.png",
@@ -527,12 +527,12 @@ static void DrawBlackjackMode(float mouseX, float mouseY)
 
     float panelWidth = 460.0f;
     float panelHeight = panelWidth * 878.0f / 429.0f;
-    if (windowWidth != 1920.0f)
+    if (windowWidth != 1600.0f)
     {
         panelWidth = panelHeight = 0.0f;
     }
 
-    if (windowWidth >= 1920.0f)
+    if (windowWidth >= 1600.0f)
     {
         panelWidth = 460.0f;
         panelHeight = panelWidth * 878.0f / 429.0f;
@@ -740,37 +740,45 @@ static void DrawTutorialCardTray(Board_Settings boardSettings)
         HowToCard* draggedCard = tutorialDraggedCard < HOW_TO_SUMMON_COUNT
             ? &summonCards[tutorialDraggedCard]
             : &otherCards[tutorialDraggedCard - HOW_TO_SUMMON_COUNT];
-        if (draggedCard->image != NULL)
-        {
-            CP_Image_Draw(draggedCard->image, mouseX, mouseY,
-                cardWidth * 1.15f, cardHeight * 1.15f, 255);
-        }
 
-        if (tutorialSelectedAbility <= ability_summonqueen)
+        int boardPos;
+        if (boardPos = MouseToBoardPosition(boardSettings, mouseX, mouseY))
         {
-            PIECE_TYPE piece = GetPieceByAbilityID(tutorialSelectedAbility);
-            DrawPiece(piece, boardSettings.squareSize, mouseX, mouseY, 0);
-            DrawValidSummonArea(boardSettings, piece);
+            if (tutorialSelectedAbility <= ability_summonqueen)
+            {
+                PIECE_TYPE piece = GetPieceByAbilityID(tutorialSelectedAbility);
+                DrawPiece(piece, boardSettings.squareSize, mouseX, mouseY, 0);
+                DrawValidSummonArea(boardSettings, piece);
+            }
+            else if (tutorialSelectedAbility == ability_fireball)
+            {
+                isAOEActive = 1;
+            }
+
+            
         }
-        else if (tutorialSelectedAbility == ability_fireball)
+        else
         {
-            isAOEActive = 1;
+            if (draggedCard->image != NULL)
+            {
+                CP_Image_Draw(draggedCard->image, mouseX, mouseY,
+                    cardWidth * 1.15f, cardHeight * 1.15f, 255);
+            }
         }
 
         if (mouseReleased)
         {
-            int boardPosition = MouseToBoardPosition(boardSettings, mouseX, mouseY);
-            if (boardPosition != 0)
-            {
-                ApplyTutorialAbility(tutorialSelectedAbility, boardPosition);
-            }
+            ApplyTutorialAbility(tutorialSelectedAbility, boardPos);
             tutorialDragging = 0;
             tutorialDraggedCard = -1;
             isAOEActive = 0;
+
         }
+        
     }
     else
     {
+        
         isAOEActive = 0;
     }
 }
