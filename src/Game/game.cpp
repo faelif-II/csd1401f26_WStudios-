@@ -90,8 +90,9 @@ void game_init()
 	//Set up the ability hand so Blackjack wins can give it a card
 	//This also clears old rewards and ability animations before starting the new chess game
 	card_logic_init();
-	//Single player , start with 1 coin and the right Blackjack tab closed
-	blackjackInit(true);
+	//Single-player bot mode: keep the bot hand and Blackjack tab independent
+	//from the two-player Blackjack layout.
+	blackjackInit(false);
     game_menu_init();
 
 	gameTurnState = TURN_PLAYER;
@@ -321,7 +322,7 @@ void game_update()
 
 			board = InitBoard(gameBoard);
 			chessEngine_init(board);
-			blackjackInit(1);
+			blackjackInit(false);
 			card_logic_init();
 			complete = 1;
 

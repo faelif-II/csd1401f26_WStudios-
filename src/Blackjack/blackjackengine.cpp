@@ -1665,24 +1665,39 @@ void blackjackBotPlay(int difficulty_level)
         return;
     }
 
-    //Hard bots take a few calculated risks so they try to beat the player,
-    //instead of always choosing the safest textbook move.
-    bool shouldHit = updatedGame.playerTotal < 17 &&
-        updatedGame.playerCardCount < maxHandSize;
+    bool shouldHit = false;
 
-    if (difficulty_level >= 3)
+    if (updatedGame.playerCardCount >= maxHandSize)
     {
-        if (updatedGame.playerTotal == 17)
+        shouldHit = false;
+    }
+    else if (difficulty_level <= 1)
+    {
+        shouldHit = updatedGame.playerTotal < 14;
+    }
+    else if (difficulty_level == 2)
+    {
+        shouldHit = updatedGame.playerTotal < 17;
+    }
+    else
+    {
+        //Hard mode still considers the dealer, but it risks more when
+        //winning an ability card could decide the chess match.
+        if (updatedGame.playerTotal < 16)
         {
-            shouldHit = updatedGame.dealerTotal >= 17 && (rand() % 100) < 65;
+            shouldHit = true;
+        }
+        else if (updatedGame.playerTotal == 16)
+        {
+            shouldHit = updatedGame.dealerTotal >= 10 || (rand() % 100) < 45;
+        }
+        else if (updatedGame.playerTotal == 17)
+        {
+            shouldHit = updatedGame.dealerTotal >= 17 && (rand() % 100) < 60;
         }
         else if (updatedGame.playerTotal == 18)
         {
-            shouldHit = updatedGame.dealerTotal >= 18 && (rand() % 100) < 35;
-        }
-        else if (updatedGame.playerTotal > 18)
-        {
-            shouldHit = false;
+            shouldHit = updatedGame.dealerTotal >= 18 && (rand() % 100) < 25;
         }
     }
 
