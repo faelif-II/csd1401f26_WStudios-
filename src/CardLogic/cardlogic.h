@@ -5,8 +5,8 @@
 #define deck_size 13 // total deck size, number of cards present
 #define initial_handsize 3 // starting hand size
 #define max_handsize 5 // maximum hand size
-#define cardwidth 635.0f * 0.25f// standard card size is 635 x 889
-#define cardheight 889.0f * 0.25f // 127.0 x 177.8 is equivilant ratio
+#define cardwidth (635.0f * 0.25f)// standard card size is 635 x 889
+#define cardheight (889.0f * 0.25f) // 127.0 x 177.8 is equivilant ratio
 
 extern CP_Image back;
 extern bool zoom_primary_on;

@@ -870,10 +870,10 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 		addPopupToGenerateAmount++;
 		Discard_Anim_Reset(); // reset discard animation
 	}
-	if (held_secondary != -1) {
+	if (!automaticReward && held_secondary != -1) {
 		Discard_Anim_Update(over_discard); // call for discard animation update if discard check is true
 	}
-	else {
+	else if (!automaticReward) {
 		Discard_Anim_Reset(); // basically dont call for discard animation at all if discard check is false
 	}
 
