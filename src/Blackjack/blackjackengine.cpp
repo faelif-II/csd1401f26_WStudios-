@@ -242,7 +242,7 @@ static blackjackLayout setupBlackjackLayout(bool leftSide)
 {
     blackjackLayout layout = {};
     //460 pixels wide leaves room beside both versions of the chessboard
-    layout.width = 460.0f * 0.95f;
+    layout.width = 460.0f * 0.90f;
     layout.top = 0.0f;
     //Calculate height from width so the image keeps its shape
     layout.height = layout.width * 878.0f / 429.0f * 0.95f;
@@ -255,8 +255,8 @@ static blackjackLayout setupBlackjackLayout(bool leftSide)
     layout.textScale = layout.width / 429.0f;
 
     //Leave space for the labels and cards inside the borders
-    layout.cardWidth = 110.0f;
-    layout.deckWidth = layout.width * 0.21f;
+    layout.cardWidth = 100.0f;
+    layout.deckWidth = layout.width * 0.20f;
     //Get each Y using the tab top plus part of its height
     layout.dealerTitleY = layout.top + layout.height * 0.21f;
     layout.dealerCardsY = layout.top + layout.height * 0.31f;
@@ -1232,7 +1232,7 @@ static void drawGame(blackjackGame game, blackjackLayout layout, bool showTab = 
     //Progress 0 gives opacity 0 , progress 1 gives opacity 255
     int opacity = (int)(255.0f * game.contentProgress);
     CP_Settings_Fill(CP_Color_Create(246, 240, 201, opacity));
-    CP_Settings_TextSize(95.0f * layout.textScale);
+    CP_Settings_TextSize(88.0f * layout.textScale);
     CP_Font_DrawText("BLACKJACK", layout.centerX, layout.top + layout.height * 0.14f);
     drawHandBox(blackjackDealerBorder, layout, layout.dealerTitleY, opacity);
     CP_Settings_ImageMode(CP_POSITION_CENTER);
