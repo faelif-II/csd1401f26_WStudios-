@@ -498,7 +498,7 @@ static void DrawCardMode(float windowWidth, float mouseX, float mouseY, int clic
         }
 
         int otherSelection = DrawCardRow(otherCards, HOW_TO_OTHER_COUNT, windowWidth / 2.0f,
-            765.0f, 115.0f, 161.0f, mouseX, mouseY, clicked);
+            700.0f, 115.0f, 161.0f, mouseX, mouseY, clicked);
         if (otherSelection >= 0)
         {
             selectedCard = otherSelection;
@@ -666,8 +666,8 @@ static void DrawTutorialCardTray(Board_Settings boardSettings)
     float mouseY = (float)CP_Input_GetMouseY();
     int mouseTriggered = CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT);
     int mouseReleased = CP_Input_MouseReleased(MOUSE_BUTTON_LEFT);
-    float cardWidth = 130.0f;
-    float cardHeight = 197.0f;
+    float cardWidth = 100.0f;
+    float cardHeight = 167.0f;
     float gap = 10.0f;
     float trayWidth = (13.0f * cardWidth) + (12.0f * gap);
     float firstX = ((float)CP_System_GetWindowWidth() / 2.0f)
@@ -792,9 +792,9 @@ static void DrawGameplayMode(float mouseX, float mouseY)
     turnTimer = 1000000.0f;
 
     Board_Settings boardSettings = {};
-    boardSettings.squareSize = 82.0f;
+    boardSettings.squareSize = 55.0f;
     boardSettings.positionX = (float)CP_System_GetWindowWidth() / 2.0f;
-    boardSettings.positionY = 410.0f;
+    boardSettings.positionY = 380.0f;
 
     chessEngine_update(boardSettings);
     DrawTutorialCardTray(boardSettings);
