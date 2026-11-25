@@ -113,6 +113,7 @@
     <ClCompile Include="src\Animation\animation.cpp" />
     <ClCompile Include="src\bot\difficulty_menu.cpp" />
     <ClCompile Include="src\ChessEngine\chessengine.cpp" />
+    <ClCompile Include="src\credits\credits.cpp" />
     <ClCompile Include="src\Game\game.cpp" />
     <ClCompile Include="src\bot\bot_ai.cpp" />
     <ClCompile Include="src\CardLogic\cardlogic.cpp" />
@@ -258,6 +259,7 @@
     <ClCompile Include="src\VFX\vfx.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Assets\credits\card.png" />
     <Content Include="Assets\DigiPen_Singapore_WEB_RED.png" />
     <Content Include="Assets\Exo2-Regular.ttf" />
     <Content Include="Extern\CProcessing\lib\x64\CProcessing.dll" />
@@ -282,6 +284,7 @@
     <ClInclude Include="src\bot\bot_ai.h" />
     <ClInclude Include="src\bot\difficulty_menu.h" />
     <ClInclude Include="src\ChessEngine\chessengine.h" />
+    <ClInclude Include="src\credits\credits.h" />
     <ClInclude Include="src\Game\game.h" />
     <ClInclude Include="src\CardLogic\cardlogic.h" />
     <ClInclude Include="src\Game\gamemechanics.h" />

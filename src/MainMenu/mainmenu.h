@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#define MENU_NUM_BUTTONS 5
+#define MENU_NUM_BUTTONS 6
 
 typedef enum MainMenuBGs
 {

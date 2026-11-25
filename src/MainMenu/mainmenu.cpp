@@ -8,6 +8,7 @@
 #include "../how-to-play/how-to-play.h"
 #include "../VFX/vfx.h"
 #include "../Animation/animation.h"
+#include "../credits/credits.h"
 #include <cstdio>
 
 
@@ -120,11 +121,12 @@ void main_menu_init(void)
     float startY = (float)CP_System_GetWindowHeight() / 3.0f + 20.0f;
     float spacing = 70.0f;
     
-    const char* labels[MENU_NUM_BUTTONS] = {"Start Game", "Vs Player", "How to Play", "Settings", "Exit"};
+    const char* labels[MENU_NUM_BUTTONS] = {"Start Game", "Vs Player", "How to Play", "Settings", "Credits", "Exit"};
     CP_Color hoverColors[MENU_NUM_BUTTONS] = {
         CP_Color_Create(100, 200, 100, 255),
         CP_Color_Create(100, 150, 200, 255),
         CP_Color_Create(200, 150, 100, 255),
+        CP_Color_Create(200, 100, 100, 255),
         CP_Color_Create(200, 100, 100, 255),
         CP_Color_Create(255, 0, 0, 255)
     };
@@ -246,6 +248,13 @@ void main_menu_update(void)
                         CP_Engine_SetNextGameState(settings_init, settings_update, settings_exit);
                     }
                     else if (i == 4)
+                    {
+                        CP_Settings_TextSize(90.0f);
+                        CP_Settings_Fill(CP_Color_Create(236, 236, 236, 255));
+                        CP_Font_DrawText("NOW LOADING...", CP_System_GetWindowWidth() - 600.0f, CP_System_GetWindowHeight() - 30.0f);
+                        CP_Engine_SetNextGameState(credits_init, credits_update, credits_exit);
+                    }
+                    else if (i == 5)
                     {
                         showExitConfirmation = true;
                     }
