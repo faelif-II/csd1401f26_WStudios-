@@ -485,12 +485,12 @@ static void DrawCardMode(float windowWidth, float mouseX, float mouseY, int clic
     CP_Settings_Fill(CP_Color_Create(160, 160, 165, 255));
     CP_Settings_TextSize(34.0f);
     CP_Font_DrawText("SUMMON ABILITIES", windowWidth / 2.0f, 125.0f);
-    CP_Font_DrawText("OTHER ABILITIES", windowWidth / 2.0f, 525.0f);
+    CP_Font_DrawText("OTHER ABILITIES", windowWidth / 2.0f, 500.0f);
 
     if (selectedCard < 0)
     {
         int summonSelection = DrawCardRow(summonCards, HOW_TO_SUMMON_COUNT, windowWidth / 2.0f,
-            310.0f, 150.0f, 210.0f, mouseX, mouseY, clicked);
+            310.0f, (635.0f * 0.3f), (889.0f * 0.3f), mouseX, mouseY, clicked);
         if (summonSelection >= 0)
         {
             selectedCard = summonSelection;
@@ -498,7 +498,7 @@ static void DrawCardMode(float windowWidth, float mouseX, float mouseY, int clic
         }
 
         int otherSelection = DrawCardRow(otherCards, HOW_TO_OTHER_COUNT, windowWidth / 2.0f,
-            765.0f, 115.0f, 161.0f, mouseX, mouseY, clicked);
+            665.0f, (635.0f * 0.25f), (889.0f * 0.25f), mouseX, mouseY, clicked);
         if (otherSelection >= 0)
         {
             selectedCard = otherSelection;
@@ -666,13 +666,13 @@ static void DrawTutorialCardTray(Board_Settings boardSettings)
     float mouseY = (float)CP_Input_GetMouseY();
     int mouseTriggered = CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT);
     int mouseReleased = CP_Input_MouseReleased(MOUSE_BUTTON_LEFT);
-    float cardWidth = 130.0f;
-    float cardHeight = 197.0f;
+    float cardWidth = (635.0f * 0.17f);
+    float cardHeight = (889.0f * 0.17f);
     float gap = 10.0f;
     float trayWidth = (13.0f * cardWidth) + (12.0f * gap);
     float firstX = ((float)CP_System_GetWindowWidth() / 2.0f)
         - (trayWidth / 2.0f) + (cardWidth / 2.0f);
-    float cardY = (float)CP_System_GetWindowHeight() - 190.0f;
+    float cardY = (float)CP_System_GetWindowHeight() - 150.0f;
     gameplayTooltipTitle = NULL;
     gameplayTooltipDetail[0] = '\0';
 
@@ -792,9 +792,9 @@ static void DrawGameplayMode(float mouseX, float mouseY)
     turnTimer = 1000000.0f;
 
     Board_Settings boardSettings = {};
-    boardSettings.squareSize = 82.0f;
+    boardSettings.squareSize = 80.0f;
     boardSettings.positionX = (float)CP_System_GetWindowWidth() / 2.0f;
-    boardSettings.positionY = 410.0f;
+    boardSettings.positionY = 345.0f;
 
     chessEngine_update(boardSettings);
     DrawTutorialCardTray(boardSettings);
