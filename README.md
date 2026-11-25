@@ -30,12 +30,11 @@
 
 ## Chess Rules
 - The game is played on a standard 8x8 chessboard.
-- Only king will be put on the board at the start of the game. Note: King can be placed on the board first 2 rows from the white or black side.
+- Your objective of the game is to take the opponent's king, not checkmate!
+- Only king will be put on the board at the start of the game.
 - Pawn pieces may be randomly summoned on both sides to give players extra pieces.
 - All pieces summoned can only be placed on the board in the first 2 rows from the white or black side.
-- Ability cards can be used to summon pieces onto the board or to perform special actions.
-- Once king is eaten, the player loses a life and the king is placed back on the board. 
-- Summon pieces cannot move until the next turn after they are summoned.
+- All pieces have their own unique movement style. Check below for a guide on their movement pattern.
 
 - ## Movements
 ### Queen
@@ -53,6 +52,9 @@
 ### Pawn
 - Moves forward one square, with the option to move two squares if they have not yet moved
 - Captures diagonally one square forward.
+
+### King
+- Moves in any direction within a 1 tile radius around itself.
 
 
 ## Blackjack Rules
