@@ -421,15 +421,6 @@ static void StopGameplayTest(void)
         tutorialDragging = 0;
         tutorialDraggedCard = -1;
         chessEngine_exit();
-        if (gameplayBoard != NULL)
-        {
-            for (int i = 0; i < GRID; i++)
-            {
-                free(gameplayBoard[i]);
-            }
-            free(gameplayBoard);
-            gameplayBoard = NULL;
-        }
         gameplayStarted = 0;
     }
 }

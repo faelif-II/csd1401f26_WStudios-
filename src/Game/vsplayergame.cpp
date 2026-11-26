@@ -117,7 +117,7 @@ void vsplayergame_update()
 {
 	//Check if mini setting menu is open 
     if (settingButtonHandler() == true) return; 
-	basicFrameRateCounter();
+	//basicFrameRateCounter();
 
 	//if (CP_Input_KeyDown(KEY_Q))
 	//{

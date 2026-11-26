@@ -143,7 +143,7 @@ void game_update()
 	mouseX = CP_Input_GetMouseX();
 	mouseY = CP_Input_GetMouseY();
 
-	basicFrameRateCounter();
+	//basicFrameRateCounter();
 
 	//if (CP_Input_KeyDown(KEY_Q))
 	//{

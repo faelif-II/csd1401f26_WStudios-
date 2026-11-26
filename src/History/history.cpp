@@ -19,6 +19,13 @@ void InitHistoryBackground()
 {
 	bg1Image = CP_Image_Load(bg1);
 	bg2Image = CP_Image_Load(bg2);
+	
+	indexPointer = 0;
+	count = 0;
+	for (int i = 0; i < HISTORY_MAXSIZE; i++)
+	{
+		strcpy_s(messageHistory[i], HISTORY_MAXMESSAGE_LENGTH, "");
+	}
 }
 
 void LogHistoryMessage(const char* message)
@@ -39,7 +46,7 @@ void DrawHistoryMessageBoard()
 
 	float centerX = CP_System_GetWindowWidth() - width / 2 - 25.0f;
 	float centerY = CP_System_GetWindowHeight() / 2 - height / 2;
-	float textSize = 28.0f;
+	float textSize = 24.0f;
 	float padding = BG_PADDING;
 
 	float yOffset = 0.0f;
