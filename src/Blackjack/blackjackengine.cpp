@@ -1336,18 +1336,17 @@ static blackjackGame updateResultFade(blackjackGame game)
 
 
 //Check the buttons when left mouse is clicked
-static blackjackGame checkBlackjackButtons(blackjackGame game, float mouseX, float mouseY)
+static void checkBlackjackButtons(blackjackGame& game, float mouseX, float mouseY)
 {
     if (oneGameTimer < 0.0f && game.roundActive)
     {
-        blackjackGame updatedGame = stand(game);
-        game = updatedGame; //Save the dealer's turn   
+        game = stand(game); //Save the dealer's turn
     }
 
     //Check left mouse press once for all Blackjack buttons
     if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) == false)
     {
-        return game; //Nothing was clicked so return
+        return; //Nothing was clicked so return
     }
 
     //Checker for Blackjack Tab button
@@ -1365,11 +1364,11 @@ static blackjackGame checkBlackjackButtons(blackjackGame game, float mouseX, flo
         {
             game.panelOpen = true;
         }
-        return game; //Draw Blackjack tab was clicked so skip the other buttons
+        return; //Draw Blackjack tab was clicked so skip the other buttons
     }
     if (game.panelOpen == false || game.panelProgress < 1.0f)
     {
-        return game; //Skip the inside buttons while the tab is closed or opening
+        return; //Skip the inside buttons while the tab is closed or opening
     }
 
     if (game.roundActive == false)
@@ -1380,8 +1379,7 @@ static blackjackGame checkBlackjackButtons(blackjackGame game, float mouseX, flo
             mouseY >= game.playAgainButton.y - (game.playAgainButton.height / 2.0f) &&
             mouseY <= game.playAgainButton.y + (game.playAgainButton.height / 2.0f))
         {
-            blackjackGame updatedGame = startRound(game); //Use this button for Start and Try Again
-            game = updatedGame; //Save the new round
+            game = startRound(game); //Use this button for Start and Try Again
             oneGameTimer = BLACKJACKTIMER_LENGTH;
             //printf("%.2lf", oneGameTimer);
         }
@@ -1394,9 +1392,8 @@ static blackjackGame checkBlackjackButtons(blackjackGame game, float mouseX, flo
             mouseY >= game.splitButton.y - (game.splitButton.height / 2.0f) &&
             mouseY <= game.splitButton.y + (game.splitButton.height / 2.0f))
         {
-            blackjackGame updatedGame = splitRound(game);
-            game = updatedGame;
-            return game;
+            game = splitRound(game);
+            return;
         }
         //Check if mouse is in hit box 
         if (mouseX >= game.hitButton.x - (game.hitButton.width / 2.0f) &&
@@ -1404,8 +1401,7 @@ static blackjackGame checkBlackjackButtons(blackjackGame game, float mouseX, flo
             mouseY >= game.hitButton.y - (game.hitButton.height / 2.0f) &&
             mouseY <= game.hitButton.y + (game.hitButton.height / 2.0f))
         {
-            blackjackGame updatedGame = hit(game);
-            game = updatedGame; //Save the player's draw
+            game = hit(game); //Save the player's draw
         }
 
         //Check if mouse is in stand box 
@@ -1414,8 +1410,7 @@ static blackjackGame checkBlackjackButtons(blackjackGame game, float mouseX, flo
                  mouseY >= game.standButton.y - (game.standButton.height / 2.0f) &&
                  mouseY <= game.standButton.y + (game.standButton.height / 2.0f)) || oneGameTimer < 0.0f)
         {
-            blackjackGame updatedGame = stand(game);
-            game = updatedGame; //Save the dealer's turn
+            game = stand(game); //Save the dealer's turn
         }
         else if (game.hasSplit == true &&
                  mouseX >= game.splitHitButton.x - (game.splitHitButton.width / 2.0f) &&
@@ -1423,8 +1418,7 @@ static blackjackGame checkBlackjackButtons(blackjackGame game, float mouseX, flo
                  mouseY >= game.splitHitButton.y - (game.splitHitButton.height / 2.0f) &&
                  mouseY <= game.splitHitButton.y + (game.splitHitButton.height / 2.0f))
         {
-            blackjackGame updatedGame = hit(game, 1);
-            game = updatedGame;
+            game = hit(game, 1);
         }
         else if (game.hasSplit == true &&
                  mouseX >= game.splitStandButton.x - (game.splitStandButton.width / 2.0f) &&
@@ -1432,11 +1426,9 @@ static blackjackGame checkBlackjackButtons(blackjackGame game, float mouseX, flo
                  mouseY >= game.splitStandButton.y - (game.splitStandButton.height / 2.0f) &&
                  mouseY <= game.splitStandButton.y + (game.splitStandButton.height / 2.0f))
         {
-            blackjackGame updatedGame = stand(game, 1);
-            game = updatedGame;
+            game = stand(game, 1);
         }
     }
-    return game;
 }
 
 //Update this player's Blackjack then draw it
@@ -1469,8 +1461,7 @@ static blackjackGame updateGame(blackjackGame game, bool leftSide, bool playerTu
     game = updatedGame; //Save the button positions
     if (playerTurn == true)
     {
-        updatedGame = checkBlackjackButtons(game, mouseX, mouseY);
-        game = updatedGame; //Save what the clicked button changed
+        checkBlackjackButtons(game, mouseX, mouseY); //Handle any clicked Blackjack button
     }
     //Split can add two buttons this frame , prepare them before drawing
     updatedGame = setupBlackjackButtons(game, layout, leftSide);
