@@ -27,7 +27,7 @@ float easeInOut(float time)
 float easeOutCubic(float time)
 {
     float easeOut = 1.0f - time;
-    return 1.0 - easeOut * easeOut * easeOut;
+    return 1.0f - easeOut * easeOut * easeOut;
 }
 
 

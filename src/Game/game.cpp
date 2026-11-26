@@ -69,12 +69,12 @@ static const float fadeInTimerMax = 2.0f;
 
 void game_init()
 {
-	windowWidth = CP_System_GetWindowWidth();
-	windowHeight = CP_System_GetWindowHeight();
+	windowWidth = (float)CP_System_GetWindowWidth();
+	windowHeight = (float)CP_System_GetWindowHeight();
 
 	backgroundColor = CP_Color_Create(43, 23, 23, 255);
 
-	vsBotBoardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;
+	vsBotBoardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5f;
 	vsBotBoardSettings.positionY = CP_System_GetWindowHeight() / 2.0f;
 	vsBotBoardSettings.positionX = 20.0f + (vsBotBoardSettings.squareSize * 4.0f);
 
@@ -124,7 +124,7 @@ void game_init()
 	mouthExprs = MOUTH_CLOSED;
 
 	// Place pawns randomly
-	for (int i = 0; i < CP_Random_RangeInt(0, 6); i++)
+	for (int i = 0; i < (int)CP_Random_RangeInt(0, 6); i++)
 	{
 		PlaceRandomPiece(B_FIRSTPAWN, B_KING);
 		PlaceRandomPiece(W_FIRSTPAWN, B_KING);
@@ -136,18 +136,19 @@ void game_update()
 {
 	//Check if mini setting menu is open
     if (settingButtonHandler() == true) return; 
-	windowWidth = CP_System_GetWindowWidth();
-	windowHeight = CP_System_GetWindowHeight();
+
+	windowWidth = (float)CP_System_GetWindowWidth();
+	windowHeight = (float)CP_System_GetWindowHeight();
 
 	mouseX = CP_Input_GetMouseX();
 	mouseY = CP_Input_GetMouseY();
 
 	basicFrameRateCounter();
 
-	if (CP_Input_KeyDown(KEY_Q))
-	{
-		CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
-	}
+	//if (CP_Input_KeyDown(KEY_Q))
+	//{
+	//	CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
+	//}
 
 	PostEffect_ScreenShake(0.5f, 30.0f);
 
@@ -212,7 +213,7 @@ void game_update()
 	
 	// HEALTH =======================================================================================
 	// Player 1 health
-	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 1.0f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 3.0f, 0);
+	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH - BG_PADDING * 1.0f, CP_System_GetWindowHeight() / 2.0f + BG_PADDING * 3.0f, 0);
 	CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
 	CP_Settings_TextSize(80.0f);
 	CP_Font_DrawText("BLACK'S", CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH + 20.0f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 3.6f);
@@ -262,7 +263,7 @@ void game_update()
 	Generate_GroundPlace(9.0f, 200.0f, 3.0f, CP_Color_Create(220, 220, 200, 255));
 	Generate_FlamesFlicker(CP_Input_GetMouseX(), CP_Input_GetMouseY(), 9.0f, 100.0f, 3.0f, 20, 0.3f,
 		CP_Color_Create(CP_Random_RangeInt(220, 255)/*255*/, CP_Random_RangeInt(120, 180)/*127*/, CP_Random_RangeInt(20, 50)/*39*/, 255));
-	Generate_AddWarningText(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2,
+	Generate_AddWarningText(CP_System_GetWindowWidth() / 2.0f, CP_System_GetWindowHeight() / 2.0f,
 		60.0f, 100.0f, 3.0f, "GENERATOR", CP_Color_Create(255, 100, 100, 255));
 	// ==========================================================================================
 
@@ -330,7 +331,7 @@ void game_update()
 			ResetGameMessageTrigger();
 
 			// Place pawns randomly
-			for (int i = 0; i < CP_Random_RangeInt(0, 6); i++)
+			for (int i = 0; i < (int)CP_Random_RangeInt(0, 6); i++)
 			{
 				PlaceRandomPiece(B_FIRSTPAWN, B_KING);
 				PlaceRandomPiece(W_FIRSTPAWN, B_KING);
@@ -346,6 +347,7 @@ void game_update()
 	}
 	// WINSCREEN ================================================================================
 
+	Generate_CoinSpray(0.0f, 0.0f, 50.0f, 5.0f, CP_Color_Create(255, 255, 255, 255), 0);
 
 	game_menu_draw();
 
@@ -364,7 +366,7 @@ void game_update()
 
 	// Fade in Screen
 	CP_Settings_Fill(CP_Color_Create(0, 0, 0, CP_Math_LerpInt(0, 255, fadeInTimer / fadeInTimerMax)));
-	CP_Graphics_DrawRect(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2, CP_System_GetWindowWidth(), CP_System_GetWindowHeight());
+	CP_Graphics_DrawRect(CP_System_GetWindowWidth() / 2.0f, CP_System_GetWindowHeight() / 2.0f, (float)CP_System_GetWindowWidth(), (float)CP_System_GetWindowHeight());
 }
 
 void game_exit()
@@ -373,7 +375,7 @@ void game_exit()
 	CP_Image_Free(bgTurnBtnHover);
 	CP_Font_Free(vsBotFont);
 
-	free(board);
+	//free(board);
 	chessEngine_exit();
 	//Free the ability card images
 	//Clear ability animations before freeing their images

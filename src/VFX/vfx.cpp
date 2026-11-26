@@ -10,7 +10,7 @@
 #define GLOW_OFFSET 50.0f
 #define MAX_PARTICLES 200
 
-typedef struct Particle {
+struct Particle {
 	float x, y;
 	float vx, vy;
 	float size;
@@ -19,7 +19,7 @@ typedef struct Particle {
 	CP_Color color;
 };
 
-typedef struct ParticleSystem {
+struct ParticleSystem {
 	Particle particles[MAX_PARTICLES] = {0};
 	int count = 0;
 };
@@ -184,7 +184,7 @@ void Generate_GroundPlace(float size, float speed, float deathTime, CP_Color col
 	{
 		int angleDeg = CP_Random_RangeInt(0, 360); // Random range between 0 to 360 degrees
 		ParticleSystem_Emit(&GroundPlaceParticleSystem, groundPlacePosX, groundPlacePosY, 
-			sinf(CP_Math_Radians(angleDeg)) * speed, cosf(CP_Math_Radians(angleDeg)) * speed, 
+			sinf(CP_Math_Radians((float)angleDeg)) * speed, cosf(CP_Math_Radians((float)angleDeg)) * speed,
 			CP_Random_RangeFloat(deathTime / 2,deathTime), size, color);
 		groundPlaceToGenerateAmount--;
 	}
@@ -270,7 +270,7 @@ void Generate_AddPopup(float posX, float posY, float size, float speed, float de
 			CP_Settings_Fill(clr);
 			CP_Settings_TextSize(size);
 			CP_Font_DrawText("+1", p->x, p->y);
-			CP_Image_Draw(vfxCoin, p->x - size, p->y, CP_Image_GetWidth(vfxCoin), CP_Image_GetHeight(vfxCoin), CP_Math_LerpInt(0, 255, p->life / p->maxLife));
+			CP_Image_Draw(vfxCoin, p->x - size, p->y, (float)CP_Image_GetWidth(vfxCoin), (float)CP_Image_GetHeight(vfxCoin), CP_Math_LerpInt(0, 255, p->life / p->maxLife));
 		}
 
 	}

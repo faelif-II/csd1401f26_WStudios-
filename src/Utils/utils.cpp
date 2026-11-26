@@ -134,17 +134,12 @@ int offsetHelper(int state, int width)
 	default:
 		break;
 	}
+
+	return width;
 }
 
-void DrawHealth(int health, int posX, int posY, int isSecondPlayer = 0)
+void DrawHealth(int health, float posX, float posY, int isSecondPlayer = 0)
 {
-	//CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 255));
-	//for (int i = 0; i < 3; i++)
-	//{
-	//	i < health ? CP_Settings_Fill(CP_Color_Create(255, 0, 0, 255)) : CP_Settings_NoFill();
-	//	DrawHeart(15.0f, posX + (i * 100.0f), posY);
-	//}
-
 	int width = CP_Image_GetWidth(!isSecondPlayer ? bgHealRFill : bgHealLFill);
 	int height = CP_Image_GetHeight(!isSecondPlayer ? bgHealRFill : bgHealLFill);
 	int arraySize = width * height;
@@ -163,55 +158,6 @@ void DrawHealth(int health, int posX, int posY, int isSecondPlayer = 0)
 	const float maxTimer = 1.0f;
 
 	CP_Image_UpdatePixelData(!isSecondPlayer ? bgHealRFill : bgHealLFill, !isSecondPlayer ? colorArrayROG : colorArrayLOG);
-
-	// Manually set offset cus I messed up making the assets
-	//switch (state)
-	//{
-	//	case 3:
-	//		break;
-	//	case 2:
-	//		offsetfromRight = (width / 3) - 40;
-	//		break;
-	//	case 1:
-	//		offsetfromRight = (width / 3) + 41;
-	//		break;
-	//	case 0:
-	//		offsetfromRight = width / 3 * 2;
-	//	default:
-	//		break;
-	//}
-
-	//switch (previousState)
-	//{
-	//case 3:
-	//	break;
-	//case 2:
-	//	offsetFromRightPrevState = (width / 3) - 40;
-	//	break;
-	//case 1:
-	//	offsetFromRightPrevState = (width / 3) + 41;
-	//	break;
-	//case 0:
-	//	offsetFromRightPrevState = width / 3 * 2;
-	//default:
-	//	break;
-	//}
-
-	//float time = 0;
-	//float offsetX = 0;
-	//float offsetY = 0;
-
-	//// Shaking
-	//if (timer > 0)
-	//{
-	//	time = CP_System_GetSeconds();
-	//	offsetX = CP_Math_LerpFloat((timer / maxTimer) * -10,
-	//		(timer / maxTimer) * 10,
-	//		fabsf(sinf(time * CP_Random_RangeFloat(0, timer))));
-	//	offsetY = CP_Math_LerpFloat((timer / maxTimer) * -10,
-	//		(timer / maxTimer) * 10,
-	//		fabsf(cosf(time * CP_Random_RangeFloat(0, timer))));
-	//}
 
 	CP_Color* colorArray = (CP_Color*)malloc(arraySize * sizeof(CP_Color));
 	
@@ -375,10 +321,10 @@ int card_selection(float card_x, float card_y, float card_w, float card_h, float
 
 // Avoids stretching sides
 // REVERSE SCALING (AKA MAKING SMALLER NOT IMPLEMENTED)
-void CP_Image_Draw_ScaledBy9Slice(CP_Image img, float posX, float posY, float width, float height, float opacity)
+void CP_Image_Draw_ScaledBy9Slice(CP_Image img, float posX, float posY, float width, float height, int opacity)
 {
-	float orgWidth = CP_Image_GetWidth(img);
-	float orgHeight = CP_Image_GetHeight(img);
+	float orgWidth = (float)CP_Image_GetWidth(img);
+	float orgHeight = (float)CP_Image_GetHeight(img);
 
 	float orgWidthSlice = orgWidth / 3.0f;			// GRID AS FOLLOWS:
 	float orgHeightSlice = orgHeight / 3.0f;		//	A1	A2	A3

@@ -1,12 +1,10 @@
-#include "blackjackengine.h"
 #include "cprocessing.h"
+#include "blackjackengine.h"
 #include "../Utils/utils.h"
 #include "../CardLogic/cardlogic.h"
 #include "../Animation/animation.h"
 #include "../History/history.h"
 #include "../VFX/vfx.h"
-#include <stdio.h>
-#include <cstdlib>
 #include <ctime>
 
 #define BLACKJACKTIMER_LENGTH 20.0f
@@ -301,7 +299,7 @@ static blackjackGame setupBlackjackButtons(blackjackGame game, blackjackLayout l
     game.tab.label = ""; //Leave text empty because the Draw Blackjack tab uses an image
     game.tab.width = 130.0f;
     game.tab.height = 90.0f;
-    game.tab.x = layout.left + 330.0f; //Leave room for the pause icon on the right
+    game.tab.x = layout.left + 280.0f; //Leave room for the pause icon on the right
     if (leftSide == true)
     {
         game.tab.x = layout.left + 110.0f;
@@ -452,7 +450,7 @@ static blackjackGame finishRound(blackjackGame game)
         roundResult = "WON";
     }
     sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] %s in Blackjack",
-              game.rewardPlayerId ? "PLAYER" : "OPPONENT", roundResult);
+              game.rewardPlayerId ? "BLACK" : "WHITE", roundResult);
     LogHistoryMessage(buffer);
 
     //Set these after Blackjack finishes
@@ -1251,29 +1249,41 @@ static void drawGame(blackjackGame game, blackjackLayout layout, bool showTab = 
     CP_Settings_ImageMode(CP_POSITION_CENTER);
     float borderWidth = layout.width * 0.87f;
     float borderHeight = borderWidth * 187.0f / 370.0f;
-    int arraySize = CP_Image_GetHeight(blackjackPlayerBorder) * CP_Image_GetWidth(blackjackPlayerBorder);
-    CP_Color* colorArray = (CP_Color*)malloc(arraySize * sizeof(CP_Color));
-    CP_Image_GetPixelData(blackjackPlayerBorder, colorArray);
-    for (int i = 0; i * CP_Image_GetWidth(blackjackPlayerBorder) < arraySize; i++)
+
+    int width = CP_Image_GetWidth(blackjackPlayerBorder);
+    int arraySize = CP_Image_GetHeight(blackjackPlayerBorder) * width;
+
+    CP_Color* colorArray = (CP_Color*)malloc((size_t)arraySize * sizeof(CP_Color));
+
+    if (colorArray != NULL)
     {
-        for (int j = 0; j < CP_Image_GetWidth(blackjackPlayerBorder); j++)
+        CP_Image_GetPixelData(blackjackPlayerBorder, colorArray);
+        for (int i = 0; i * width < arraySize; i++)
         {
-            if (j > CP_Math_LerpInt(0, CP_Image_GetWidth(blackjackPlayerBorder), oneGameTimer / BLACKJACKTIMER_LENGTH))
+            for (int j = 0; j < width; j++)
             {
-                CP_Color color = colorArray[i * CP_Image_GetWidth(blackjackPlayerBorder) + j];
-                if (color.a > 10)
+                int index = i * width + j;
+                if (index >= 0 && index < arraySize)
                 {
-                    colorArray[i * CP_Image_GetWidth(blackjackPlayerBorder) + j] = CP_Color_Create(color.r, color.g, color.b, 100);
+                    if (j > CP_Math_LerpInt(0, width, oneGameTimer / BLACKJACKTIMER_LENGTH))
+                    {
+                        CP_Color color = colorArray[index];
+                        if (color.a > 10)
+                        {
+                            colorArray[index] = CP_Color_Create(color.r, color.g, color.b, 100);
+                        }
+                    }
+                    else
+                    {
+                        colorArray[index] = playerBorderArray[index];
+                    }
                 }
             }
-            else
-            {
-                colorArray[i * CP_Image_GetWidth(blackjackPlayerBorder) + j] = playerBorderArray[i * CP_Image_GetWidth(blackjackPlayerBorder) + j];
-            }
         }
+        CP_Image_UpdatePixelData(blackjackPlayerBorder, colorArray);
+        free(colorArray);
     }
-    CP_Image_UpdatePixelData(blackjackPlayerBorder, colorArray);
-    free(colorArray);
+    
     CP_Image_Draw(blackjackPlayerBorder, layout.centerX, layout.playerTitleY + (borderHeight * 0.40f), borderWidth, borderHeight, opacity);
     CP_Settings_TextSize(35.0f * layout.textScale);
     CP_Font_DrawText("DEALER", layout.centerX, layout.dealerTitleY);
@@ -1373,7 +1383,7 @@ static blackjackGame checkBlackjackButtons(blackjackGame game, float mouseX, flo
             blackjackGame updatedGame = startRound(game); //Use this button for Start and Try Again
             game = updatedGame; //Save the new round
             oneGameTimer = BLACKJACKTIMER_LENGTH;
-            printf("%.2lf", oneGameTimer);
+            //printf("%.2lf", oneGameTimer);
         }
     }
     else

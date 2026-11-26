@@ -15,7 +15,7 @@
 
 char** vsPlayerBoard = NULL;
 
-char emptyBoard[GRID][GRID] = {
+const char emptyBoard[GRID][GRID] = {
 					{ ' ' , ' ' , ' ' , 'K' , ' ' , ' ' , ' ' , ' ' },
 					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
 					{ ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' , ' ' },
@@ -43,7 +43,6 @@ const char* bgTurnBannerPath = "Assets/Background/Background_Turn_Banner.png";
 CP_Image bgNextTurnBtn;
 CP_Image bgNextTurnBtnHover;
 CP_Image bgTurnBanner;
-
 CP_Font vsPlayerFont;
 
 button vsPlayerTurnButton;
@@ -78,10 +77,10 @@ void vsplayergame_init()
 
 	vsPlayerTurnButton.baseColor = CP_Color_Create(255, 255, 255, 255);
 	vsPlayerTurnButton.hoverColor = CP_Color_Create(100, 100, 100, 255);
-	vsPlayerTurnButton.height = CP_Image_GetHeight(bgNextTurnBtn);
-	vsPlayerTurnButton.width = CP_Image_GetWidth(bgNextTurnBtn);
+	vsPlayerTurnButton.height = (float)CP_Image_GetHeight(bgNextTurnBtn);
+	vsPlayerTurnButton.width = (float)CP_Image_GetWidth(bgNextTurnBtn);
 	vsPlayerTurnButton.label = "END TURN";
-	vsPlayerTurnButton.x = CP_System_GetWindowWidth() / 2;
+	vsPlayerTurnButton.x = CP_System_GetWindowWidth() / 2.0f;
 	vsPlayerTurnButton.y = CP_System_GetWindowHeight() - 80.0f;
 
 
@@ -105,7 +104,7 @@ void vsplayergame_init()
 	ResetGameMessageTrigger();
 
 	// Place pawns randomly
-	for (int i = 0; i < CP_Random_RangeInt(0, 6); i++)
+	for (int i = 0; i < (int)CP_Random_RangeInt(0, 6); i++)
 	{
 		PlaceRandomPiece(B_FIRSTPAWN, B_KING);
 		PlaceRandomPiece(W_FIRSTPAWN, B_KING);
@@ -120,10 +119,10 @@ void vsplayergame_update()
     if (settingButtonHandler() == true) return; 
 	basicFrameRateCounter();
 
-	if (CP_Input_KeyDown(KEY_Q))
-	{
-		CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
-	}
+	//if (CP_Input_KeyDown(KEY_Q))
+	//{
+	//	CP_Engine_SetNextGameState(main_menu_init, main_menu_update, main_menu_exit);
+	//}
 
 
 	if (CP_Input_KeyDown(KEY_S))
@@ -184,7 +183,7 @@ void vsplayergame_update()
 	
 	CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
 	CP_Settings_TextSize(90.0f);
-	CP_Image_Draw(bgTurnBanner, CP_Image_GetWidth(bgTurnBanner) / 2 - 70.0f, CP_Image_GetHeight(bgTurnBanner) / 2 + 100.0f, CP_Image_GetWidth(bgTurnBanner) * 0.9, CP_Image_GetHeight(bgTurnBanner) - 50.0f, 255);
+	CP_Image_Draw(bgTurnBanner, CP_Image_GetWidth(bgTurnBanner) / 2 - 70.0f, CP_Image_GetHeight(bgTurnBanner) / 2 + 100.0f, CP_Image_GetWidth(bgTurnBanner) * 0.9f, CP_Image_GetHeight(bgTurnBanner) - 50.0f, 255);
 	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? "BLACK TURN" : "WHITE TURN", CP_Image_GetWidth(bgTurnBanner) / 2 - 80.0f, CP_Image_GetHeight(bgTurnBanner) / 2 + 70.0f);
 
 	CP_Settings_TextSize(50.0f);
@@ -209,16 +208,16 @@ void vsplayergame_update()
 
 	// HEALTH =======================================================================================
 	// Player 1 health
-	DrawHealth(blackMoves, CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH / 2 - BG_PADDING / 2 + 10.0f, CP_System_GetWindowHeight() / 2 + 60.0f, 0);
+	DrawHealth(blackMoves, (float)CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH / 2.0f - BG_PADDING / 2.0f + 10.0f, (float)CP_System_GetWindowHeight() / 2 + 60.0f, 0);
 	CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
 	CP_Settings_TextSize(80.0f);
-	CP_Font_DrawText("BLACK'S", CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH / 2 - BG_PADDING / 2 - 90.0f, CP_System_GetWindowHeight() / 2 + BG_PADDING + 90.0f);
+	CP_Font_DrawText("BLACK'S", (float)CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH / 2.0f - BG_PADDING / 2.0f - 90.0f, (float)CP_System_GetWindowHeight() / 2 + BG_PADDING + 90.0f);
 	
 	// Player 2 health
-	DrawHealth(whiteMoves, BG_UTILS_HLTH_WIDTH / 2 + BG_PADDING / 2 - 10.0f, CP_System_GetWindowHeight() / 2 + 60.0f, 1);
+	DrawHealth(whiteMoves, BG_UTILS_HLTH_WIDTH / 2.0f + BG_PADDING / 2.0f - 10.0f, CP_System_GetWindowHeight() / 2.0f + 60.0f, 1);
 	CP_Settings_Fill(CP_Color_Create(179, 127, 123, 255));
 	CP_Settings_TextSize(80.0f);
-	CP_Font_DrawText("WHITE'S", BG_UTILS_HLTH_WIDTH / 2 + BG_PADDING / 2 + 90.0f, CP_System_GetWindowHeight() / 2 + BG_PADDING + 90.0f);
+	CP_Font_DrawText("WHITE'S", BG_UTILS_HLTH_WIDTH / 2.0f + BG_PADDING / 2.0f + 90.0f, CP_System_GetWindowHeight() / 2.0f + BG_PADDING + 90.0f);
 
 	DrawMoves(gameTurnState == TURN_PLAYER ? blackMoves : whiteMoves, gameTurnState == TURN_PLAYER ? CP_System_GetWindowWidth() - BG_UTILS_HLTH_WIDTH + BG_PADDING * 0.6f :
 		BG_UTILS_HLTH_WIDTH - BG_PADDING * 0.6f, CP_System_GetWindowHeight() / 2 + BG_PADDING * 0.6f);
@@ -231,7 +230,7 @@ void vsplayergame_update()
 		
 		if (vsPlayerGameWinState != EVENT_WIN)
 		{
-			printf("BLACK WINS!");
+			//printf("BLACK WINS!");
 			isShaking = 1;
 			player2Life--;
 			toGenerateExplosionAmount++;
@@ -247,7 +246,7 @@ void vsplayergame_update()
 		
 		if (vsPlayerGameWinState != EVENT_LOSE)
 		{
-			printf("WHITE WINS!");
+			//printf("WHITE WINS!");
 			isShaking = 1;
 			player1Life--;
 			toGenerateExplosionAmount++;
@@ -270,7 +269,7 @@ void vsplayergame_update()
 	Generate_GroundPlace(9.0f, 200.0f, 3.0f, CP_Color_Create(220, 220, 200, 255));
 	Generate_FlamesFlicker(CP_Input_GetMouseX(), CP_Input_GetMouseY(), 9.0f, 100.0f, 3.0f, 20, 0.3f, 
 		CP_Color_Create(CP_Random_RangeInt(220,255)/*255*/, CP_Random_RangeInt(120, 180)/*127*/, CP_Random_RangeInt(20, 50)/*39*/, 255));
-	Generate_AddWarningText(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2,
+	Generate_AddWarningText((float)CP_System_GetWindowWidth() / 2.0f, (float)CP_System_GetWindowHeight() / 2.0f,
 		60.0f, 100.0f, 3.0f, "GENERATOR", CP_Color_Create(255, 100, 100, 255));
 	
 	// ==========================================================================================
@@ -345,7 +344,7 @@ void vsplayergame_update()
 			ResetGameMessageTrigger();
 
 			// Place pawns randomly
-			for (int i = 0; i < CP_Random_RangeInt(0, 6); i++)
+			for (int i = 0; i < (int)CP_Random_RangeInt(0, 6); i++)
 			{
 				PlaceRandomPiece(B_FIRSTPAWN, B_KING);
 				PlaceRandomPiece(W_FIRSTPAWN, B_KING);
@@ -378,13 +377,17 @@ void vsplayergame_update()
 
 	// Fade in Screen
 	CP_Settings_Fill(CP_Color_Create(0, 0, 0, CP_Math_LerpInt(0, 255, fadeInTimer / fadeInTimerMax)));
-	CP_Graphics_DrawRect(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2, CP_System_GetWindowWidth(), CP_System_GetWindowHeight());
+	CP_Graphics_DrawRect(CP_System_GetWindowWidth() / 2.0f, CP_System_GetWindowHeight() / 2.0f,(float)CP_System_GetWindowWidth(), (float)CP_System_GetWindowHeight());
 }
 
 void vsplayergame_exit()
 {
-	free(vsPlayerBoard);
 	chessEngine_exit();
+
+	//if (vsPlayerBoard != NULL)
+	//{
+	//	free(vsPlayerBoard);
+	//}
 	//Free the shared ability card images
 	//Stop ability animations before freeing the card images
 	card_logic_exit();
@@ -395,6 +398,7 @@ void vsplayergame_exit()
 	// Unload vsplayergame
 	CP_Image_Free(bgNextTurnBtn);
 	CP_Image_Free(bgNextTurnBtnHover);
+	CP_Image_Free(bgTurnBanner);
 	CP_Font_Free(vsPlayerFont);
 
 	// Unload History Background

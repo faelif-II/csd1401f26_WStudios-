@@ -54,8 +54,7 @@ void save_settings(void)
 
 void settings_init(void)
 {
-    custom_font = CP_Font_Load("Assets/Exo2-Regular.ttf");
-    CP_Font_Set(custom_font);
+    custom_font = CP_Font_Load("Assets/Fonts/LilitaOne-Regular.ttf");
     CP_System_SetWindowTitle("Settings");
 
     center_x = (float)CP_System_GetWindowWidth() / 2.0f;
@@ -106,6 +105,7 @@ static int settingsVolumeSlider(const char* label, int volume, float x, float y,
 
     char text[64];
     sprintf_s(text, 64, "%s: %d%%", label, volume);
+    CP_Settings_NoStroke();
     CP_Settings_TextSize(text_size);
     CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
     CP_Font_DrawText(text, x, y - 40.0f);
@@ -120,8 +120,6 @@ static int settingsVolumeSlider(const char* label, int volume, float x, float y,
 
 void settings_update(void)
 {
-
-
     CP_Graphics_ClearBackground(CP_Color_Create(43, 23, 23, 255));
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
     CP_Settings_RectMode(CP_POSITION_CENTER);
@@ -191,7 +189,8 @@ static PauseButtons pauseButtons;
 static void drawGameMenuButton(button currentButton, float fontSize, bool settingsStyle = false)
 {
     CP_Settings_RectMode(CP_POSITION_CENTER);
-    CP_Settings_NoStroke();
+    CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 255));
+    CP_Settings_StrokeWeight(5.0f);
     CP_Color baseColor = CP_Color_Create(246, 240, 201, 255);
     CP_Color hoverColor = CP_Color_Create(205, 199, 167, 255);
     CP_Color textColor = CP_Color_Create(35, 25, 25, 255);
@@ -229,7 +228,7 @@ static void settingPanel(void)
     CP_Settings_ImageMode(CP_POSITION_CENTER);
     CP_Image_Draw(pausedMatchImage, width / 2.0f, height / 2.0f, width, height, 255);
     CP_Settings_RectMode(CP_POSITION_CENTER);
-    CP_Settings_NoStroke();
+    //CP_Settings_NoStroke();
     CP_Settings_Fill(CP_Color_Create(0, 0, 0, 170));
     CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height);
     float panelWidth = width * 0.40f;
@@ -242,18 +241,17 @@ static void settingPanel(void)
     CP_Settings_TextSize(height / 22.0f);
     if (showMainMenuConfirmation == true)
     {
-        CP_Settings_TextSize(50.0f);
-        CP_Font_DrawText("ARE YOU SURE?", width / 2.0f, height * 0.40f);
+        CP_Settings_TextSize(80.0f);
+        CP_Font_DrawText("ARE YOU SURE?", width / 2.0f, height * 0.30f);
         CP_Settings_TextSize(32.0f);
         CP_Font_DrawText("RETURN TO MAIN MENU", width / 2.0f, height * 0.48f);
         //Font size for Yes/No Comfirmation buttons 
-        const float confirmationFontSize = 20.0f;
+        const float confirmationFontSize = 40.0f;
         drawGameMenuButton(pauseButtons.yes, confirmationFontSize);
         drawGameMenuButton(pauseButtons.no, confirmationFontSize);
     }
     else if (showMatchSettings == true)
     {
-        CP_Font_Set(matchSettingsFont);
         CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
         CP_Settings_TextSize(75.0f);
         CP_Font_DrawText("SETTINGS", width / 2.0f, height * 0.30f);
@@ -265,6 +263,7 @@ static void settingPanel(void)
     }
     else
     {
+        CP_Settings_TextSize(80.0f);
         CP_Font_DrawText("GAME PAUSED", width / 2.0f, height * 0.30f);
         //Adjust font size for Resume , Settings , Menu 
         const float pauseMenuFontSize = 50.0f;
@@ -291,22 +290,20 @@ void game_menu_init(void)
     gamePaused = false;
     showMatchSettings = false;
     showMainMenuConfirmation = false;
-    if (gameSettingsIcon == NULL)
-    {
-        gameSettingsIcon = CP_Image_Load("Assets/UI/Settings_Icon.png");
-    }
-    if (matchSettingsFont == NULL)
-    {
-        matchSettingsFont = CP_Font_Load("Assets/Exo2-Regular.ttf");
-    }
+    gameSettingsIcon = CP_Image_Load("Assets/UI/Settings_Icon.png");
+    matchSettingsFont = CP_Font_Load("Assets/Fonts/LilitaOne-Regular.ttf");
 }
+
+
 
 bool settingButtonHandler(void)
 {
+    CP_Font_Set(matchSettingsFont);
+
     //Place the buttons for this frame
     float width = (float)CP_System_GetWindowWidth();
     float height = (float)CP_System_GetWindowHeight();
-    float size = height / 20.0f;
+    float size = height / 12.5f;
 
     pauseButtons.icon.label = "";
     pauseButtons.icon.x = width - (width / 100.0f) - size / 2.0f;
@@ -350,7 +347,7 @@ bool settingButtonHandler(void)
     pauseButtons.no.height = size;
 
     bool clicked = CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) != 0;
-    if ((CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) && IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), pauseButtons.icon)) || CP_Input_KeyTriggered(KEY_ESCAPE))
+    if ((CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) && IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), pauseButtons.icon)) || CP_Input_KeyTriggered(KEY_ESCAPE) || CP_Input_KeyTriggered(KEY_Q))
     {
         if (gamePaused)
         {
@@ -415,7 +412,5 @@ void game_menu_exit(void)
 {
     closeGamePause();
     CP_Image_Free(gameSettingsIcon);
-    gameSettingsIcon = NULL;
     CP_Font_Free(matchSettingsFont);
-    matchSettingsFont = NULL;
 }

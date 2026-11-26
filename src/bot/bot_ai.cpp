@@ -112,17 +112,18 @@ static int piece_can_capture_king(PIECE_TYPE piece, int from, int to)
     if (rowDistance < 0) rowDistance = -rowDistance;
     if (columnDistance < 0) columnDistance = -columnDistance;
 
+    // Come back to check behaviour
     switch (piece)
     {
     case W_ROOK:
-        return ((fromRow == toRow || fromColumn == toColumn) &&
+        return ((fromRow == toRow || fromColumn == toColumn) &
             line_clear(from, to));
     case W_BISHOP:
-        return (rowDistance == columnDistance && rowDistance > 0 &&
+        return ((rowDistance == columnDistance) & (rowDistance > 0) &
             line_clear(from, to));
     case W_QUEEN:
         return (((fromRow == toRow || fromColumn == toColumn) ||
-            rowDistance == columnDistance) && line_clear(from, to));
+            rowDistance == columnDistance) & line_clear(from, to));
     case W_KNIGHT:
         return ((rowDistance == 1 && columnDistance == 2) ||
             (rowDistance == 2 && columnDistance == 1));

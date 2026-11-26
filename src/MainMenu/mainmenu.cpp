@@ -64,9 +64,11 @@ static void drawExitConfirmation(float mouseX, float mouseY)
     float height = (float)CP_System_GetWindowHeight();
     CP_Settings_Fill(CP_Color_Create(0, 0, 0, 180));
     CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, width, height);
+
+    CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 255));
     CP_Settings_Fill(CP_Color_Create(43, 23, 23, 255));
     CP_Graphics_DrawRect(width / 2.0f, height / 2.0f, 520.0f, 300.0f);
-    CP_Settings_TextSize(45.0f);
+    CP_Settings_TextSize(60.0f);
     CP_Settings_Fill(CP_Color_Create(246, 240, 201, 255));
     CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
     CP_Font_DrawText("ARE YOU SURE?", width / 2.0f, height / 2.0f - 70.0f);
@@ -81,7 +83,7 @@ static void drawExitConfirmation(float mouseX, float mouseY)
         }
         CP_Graphics_DrawRect(confirmationButtons[i].x, confirmationButtons[i].y,
                              confirmationButtons[i].width, confirmationButtons[i].height);
-        CP_Settings_TextSize(28.0f);
+        CP_Settings_TextSize(40.0f);
         CP_Settings_Fill(CP_Color_Create(35, 25, 25, 255));
         CP_Font_DrawText(confirmationButtons[i].label, confirmationButtons[i].x, confirmationButtons[i].y);
     }
@@ -173,32 +175,32 @@ void main_menu_update(void)
     //CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
     //CP_Font_DrawText("HOUSE OF KINGS", (float)CP_System_GetWindowWidth() / 2.0f, 120.0f);
 
-    // Draw "REACE DORMIO" in the title
+    // Draw "REACT DORMIO" in the title
     CP_Image_DrawSubImage(bgMainMenu[MAINMENU_TITLE1], titlePosX + CP_Math_LerpFloat(0.0f, CP_Image_GetWidth(bgMainMenu[MAINMENU_TITLE1]) / 2.0f, 1.0f - easeOutCubic(1.0f - (splScreenTimer / splScreenTimerMax))), titlePosY,
-        CP_Math_LerpFloat(0.0f, CP_Image_GetWidth(bgMainMenu[MAINMENU_TITLE1]), easeOutCubic(1.0f - (splScreenTimer / splScreenTimerMax))),
-        CP_Image_GetHeight(bgMainMenu[MAINMENU_TITLE1]),
+        CP_Math_LerpFloat(0.0f, (float)CP_Image_GetWidth(bgMainMenu[MAINMENU_TITLE1]), easeOutCubic(1.0f - (splScreenTimer / splScreenTimerMax))),
+        (float)CP_Image_GetHeight(bgMainMenu[MAINMENU_TITLE1]),
         0,
         0,
-        CP_Math_LerpFloat(0.0f, CP_Image_GetWidth(bgMainMenu[MAINMENU_TITLE1]), easeOutCubic(1.0f - (splScreenTimer / splScreenTimerMax))),
-        CP_Image_GetHeight(bgMainMenu[MAINMENU_TITLE1]),
+        CP_Math_LerpFloat(0.0f, (float)CP_Image_GetWidth(bgMainMenu[MAINMENU_TITLE1]), easeOutCubic(1.0f - (splScreenTimer / splScreenTimerMax))),
+        (float)CP_Image_GetHeight(bgMainMenu[MAINMENU_TITLE1]),
         255);
 
 
 
     // Draw "||" in the title
     CP_Image_DrawSubImage(bgMainMenu[MAINMENU_TITLE2], titlePosX + CP_Image_GetWidth(bgMainMenu[MAINMENU_TITLE1]) / 2 + 50.0f, titlePosY, 
-            CP_Image_GetWidth(bgMainMenu[MAINMENU_TITLE2]),
-            CP_Math_LerpFloat(0.0f, CP_Image_GetHeight(bgMainMenu[MAINMENU_TITLE2]), easeOutCubic(1.0f - (splScreenTimer / splScreenTimerMax))),
+            (float)CP_Image_GetWidth(bgMainMenu[MAINMENU_TITLE2]),
+            CP_Math_LerpFloat(0.0f, (float)CP_Image_GetHeight(bgMainMenu[MAINMENU_TITLE2]), easeOutCubic(1.0f - (splScreenTimer / splScreenTimerMax))),
             0, 
             CP_Math_LerpFloat(0.0f, CP_Image_GetHeight(bgMainMenu[MAINMENU_TITLE2]) / 2.0f, 1.0f - easeOutCubic(1.0f - (splScreenTimer / splScreenTimerMax))),
-            CP_Image_GetWidth(bgMainMenu[MAINMENU_TITLE2]),
-            CP_Math_LerpFloat(CP_Image_GetHeight(bgMainMenu[MAINMENU_TITLE2]), CP_Image_GetHeight(bgMainMenu[MAINMENU_TITLE2]) / 2.0f,1.0f - easeOutCubic(1.0f - (splScreenTimer / splScreenTimerMax))),
+            (float)CP_Image_GetWidth(bgMainMenu[MAINMENU_TITLE2]),
+            CP_Math_LerpFloat((float)CP_Image_GetHeight(bgMainMenu[MAINMENU_TITLE2]), CP_Image_GetHeight(bgMainMenu[MAINMENU_TITLE2]) / 2.0f,1.0f - easeOutCubic(1.0f - (splScreenTimer / splScreenTimerMax))),
             255);
 
 
 
-    CP_Image_Draw(bgMainMenu[MAINMENU_SPLASHSCREEN], CP_System_GetWindowWidth() / 2 + CP_Math_LerpFloat(0, 1000.0f, 1.0f - easeOutCubic(1.0f - (splScreenTimer / splScreenTimerMax))),
-        CP_System_GetWindowHeight() / 2, CP_Image_GetWidth(bgMainMenu[MAINMENU_SPLASHSCREEN]), CP_Image_GetHeight(bgMainMenu[MAINMENU_SPLASHSCREEN]), 255);
+    CP_Image_Draw(bgMainMenu[MAINMENU_SPLASHSCREEN], CP_System_GetWindowWidth() / 2.0f + CP_Math_LerpFloat(0, 1000.0f, 1.0f - easeOutCubic(1.0f - (splScreenTimer / splScreenTimerMax))),
+        CP_System_GetWindowHeight() / 2.0f, (float)CP_Image_GetWidth(bgMainMenu[MAINMENU_SPLASHSCREEN]), (float)CP_Image_GetHeight(bgMainMenu[MAINMENU_SPLASHSCREEN]), 255);
     
     float mx = (float)CP_Input_GetMouseX();
     float my = (float)CP_Input_GetMouseY();
@@ -213,7 +215,7 @@ void main_menu_update(void)
             {
                 //CP_Settings_Fill(menuButtons[i].hoverColor);
 
-                CP_Image_Draw(bgMainMenu[MAINMENU_BUTTON], menuButtons[i].x + 50.0f, menuButtons[i].y, CP_Image_GetWidth(bgMainMenu[MAINMENU_BUTTON]), CP_Image_GetHeight(bgMainMenu[MAINMENU_BUTTON]), 255);
+                CP_Image_Draw(bgMainMenu[MAINMENU_BUTTON], menuButtons[i].x + 50.0f, menuButtons[i].y, (float)CP_Image_GetWidth(bgMainMenu[MAINMENU_BUTTON]), (float)CP_Image_GetHeight(bgMainMenu[MAINMENU_BUTTON]), 255);
 
                 CP_Settings_TextSize(90.0f);
                 CP_Settings_Fill(CP_Color_Create(236, 236, 236, 255));
@@ -285,7 +287,7 @@ void main_menu_update(void)
     if (showExitConfirmation == true)
     {
         drawExitConfirmation(mx, my);
-        if (CP_Input_KeyTriggered(KEY_ESCAPE) != 0)
+        if (CP_Input_KeyTriggered(KEY_ESCAPE) != 0 || CP_Input_KeyTriggered(KEY_Q) != 0)
         {
             showExitConfirmation = false;
         }
@@ -302,7 +304,7 @@ void main_menu_update(void)
 
     // Fade in Screen
     CP_Settings_Fill(CP_Color_Create(0, 0, 0, CP_Math_LerpInt(0, 255, fadeInTimer / fadeInTimerMax)));
-    CP_Graphics_DrawRect(CP_System_GetWindowWidth() / 2, CP_System_GetWindowHeight() / 2, CP_System_GetWindowWidth(), CP_System_GetWindowHeight());
+    CP_Graphics_DrawRect(CP_System_GetWindowWidth() / 2.0f, CP_System_GetWindowHeight() / 2.0f, (float)CP_System_GetWindowWidth(), (float)CP_System_GetWindowHeight());
 }
 
 void main_menu_exit(void)
@@ -312,5 +314,6 @@ void main_menu_exit(void)
         CP_Image_Free(bgMainMenu[i]);
     }
 
+    CP_Sound_Free(background_music);
     CP_Font_Free(mainMenuFont);
 }

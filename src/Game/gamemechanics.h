@@ -1,6 +1,6 @@
 #pragma once
 
-typedef enum CharacterFaceExpressions
+enum CharacterFaceExpressions
 {
 	FACE_NATURAL,
 	FACE_SHOCK,
@@ -8,7 +8,7 @@ typedef enum CharacterFaceExpressions
 	FACE_MAXAMOUNT
 };
 
-typedef enum CharacterMouthExpressions
+enum CharacterMouthExpressions
 {
 	MOUTH_CLOSED,
 	MOUTH_OPEN,

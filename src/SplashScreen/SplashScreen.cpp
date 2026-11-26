@@ -71,7 +71,7 @@ void splash_screen_update(void)
 	if (opacity < 0.0f) opacity = 0.0f; // clamp values for opacity
 	if (opacity > 255.0f) opacity = 255.0f;
 
-	CP_Image_Draw(logos[picture], width / 2.0f, height / 2.0f, width, height, (int)opacity); // drawing of image onto screen
+	CP_Image_Draw(logos[picture], width / 2.0f, height / 2.0f, (float)width, (float)height, (int)opacity); // drawing of image onto screen
 
 	if (timer >= duration || CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT)) { // after 5 seconds
 		timer = 0.0f; // reset timer

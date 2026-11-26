@@ -11,7 +11,7 @@
 extern CP_Image back;
 extern bool zoom_primary_on;
 
-enum abilityID // assign each card a unique enum to label their ability name
+enum abilityID : unsigned int // assign each card a unique enum to label their ability name
 {
 	ability_summonrook,
 	ability_summonbishop,

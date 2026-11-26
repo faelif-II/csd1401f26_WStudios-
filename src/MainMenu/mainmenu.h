@@ -2,7 +2,7 @@
 
 #define MENU_NUM_BUTTONS 6
 
-typedef enum MainMenuBGs
+enum MainMenuBGs
 {
     MAINMENU_SPLASHSCREEN,
     MAINMENU_TITLE1,

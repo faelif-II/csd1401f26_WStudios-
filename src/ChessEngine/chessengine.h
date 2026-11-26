@@ -33,21 +33,21 @@ struct Board_Settings
     float positionY;
 };
 
-enum TURN_STATE
+enum TURN_STATE : unsigned int
 {
     TURN_PLAYER,
     TURN_OPPONENT
 };
 
 // Event listener to check if player have won/lost in Chess
-typedef enum EVENT_WINSTATE {
+enum EVENT_WINSTATE {
     EVENT_WIN,
     EVENT_LOSE,
     EVENT_INPROGRESS,
     EVENT_DRAW
-} EVENT_WINSTATE;
+};
 
-typedef struct PieceCooldown
+struct PieceCooldown
 {
     int boardPosition;
     int cooldownCount;
@@ -76,7 +76,7 @@ extern CP_Image swapIcon;
 extern int isSWAPActive;
 extern int isSwapping;
 
-char** InitBoard(char board[GRID][GRID]);
+char** InitBoard(const char board[GRID][GRID]);
 void DrawChessBoard(Board_Settings boardSettings);
 void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign, int alpha = 255);
 int MouseToBoardPosition(Board_Settings boardSettings, float mousePosX, float mousePosY);

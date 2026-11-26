@@ -9,7 +9,7 @@ extern int addPopupToGenerateAmount;
 extern int isFlamesRunning;
 extern int isShaking;
 
-typedef enum VFXGLOWCOLOR {
+enum VFXGLOWCOLOR {
 	WHITE,
 	ORANGE,
 	PURPLE,

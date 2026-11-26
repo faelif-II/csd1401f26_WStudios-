@@ -46,6 +46,7 @@ static int tutorialDragging = 0;
 static int tutorialDraggedCard = -1;
 static const char* gameplayTooltipTitle = NULL;
 static char gameplayTooltipDetail[256] = "";
+static CP_Image tutorialImgZoomIn;
 
 static void DrawWrappedText(const char* text, float x, float y, float maxWidth, float lineHeight)
 {
@@ -509,7 +510,7 @@ static void DrawCardMode(float windowWidth, float mouseX, float mouseY, int clic
     {
         DrawDetailPanel();
         if (DrawButton(mouseX, mouseY, closeButton) ||
-            CP_Input_KeyTriggered(KEY_ESCAPE))
+            CP_Input_KeyTriggered(KEY_ESCAPE) || CP_Input_KeyTriggered(KEY_Q))
         {
             selectedCard = -1;
         }
@@ -710,6 +711,7 @@ static void DrawTutorialCardTray(Board_Settings boardSettings)
         if (over && !tutorialDragging)
         {
             gameplayTooltipTitle = card->name;
+            tutorialImgZoomIn = card->image;
             if (card->cooldown[0] != '\0')
             {
                 sprintf_s(gameplayTooltipDetail, sizeof(gameplayTooltipDetail),
@@ -874,6 +876,13 @@ void how_to_play_update(void)
         !tutorialDragging)
     {
         DrawTooltipText(gameplayTooltipTitle, gameplayTooltipDetail);
+
+        float windowheight = (float)CP_System_GetWindowHeight();
+        if (CP_Input_KeyDown(KEY_LEFT_SHIFT) || CP_Input_MouseDown(MOUSE_BUTTON_RIGHT)) { // enlarge and view card
+            CP_Settings_Fill(CP_Color_Create(0, 0, 0, 200));
+            CP_Graphics_DrawRect(windowWidth / 2.0f, windowheight / 2.0f, windowWidth, windowheight); // translucent black background
+            CP_Image_Draw(tutorialImgZoomIn, windowWidth / 2.0f, windowheight / 2.0f, cardwidth * 3.0f, cardheight * 3.0f, 255); // BIG card
+        }
     }
 }
 

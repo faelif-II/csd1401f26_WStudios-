@@ -24,14 +24,26 @@ CP_Image imgCharLivMouth[MOUTH_MAXAMOUNT];
 
 void DrawWinLoseScreen(EVENT_WINSTATE gameEvent, int *retryWasClicked, int *mainMenuWasClicked)
 {
-	float posX = CP_System_GetWindowWidth() / 2;
-	float posY = CP_System_GetWindowHeight() / 2;
+	CP_Font font = CP_Font_Load("Assets/Fonts/LilitaOne-Regular.ttf");
+
+	CP_Font_Set(font);
+
+	float posX = CP_System_GetWindowWidth() / 2.0f;
+	float posY = CP_System_GetWindowHeight() / 2.0f;
 
 	float mouseX = CP_Input_GetMouseX();
 	float mouseY = CP_Input_GetMouseY();
 
+	CP_Settings_Fill(CP_Color_Create(0, 0, 0, 130));
+	CP_Graphics_DrawRect(posX, posY, posX * 2.5f, posY * 2.5f);
+	
+	CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 255));
+	CP_Settings_StrokeWeight(5.0f);
+	CP_Settings_TextAlignment(CP_TEXT_ALIGN_H_CENTER, CP_TEXT_ALIGN_V_MIDDLE);
+
 	// Menu Back screen
-	CP_Settings_Fill(CP_Color_Create(225, 232, 240, 255));
+	
+	CP_Settings_Fill(CP_Color_Create(43, 23, 23, 255));
 	CP_Graphics_DrawRect(posX, posY, (float)posX, (float)posY);
 
 	// Win/Lose text
@@ -57,27 +69,28 @@ void DrawWinLoseScreen(EVENT_WINSTATE gameEvent, int *retryWasClicked, int *main
 		break;
 	}
 
+	CP_Settings_Fill(CP_Color_Create(246, 240, 201, 255));
 	CP_Font_DrawText(buffer, posX, posY - 100.0f);
 
 	// Retry Button
 	button retryButton;
-	retryButton.baseColor = CP_Color_Create(200, 220, 240, 255);
-	retryButton.hoverColor = CP_Color_Create(100, 110, 120, 255);
+	retryButton.baseColor = CP_Color_Create(246, 240, 201, 255);
+	retryButton.hoverColor = CP_Color_Create(246, 240, 201, 180);
 	retryButton.label = "Retry Game";
 	retryButton.height = 70.0f;
 	retryButton.width = 300.0f;
 	retryButton.x = posX;
-	retryButton.y = posY + 100.0f;
+	retryButton.y = posY + 10.0f;
 
 	// Exit Button
 	button exitButton;
-	exitButton.baseColor = CP_Color_Create(200, 220, 240, 255);
-	exitButton.hoverColor = CP_Color_Create(100, 110, 120, 255);
+	exitButton.baseColor = CP_Color_Create(246, 240, 201, 255);
+	exitButton.hoverColor = CP_Color_Create(246, 240, 201, 180);
 	exitButton.label = "Main Menu";
 	exitButton.height = 70.0f;
 	exitButton.width = 300.0f;
 	exitButton.x = posX;
-	exitButton.y= posY + 200.0f;
+	exitButton.y= posY + 110.0f;
 
 	int retryClicked = DrawButton(mouseX, mouseY, retryButton);
 
@@ -86,6 +99,8 @@ void DrawWinLoseScreen(EVENT_WINSTATE gameEvent, int *retryWasClicked, int *main
 	int exitClicked = DrawButton(mouseX, mouseY, exitButton);
 
 	*mainMenuWasClicked = exitClicked;
+
+	CP_Font_Free(font);
 }
 
 #define GAMEMESSAGE_COUNT 5
@@ -109,8 +124,8 @@ void ResetGameMessageTrigger()
 
 void DrawGameMessages()
 {
-	float centerX = CP_System_GetWindowWidth() / 2;
-	float centerY = CP_System_GetWindowHeight() / 2;
+	float centerX = CP_System_GetWindowWidth() / 2.0f;
+	float centerY = CP_System_GetWindowHeight() / 2.0f;
 
 	if (gameTimerInSeconds <= (5 * 60.0f) && !wasGameMessagesTriggered[MINUTE_5])
 	{
@@ -214,8 +229,8 @@ void DrawEnemyProfile(CharacterFaceExpressions facialExpression, CharacterMouthE
 		isTakeDamage = 0;
 	}
 
-	float originalWidth = CP_Image_GetWidth(imgCharLivBody);
-	float originalHeight = CP_Image_GetHeight(imgCharLivBody);
+	float originalWidth = (float)CP_Image_GetWidth(imgCharLivBody);
+	float originalHeight = (float)CP_Image_GetHeight(imgCharLivBody);
 	float scaled = 0.38f;
 
 	float posX = CP_System_GetWindowWidth() / 2 + 230.0f;

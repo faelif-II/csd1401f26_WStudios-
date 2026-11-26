@@ -26,7 +26,7 @@ int lastMove = 0;
 
 PieceCooldown cooldownList[COOLDOWN_MAXSIZE] = { { 0, 0 } }; // Max size
 
-char** InitBoard(char board[GRID][GRID])
+char** InitBoard(const char board[GRID][GRID])
 {
     char** newBoard = (char**)malloc(GRID * sizeof(char*));
     if (newBoard == NULL)
@@ -1089,7 +1089,7 @@ void SwapPiece(int fromPos, int toPos)
     AddToListCooldown(toPos, W_ROOK);
     char buffer[HISTORY_MAXMESSAGE_LENGTH];
     sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] used [SWAP] from [%c%d] to [%c%d}",
-        gameTurnState == TURN_PLAYER ? "PLAYER" : "OPPONENT", 'a' + fromPos / 10 - 1, fromPos % 10, 'a' + toPos / 10 - 1, toPos % 10);
+        gameTurnState == TURN_PLAYER ? "BLACK" : "WHITE", 'a' + fromPos / 10 - 1, fromPos % 10, 'a' + toPos / 10 - 1, toPos % 10);
     LogHistoryMessage(buffer);
 }
 
@@ -1393,7 +1393,7 @@ void chessEngine_update(Board_Settings boardSettings)
             // Write to message board
             char buffer[HISTORY_MAXMESSAGE_LENGTH];
             sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] moved [%s] from [%c%d] to [%c%d]",
-                gameTurnState == TURN_PLAYER ? "PLAYER" : "OPPONENT", GetPieceName(GetPieceTypeFromBoardPosition(selectedPosition))
+                gameTurnState == TURN_PLAYER ? "BLACK" : "WHITE", GetPieceName(GetPieceTypeFromBoardPosition(selectedPosition))
                 , 'a' + selectedPosition / 10 - 1, selectedPosition % 10
                 , 'a' + moveToPosition / 10 - 1, moveToPosition % 10);
             LogHistoryMessage(buffer);
@@ -1489,7 +1489,15 @@ void chessEngine_update(Board_Settings boardSettings)
 
 void chessEngine_exit(void)
 {
-   
+    if (universalGameBoard != NULL)
+    {
+        for (int i = 0; i < GRID; i++)
+        {
+            free(universalGameBoard[i]);
+        }
+
+        free(universalGameBoard);
+    }
     CP_Image_Free(chessPiecesAtlas);
     CP_Image_Free(swapIcon);
 }

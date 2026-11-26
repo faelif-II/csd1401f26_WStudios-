@@ -89,7 +89,7 @@ void credits_update(void)
     CP_Settings_TextSize(SECTION_SIZE);
     CP_Font_DrawText("INSTRUCTORS", section_width + section_width / 2.0f, 500.0f);
     CP_Settings_TextSize(ELEMENT_SIZE);
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
         CP_Font_DrawTextBox(intructors[i], section_width + columnCenter - textBoxWidth / 2.0f, 550.0f + (float)(i * 50), textBoxWidth);
     }
     

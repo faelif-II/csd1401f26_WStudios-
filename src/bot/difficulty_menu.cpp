@@ -59,7 +59,7 @@ void difficulty_menu_update(void)
         
         if (IsMouseOverButton(mx, my, difficultyButtons[i]))
         {
-            CP_Image_Draw(bgMainMenu[MAINMENU_BUTTON], difficultyButtons[i].x + 50.0f, difficultyButtons[i].y, CP_Image_GetWidth(bgMainMenu[MAINMENU_BUTTON]), CP_Image_GetHeight(bgMainMenu[MAINMENU_BUTTON]), 255);
+            CP_Image_Draw(bgMainMenu[MAINMENU_BUTTON], difficultyButtons[i].x + 50.0f, difficultyButtons[i].y, (float)CP_Image_GetWidth(bgMainMenu[MAINMENU_BUTTON]), (float)CP_Image_GetHeight(bgMainMenu[MAINMENU_BUTTON]), 255);
 
             CP_Settings_TextSize(90.0f);
             CP_Settings_Fill(CP_Color_Create(236, 236, 236, 255));

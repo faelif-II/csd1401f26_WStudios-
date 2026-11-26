@@ -153,10 +153,9 @@ PIECE_TYPE GetPieceByAbilityID(abilityID id, PIECE_TYPE ptype)
 // list of abilities that cards will do
 void ability_use(abilityID id, int boardPos)
 {
-	const bool isPromotion = id >= ability_promotepawn && id <= ability_promotequeen;
 	const PIECE_TYPE targetPiece = GetPieceTypeFromBoardPosition(boardPos);
 
-	if (isPromotion && (targetPiece == EMPTY || targetPiece % 10 == W_KING % 10))
+	if ((id >= ability_promotepawn && id <= ability_promotequeen) && (targetPiece == EMPTY || targetPiece % 10 == W_KING % 10))
 	{
 		return;
 	}
@@ -233,7 +232,7 @@ void ability_use(abilityID id, int boardPos)
 	{
 		char buffer[HISTORY_MAXMESSAGE_LENGTH];
 		sprintf_s(buffer, 40, "[%s] used [%s] at [%c%d]",
-			gameTurnState == TURN_PLAYER ? "PLAYER" : "OPPONENT", card_names[(int)id]
+			gameTurnState == TURN_PLAYER ? "BLACK" : "WHITE", card_names[(int)id]
 			, 'a' + boardPos / 10 - 1, boardPos % 10);
 		LogHistoryMessage(buffer);
 	}
@@ -535,7 +534,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 	{
 		float posX = primaryuser.x + cardwidth + BG_PADDING;
 		float posY = primaryuser.y - cardheight / 2 - BG_PADDING / 2;
-		CP_Image_Draw(bgExtraDraw, posX, posY, CP_Image_GetWidth(bgExtraDraw), CP_Image_GetHeight(bgExtraDraw), 255);
+		CP_Image_Draw(bgExtraDraw, posX, posY, (float)CP_Image_GetWidth(bgExtraDraw), (float)CP_Image_GetHeight(bgExtraDraw), 255);
 		char buffer[3];
 		sprintf_s(buffer, 3, "%d", pending_blackjack_draws);
 		CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
@@ -746,7 +745,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 		CP_Settings_Fill(CP_Color_Create(162, 55, 62, 150));
 		CP_Settings_NoStroke();
 		CP_Graphics_DrawRect(secondarydiscard.x, secondarydiscard.y, discard_x, discard_y); // temporary square to show discard area
-		CP_Image_Draw(bgDiscardIcon, secondarydiscard.x, secondarydiscard.y, CP_Image_GetWidth(bgDiscardIcon), CP_Image_GetHeight(bgDiscardIcon), 255);
+		CP_Image_Draw(bgDiscardIcon, secondarydiscard.x, secondarydiscard.y, CP_Image_GetWidth(bgDiscardIcon) * 0.8f, CP_Image_GetHeight(bgDiscardIcon) * 0.8f, 255);
 	}
 
 	if (gameTurnState == TURN_OPPONENT && !automaticReward)
@@ -773,7 +772,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 	{
 		float posX = secondaryuser.x - cardwidth - BG_PADDING;
 		float posY = secondaryuser.y - cardheight / 2 - BG_PADDING / 2;
-		CP_Image_Draw(bgExtraDraw, posX, posY, CP_Image_GetWidth(bgExtraDraw), CP_Image_GetHeight(bgExtraDraw), 255);
+		CP_Image_Draw(bgExtraDraw, posX, posY, (float)CP_Image_GetWidth(bgExtraDraw), (float)CP_Image_GetHeight(bgExtraDraw), 255);
 		char buffer[3];
 		sprintf_s(buffer, 3, "%d", pending_blackjack_draws_secondary);
 		CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
