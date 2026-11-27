@@ -46,7 +46,7 @@ void DrawHistoryMessageBoard()
 
 	float centerX = CP_System_GetWindowWidth() - width / 2 - 25.0f;
 	float centerY = CP_System_GetWindowHeight() / 2 - height / 2;
-	float textSize = 24.0f;
+	float textSize = 25.0f;
 	float padding = BG_PADDING;
 
 	float yOffset = 0.0f;
@@ -58,7 +58,7 @@ void DrawHistoryMessageBoard()
 	{
 		int offset = indexPointer - i - 1;
 		if (offset < 0) offset += HISTORY_MAXSIZE;
-		if (strlen(messageHistory[offset]) > HISTORY_MAXMESSAGE_LENGTH * 0.4f) yOffset += textSize;
+		if (strlen(messageHistory[offset]) > 22) yOffset += textSize;
 
 		char buffer[HISTORY_MAXMESSAGE_LENGTH] = "";
 

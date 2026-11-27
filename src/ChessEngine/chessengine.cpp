@@ -1286,7 +1286,7 @@ void NewTurn()
 void chessEngine_init(char** gameBoard)
 {
     chessPiecesAtlas = CP_Image_Load("Assets/Chess_Pieces_Sprite.png");
-    swapIcon = CP_Image_Load("../../Assets/VFX/ability_swap_anim.png");
+    swapIcon = CP_Image_Load("Assets/VFX/ability_swap_anim.png");
     
 
     //boardSettings.squareSize = (CP_System_GetWindowWidth() / 2.0f) / 7.5;

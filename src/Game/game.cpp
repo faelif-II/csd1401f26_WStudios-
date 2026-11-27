@@ -41,7 +41,7 @@ const char* vsBotFontPath = "Assets/Fonts/Knewave-Regular.ttf";
 CP_Image bgTurnBtn;
 CP_Image bgTurnBtnHover;
 
-CP_Font vsBotFont;
+CP_Font vsBotFont = NULL;
 
 int playerLife = 3;
 int enemyLife = 3;
@@ -67,6 +67,8 @@ float mouseY;
 static float fadeInTimer = 0.0f;
 static const float fadeInTimerMax = 2.0f;
 
+int isPlayingAgainstBot = 1;
+
 void game_init()
 {
 	windowWidth = (float)CP_System_GetWindowWidth();
@@ -83,7 +85,7 @@ void game_init()
 	bgTurnBtn = CP_Image_Load(bgTurnBtnPath);
 	bgTurnBtnHover = CP_Image_Load(bgTurnBtnHoverPath);
 	vsBotFont = CP_Font_Load(vsBotFontPath);
-
+	
 	chessEngine_init(board);
 	bot_init(3);
 	bot_place_king();
@@ -130,6 +132,8 @@ void game_init()
 		PlaceRandomPiece(W_FIRSTPAWN, B_KING);
 	}
 	fadeInTimer = fadeInTimerMax;
+	isPlayingAgainstBot = 1;
+	complete = 1;
 }
 
 void game_update()
@@ -173,6 +177,7 @@ void game_update()
 	CP_Image_Draw(bgTurnBtn, TurnButton.x, TurnButton.y, TurnButton.width * sizeAnimTrigger, TurnButton.height * sizeAnimTrigger, gameTurnState == TURN_PLAYER ? 255 : 100);
 
 	CP_Settings_TextSize(60.0f * sizeAnimTrigger);
+	vsBotFont = CP_Font_Load(vsBotFontPath);
 	CP_Font_Set(vsBotFont);
 
 	if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), TurnButton) && gameTurnState == TURN_PLAYER)
@@ -321,14 +326,16 @@ void game_update()
 			mouthExprs = MOUTH_CLOSED;
 			vsBotWinState = EVENT_INPROGRESS;
 
-			board = InitBoard(gameBoard);
-			chessEngine_init(board);
-			blackjackInit(false);
-			card_logic_init();
-			complete = 1;
+			//board = InitBoard(gameBoard);
+			//chessEngine_init(board);
+			//blackjackInit(false);
+			//card_logic_init();
+			//complete = 1;
 
-			// Initalize counter Triggers
-			ResetGameMessageTrigger();
+			//// Initalize counter Triggers
+			//ResetGameMessageTrigger();
+
+			game_init();
 
 			// Place pawns randomly
 			for (int i = 0; i < (int)CP_Random_RangeInt(0, 6); i++)
@@ -395,4 +402,6 @@ void game_exit()
 
 	// Unload Enemy Screen
 	ExitEnemyProfile();
+
+	isPlayingAgainstBot = 0;
 }

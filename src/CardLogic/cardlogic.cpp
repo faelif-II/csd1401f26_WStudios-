@@ -14,7 +14,6 @@
 CP_Vector primaryuser; // define the area of where the player 1 will hold their cards
 CP_Vector secondaryuser; // define the area of where player 2 will hold their cards
 CP_Image back = NULL;
-CP_Font RockSalt;
 CP_Vector primarydiscard;
 CP_Vector secondarydiscard;
 
@@ -451,8 +450,7 @@ void card_logic_init(void)
 	CP_Settings_RectMode(CP_POSITION_CENTER);
 
 	// everything else
-	back = CP_Image_Load("../../Assets/Cards/Card_Back.png");
-	RockSalt = CP_Font_Load("../../Assets/RockSalt-Regular.ttf");
+	back = CP_Image_Load("Assets/Cards/Card_Back.png");
 	primaryuser = CP_Vector_Set(width * 0.82f, height);
 	secondaryuser = CP_Vector_Set(width * 0.18f, height);
 	primarydiscard = CP_Vector_Set(width * 0.925f, height * 0.72f);

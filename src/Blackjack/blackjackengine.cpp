@@ -5,6 +5,7 @@
 #include "../Animation/animation.h"
 #include "../History/history.h"
 #include "../VFX/vfx.h"
+#include "../Game/game.h"
 #include <ctime>
 
 #define BLACKJACKTIMER_LENGTH 20.0f
@@ -427,9 +428,22 @@ static blackjackGame finishRound(blackjackGame game)
     }
     if (winningHands > 0)
     {
-        coinSprayToGenerateAmount = 20;
-        Generate_CoinSpray(!game.rewardPlayerId ? layoutLeftCenterX : layoutRightCenterX, 0.0f,
-            50.0f, 6.0f, CP_Color_Create(255, 201, 14, 255), 1);
+        if (isPlayingAgainstBot)
+        {
+            if (game.rewardPlayerId)
+            {
+                coinSprayToGenerateAmount = 20;
+                Generate_CoinSpray(!game.rewardPlayerId ? layoutLeftCenterX : layoutRightCenterX, 0.0f,
+                    50.0f, 6.0f, CP_Color_Create(255, 201, 14, 255), 1);
+            }
+            
+        }
+        else
+        {
+            coinSprayToGenerateAmount = 20;
+            Generate_CoinSpray(!game.rewardPlayerId ? layoutLeftCenterX : layoutRightCenterX, 0.0f,
+                50.0f, 6.0f, CP_Color_Create(255, 201, 14, 255), 1);
+        }
     }
     //Loop to draw ability cards 
     for (int i = 0; i < rewards; i++)
@@ -1559,6 +1573,8 @@ void blackjackInit(bool useTwoPlayers)
     //Shuffle each player's deck once when the chess game starts
     shuffleDeck(blackjackPrimary.deck);
     shuffleDeck(blackjackSecondary.deck);
+
+    roundInProgress = 0;
 }
 
 //Update Blackjack every frame

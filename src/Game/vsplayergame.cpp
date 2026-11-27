@@ -9,6 +9,7 @@
 #include "../History/history.h"
 #include "../VFX/vfx.h"
 #include "../Settings/settings.h"
+#include "game.h"
 #include <stdbool.h>
 #include <stdlib.h>
 
@@ -43,7 +44,7 @@ const char* bgTurnBannerPath = "Assets/Background/Background_Turn_Banner.png";
 CP_Image bgNextTurnBtn;
 CP_Image bgNextTurnBtnHover;
 CP_Image bgTurnBanner;
-CP_Font vsPlayerFont;
+CP_Font vsPlayerFont = NULL;
 
 button vsPlayerTurnButton;
 
@@ -73,6 +74,7 @@ void vsplayergame_init()
 	bgNextTurnBtn = CP_Image_Load(bgNextTurnBtnPath);
 	bgNextTurnBtnHover = CP_Image_Load(bgNextTurnBtnHoverPath);
 	vsPlayerFont = CP_Font_Load(vsPlayerFontPath);
+	
 	bgTurnBanner = CP_Image_Load(bgTurnBannerPath);
 
 	vsPlayerTurnButton.baseColor = CP_Color_Create(255, 255, 255, 255);
@@ -111,6 +113,8 @@ void vsplayergame_init()
 	}
 
 	fadeInTimer = fadeInTimerMax;
+	isPlayingAgainstBot = 0;
+	complete = 1;
 }
 
 void vsplayergame_update()
@@ -159,6 +163,7 @@ void vsplayergame_update()
 	CP_Image_Draw(bgNextTurnBtn, vsPlayerTurnButton.x, vsPlayerTurnButton.y, CP_Image_GetWidth(bgNextTurnBtn) * sizeAnimTrigger, CP_Image_GetHeight(bgNextTurnBtn) * sizeAnimTrigger, !isTurnGreyOut ? 100 : 255);
 	
 	CP_Settings_TextSize(60.0f * sizeAnimTrigger);
+	vsPlayerFont = CP_Font_Load(vsPlayerFontPath);
 	CP_Font_Set(vsPlayerFont);
 
 	if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), vsPlayerTurnButton))
@@ -324,11 +329,14 @@ void vsplayergame_update()
 
 			vsPlayerGameWinState = EVENT_INPROGRESS;
 
-			vsPlayerBoard = InitBoard(emptyBoard);
-			chessEngine_init(vsPlayerBoard);
-			blackjackInit(1);
-			card_logic_init();
-			complete = 1;
+			//vsPlayerBoard = InitBoard(emptyBoard);
+			//chessEngine_init(vsPlayerBoard);
+			//blackjackInit(1);
+			//card_logic_init();
+			//complete = 1;
+
+			//// Initalize counter Triggers
+			//ResetGameMessageTrigger();
 
 			//ClearAllDecks();
 
@@ -340,8 +348,8 @@ void vsplayergame_update()
 			////	DrawWithoutAnimation(0);
 			////}
 
-			// Initalize counter Triggers
-			ResetGameMessageTrigger();
+			vsplayergame_init();
+			
 
 			// Place pawns randomly
 			for (int i = 0; i < (int)CP_Random_RangeInt(0, 6); i++)
