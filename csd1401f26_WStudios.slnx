@@ -2,7 +2,5 @@
   <Configurations>
     <Platform Name="x64" />
   </Configurations>
-  <Project Path="csd1401f26_WStudios.vcxproj" Id="a7e88d52-91ff-48fe-8439-39ab0c426bcc">
-    <Deploy Solution="Release|*" />
-  </Project>
+  <Project Path="csd1401f26_WStudios.vcxproj" Id="a7e88d52-91ff-48fe-8439-39ab0c426bcc" />
 </Solution>

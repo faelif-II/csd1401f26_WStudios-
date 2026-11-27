@@ -1,5 +1,5 @@
 ![react || dormio](Assets/Background/Title.png) 
-## General Rules
+## General Rules ⚖️
 - Can be played alone or with one other player. (Local Multiplayer Only)
 - You play against a bot in Singleplayer.
 - Singleplayer has 3 different difficulties. (EASY, MEDIUM, HARD)
@@ -28,7 +28,7 @@
 - At the 1 minute mark, the player turn's timer is cut in half.
 - At the 30 second mark, the player turn's timer is further cut to 8 seconds.
 
-## Chess Rules
+## Chess Rules ⚖️ ♟️
 - The game is played on a standard 8x8 chessboard.
 - Your objective of the game is to take the opponent's king, not checkmate!
 - Only king will be put on the board at the start of the game.
@@ -36,7 +36,7 @@
 - All pieces summoned can only be placed on the board in the first 2 rows from the white or black side.
 - All pieces have their own unique movement style. Check below for a guide on their movement pattern.
 
-- ## Movements
+- ## Movements 🏃
 ### Queen
 - Moves diagonally, horizontally, and vertically any number of squares.
 
@@ -57,7 +57,7 @@
 - Moves in any direction within a 1 tile radius around itself.
 
 
-## Blackjack Rules
+## Blackjack Rules ♠️♥️♦️♣️
 - The objective of blackjack is to beat the dealer's hand by drawing the total value of cards that are no more than 21.
 - If the player's hand total value goes beyond 21, the player automatically loses.
 - 2 cards will be drawn for both the player and the dealer.
@@ -72,7 +72,7 @@
 - There is a split system, where the player may choose to split their hand if the values of the card is the same.
 - Split comes with no additional cost to the player and allow them to gain an additional hand to play.
 
-## Ability Cards
+## Ability Cards 🔥
 ### Summon Cards
 - Pawn; Cooldown: 0
 - Knight; Cooldown: 2
