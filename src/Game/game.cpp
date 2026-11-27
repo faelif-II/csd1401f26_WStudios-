@@ -54,7 +54,7 @@ CharacterMouthExpressions mouthExprs = MOUTH_CLOSED;
 const char* turn_labels[2] = { "END TURN", "AWAITING BOT..." };
 button TurnButton;
 
-// Game padding @TODO: Edit for both fullscreen and for 1600 x 900 default setting
+// Game padding
 float windowWidth;
 float windowHeight;
 float paddingX = 50.0f;

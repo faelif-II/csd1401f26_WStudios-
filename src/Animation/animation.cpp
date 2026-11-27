@@ -17,7 +17,6 @@ static float swap_hover = 0.0f;
 static float swap_bob_timer = 0.0f;
 
 // ease in and out scalar movement
-// TODO edit it into all movement, need somehow add it into animation.movement
 float easeInOut(float time)
 {
     return time * time * (3.0f - 2.0f * time);
