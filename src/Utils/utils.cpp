@@ -122,6 +122,7 @@ int offsetHelper(int state, int width)
 	switch (state)
 	{
 	case 3:
+		return 0;
 		break;
 	case 2:
 		return (width / 3) - 40;
@@ -132,7 +133,14 @@ int offsetHelper(int state, int width)
 	case 0:
 		return width / 3 * 2;
 	default:
-		break;
+		if (state > 3)
+		{
+			return 0;
+		}
+		else
+		{
+			return width / 3 * 2;
+		}
 	}
 
 	return width;
