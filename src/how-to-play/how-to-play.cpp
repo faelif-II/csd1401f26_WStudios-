@@ -798,7 +798,6 @@ static void DrawGameplayMode(float mouseX, float mouseY)
 
 void how_to_play_init(void)
 {
-    CP_System_SetWindowTitle("How to Play");
     howToFont = CP_Font_Load("Assets/Exo2-Regular.ttf");
     CP_Font_Set(howToFont);
     selectedCard = -1;

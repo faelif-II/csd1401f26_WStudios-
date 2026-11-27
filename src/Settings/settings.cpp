@@ -55,7 +55,6 @@ void save_settings(void)
 void settings_init(void)
 {
     custom_font = CP_Font_Load("Assets/Fonts/LilitaOne-Regular.ttf");
-    CP_System_SetWindowTitle("Settings");
 
     center_x = (float)CP_System_GetWindowWidth() / 2.0f;
     float button_text_size = 35.0f;
