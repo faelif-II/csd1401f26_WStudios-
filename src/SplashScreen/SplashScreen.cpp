@@ -39,9 +39,9 @@ void splash_screen_init(void)
 {
 	// images stored in an array
 	CP_System_SetWindowTitle("REACT || DORMIO");
-	logos[0] = CP_Image_Load("../../Assets/DigiPen_Singapore_WEB_WHITE.png"); // digipen logo
-	logos[1] = CP_Image_Load("../../Assets/WStudio_logo.png"); // team logo
-	eye = CP_Image_Load("../../Assets/eye.png"); // eye pupil logo
+	logos[0] = CP_Image_Load("Assets/DigiPen_Singapore_WEB_WHITE.png"); // digipen logo
+	logos[1] = CP_Image_Load("Assets/WStudio_logo.png"); // team logo
+	eye = CP_Image_Load("Assets/eye.png"); // eye pupil logo
 
 	timer = 0.0f; // reset timer to 0 every init
 	picture = 0; // track which image to load

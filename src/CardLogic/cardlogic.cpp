@@ -69,19 +69,19 @@ CP_Image bgExtraDraw;
 
 //Cards have to be ordered from lowest rarity to highest rarity
 static const char* card_files[deck_size] = { // list of card locations, to be called upon
-	"../../Assets/Cards/Summon_Card_Rook.png",
-	"../../Assets/Cards/Summon_Card_Bishop.png",
-	"../../Assets/Cards/Summon_Card_Pawn.png",
-	"../../Assets/Cards/Summon_Card_Knight.png",
-	"../../Assets/Cards/Summon_Card_Queen.png",
-	"../../Assets/Cards/Ability_Card_Fireball.png",
-	"../../Assets/Cards/Ability_Card_Swap.png",
-	"../../Assets/Cards/Ability_Card_ExtraTurn.png",
-	"../../Assets/Cards/Ability_Card_ChangePawn.png",
-	"../../Assets/Cards/Ability_Card_ChangeRook.png",
-	"../../Assets/Cards/Ability_Card_ChangeBishop.png",
-	"../../Assets/Cards/Ability_Card_ChangeKnight.png",
-	"../../Assets/Cards/Ability_Card_ChangeQueen.png"
+	"Assets/Cards/Summon_Card_Rook.png",
+	"Assets/Cards/Summon_Card_Bishop.png",
+	"Assets/Cards/Summon_Card_Pawn.png",
+	"Assets/Cards/Summon_Card_Knight.png",
+	"Assets/Cards/Summon_Card_Queen.png",
+	"Assets/Cards/Ability_Card_Fireball.png",
+	"Assets/Cards/Ability_Card_Swap.png",
+	"Assets/Cards/Ability_Card_ExtraTurn.png",
+	"Assets/Cards/Ability_Card_ChangePawn.png",
+	"Assets/Cards/Ability_Card_ChangeRook.png",
+	"Assets/Cards/Ability_Card_ChangeBishop.png",
+	"Assets/Cards/Ability_Card_ChangeKnight.png",
+	"Assets/Cards/Ability_Card_ChangeQueen.png"
 };
 static const char* card_names[deck_size] = {
 	"SUMMON ROOK",

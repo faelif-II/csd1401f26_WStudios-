@@ -266,7 +266,6 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Assets\credits\card.png" />
-    <Content Include="Assets\DigiPen_Singapore_WEB_RED.png" />
     <Content Include="Assets\Exo2-Regular.ttf" />
     <Content Include="Extern\CProcessing\lib\x64\CProcessing.dll" />
     <Content Include="Extern\CProcessing\lib\x64\CProcessing.lib" />
