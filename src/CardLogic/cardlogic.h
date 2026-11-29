@@ -1,3 +1,17 @@
+//---------------------------------------------------------
+// file:     cardlogic.h
+// author:   Tze Han
+// email:    tzehan.lim@digipen.edu		       
+//
+// brief:    Main declaration for functions and variables
+//           used in Card Logic.
+//			 Card Logic handles all logic related to
+//			 the different ability cards and also the
+//			 different users hand.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
 #pragma once
 #include "../ChessEngine/chessengine.h"
 #include <stdbool.h>

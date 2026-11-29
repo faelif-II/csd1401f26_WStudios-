@@ -1,3 +1,14 @@
+//---------------------------------------------------------
+// file:     game.h
+// author:   Haizal
+// email:    haizal.chew@digipen.edu					       
+//
+// brief:    Main declaration for functions and variables
+//           used in single player mode.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
 #pragma once
 
 extern int isPlayingAgainstBot;

@@ -1,3 +1,18 @@
+//---------------------------------------------------------
+// file:     vfx.h
+// author:   Haizal
+// email:    haizal.chew@digipen.edu
+//
+// brief:    Contains the declaration of functions used in
+//			 creating the VFX and particle effects.
+//			 Creates and holds the data used for the particle
+//           system, which is just a large series of transform points
+//           manipulated individually under the generator. Also contains
+//           other miscallenous visual effect such as screen-shake.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
 #pragma once
 
 extern float groundPlacePosX;

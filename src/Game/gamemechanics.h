@@ -1,3 +1,18 @@
+//---------------------------------------------------------
+// file:    gamemechanics.h
+// author:  Haizal
+// email:   haizal.chew@digipen.edu
+//
+// brief:   Contains the declaration of functions used in
+//			the game mechanics.
+//			Contains the control for the win/lose screen.
+//          Also draws the Bot(Liv) Character onto
+//          the screen as well controls the player interactivity
+//          to it.
+// 
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
 #pragma once
 
 enum CharacterFaceExpressions

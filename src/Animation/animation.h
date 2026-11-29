@@ -1,3 +1,17 @@
+//---------------------------------------------------------
+// file:     animation.h
+// author:   Alif/Tze Han
+// email:    tzehan.lim@digipen.edu
+//           alifasyraaf.b@digipen.edu	
+//
+// brief:    Main declaration for functions and variables
+//           used in creating the different animations.
+//           Usage include animating the drawing of cards
+//           from deck to hand.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
 #pragma once
 #include "cprocessing.h"
 #include "../CardLogic/cardlogic.h"

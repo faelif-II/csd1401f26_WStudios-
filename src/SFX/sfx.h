@@ -1,3 +1,14 @@
+//---------------------------------------------------------
+// file:    sfx.h
+// author:  Haizal
+// email:   haizal.chew@digipen.edu
+//
+// brief:   Contains declaration of functions used for
+//          all sound effects.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
 #pragma once
 enum SFX_TYPE {
     BJSFX_PLACE1,

@@ -1,3 +1,16 @@
+//---------------------------------------------------------
+// file:    history.h
+// author:  Haizal
+// email:   haizal.chew@digipen.edu
+//
+// brief:   Contains the declaration of functions used in
+//			the history list.
+//			Stores and control history information of all
+//          previous moves by the player/bot.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
 #pragma once
 
 #define HISTORY_MAXSIZE 7

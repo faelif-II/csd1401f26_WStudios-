@@ -1,4 +1,15 @@
-﻿#pragma once
+﻿//---------------------------------------------------------
+// file:    mainmenu.h
+// author:  Richard
+// email:   marzanrichardpaul.p@digipen.edu
+//
+// brief:   Draws and control functionalities for the main
+//          menu screen.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
+#pragma once
 
 #define MENU_NUM_BUTTONS 6
 

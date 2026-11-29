@@ -1,3 +1,14 @@
+//---------------------------------------------------------
+// file:    settings.h
+// author:  Richard/Alif
+// email:   marzanrichardpaul.p@digipen.edu/alifasyraaf.b@digipen.edu
+//
+// brief:   Contains the declaration of functions used in
+//			general game settings such as volume and menus.
+// 
+// Copyright © 2026 DigiPen, All rights reserved.
+//--------------------------------------------------------- 
+
 #pragma once
 
 extern int music_volume_level;
