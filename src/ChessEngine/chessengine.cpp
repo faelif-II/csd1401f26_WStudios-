@@ -703,21 +703,22 @@ void DrawKingCheckWarning(Board_Settings boardSettings, char** board)
 
 void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCornerAlign, int alpha)
 {
-    float imgPieceSize = 281.5f;
+    float imgPieceSize = 190.0f; //281.5f
     int color = 0; // 0 - white, 1 - black
-    int typeOfPiece = 0; // 0 - King, 1 - Queen, 2 - Bishop, 3 - Knight, 4 - Rook, 5 - Pawn
+    int typeOfPiece = 0; // 0 - King, 1 - Queen, 2 - Bishop, 3 - Knight, 4 - Rook, 5 - Pawn 
+                         // 0 - Rook, 1 - KnightR, 2 - Bishop, 3 - King, 4 - Queen, 5 - KnightL, 6 - Pawn NEW FREEPIECES
 
     switch (type)
     {
     case B_FIRSTPAWN:
     case B_PAWN:
         color = 1;
-        typeOfPiece = 5;
+        typeOfPiece = 6;
         break;
 
     case B_KNIGHT:
         color = 1;
-        typeOfPiece = 3;
+        typeOfPiece = 5;
         break;
 
     case B_BISHOP:
@@ -727,28 +728,27 @@ void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCo
 
     case B_ROOK:
         color = 1;
-        typeOfPiece = 4;
+        typeOfPiece = 0;
         break;
 
     case B_QUEEN:
         color = 1;
-        typeOfPiece = 1;
+        typeOfPiece = 4;
         break;
 
     case B_KING:
         color = 1;
-        typeOfPiece = 0;
+        typeOfPiece = 3;
         break;
     
     case W_FIRSTPAWN:
     case W_PAWN:
         color = 0;
-        typeOfPiece = 5;
         break;
 
     case W_KNIGHT:
         color = 0;
-        typeOfPiece = 3;
+        typeOfPiece = 5;
         break;
 
     case W_BISHOP:
@@ -758,17 +758,17 @@ void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCo
 
     case W_ROOK:
         color = 0;
-        typeOfPiece = 4;
+        typeOfPiece = 0;
         break;
 
     case W_QUEEN:
         color = 0;
-        typeOfPiece = 1;
+        typeOfPiece = 4;
         break;
 
     case W_KING:
         color = 0;
-        typeOfPiece = 0;
+        typeOfPiece = 3;
         break;
     }
 
@@ -1295,7 +1295,7 @@ void NewTurn()
 
 void chessEngine_init(char** gameBoard)
 {
-    chessPiecesAtlas = CP_Image_Load("Assets/Chess_Pieces_Sprite.png");
+    chessPiecesAtlas = CP_Image_Load("Assets/chess-piece-spriteFree.png");
     swapIcon = CP_Image_Load("Assets/VFX/ability_swap_anim.png");
     
 
