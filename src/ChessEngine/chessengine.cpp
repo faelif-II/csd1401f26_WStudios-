@@ -744,6 +744,7 @@ void DrawPiece(PIECE_TYPE type, float rectSize, float posX, float posY, int isCo
     case W_FIRSTPAWN:
     case W_PAWN:
         color = 0;
+        typeOfPiece = 6;
         break;
 
     case W_KNIGHT:
