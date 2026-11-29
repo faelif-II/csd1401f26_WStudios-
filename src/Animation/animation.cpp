@@ -1,3 +1,16 @@
+//---------------------------------------------------------
+// file:	animation.cpp
+// author:	Alif/Tze Han
+// email:	alifasyraaf.b@digipen.edu/tzehan.lim@digipen.edu
+//
+// brief:    Main declaration for functions and variables
+//           used in creating the different animations.
+//           Usage include animating the drawing of cards
+//           from deck to hand.
+// 
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
 #include <stdio.h>
 #include <cprocessing.h>
 #include <math.h>

@@ -1,3 +1,16 @@
+//---------------------------------------------------------
+// file:    how-to-play.cpp
+// author:  Richard
+// email:   marzanrichardpaul.p@digipen.edu
+//
+// brief:   The main tutorial for the game. It contains
+//          lots of crucial information for card details
+//          and testing for both blackjack and chess gameplay.
+// 
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
+
 #include "cprocessing.h"
 #include "how-to-play.h"
 #include "../MainMenu/mainmenu.h"

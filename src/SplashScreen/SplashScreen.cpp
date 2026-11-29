@@ -1,3 +1,15 @@
+//---------------------------------------------------------
+// file:    SplashScreen.cpp
+// author:  Tze Han
+// email:   tzehan.lim@digipen.edu
+//
+// brief:   Plays the initial opening credits when launching the 
+//			game for the first time.
+// 
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
+
 #include  "cprocessing.h"
 #include "../MainMenu/mainmenu.h"
 #include "../SFX/sfx.h"

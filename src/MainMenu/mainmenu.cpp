@@ -1,4 +1,16 @@
-﻿#include  "cprocessing.h"
+﻿//---------------------------------------------------------
+// file:    mainmenu.cpp
+// author:  Richard
+// email:   marzanrichardpaul.p@digipen.edu
+//
+// brief:   Draws and control functionalities for the main
+//          menu screen.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
+
+#include  "cprocessing.h"
 #include "mainmenu.h"
 #include "../SplashScreen/SplashScreen.h"
 #include "../Settings/settings.h"

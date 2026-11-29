@@ -1,3 +1,20 @@
+
+//---------------------------------------------------------
+// file:	chessengine.cpp
+// author:	Haizal
+// email:	haizal.chew@digipen.edu
+//
+// brief:    Main declaration for functions and variables
+//           used in chess.
+//           Chess engine is used for the entire game of chess
+//           such as board allocation, piece creation and
+//           destruction, piece movement, and cooldown timings.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+// ASSETS USED FOR CHESS PIECES https://commons.wikimedia.org/wiki/Template:SVG_chess_pieces
+// Creative license: CC BY-SA 3.0
+
 #include "cprocessing.h"
 #include "chessengine.h"
 #include "../Blackjack/blackjackengine.h"

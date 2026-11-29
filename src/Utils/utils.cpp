@@ -1,3 +1,16 @@
+//---------------------------------------------------------
+// file:    utils.cpp
+// author:  Richard/Haizal/Tze Han/Alif
+// email:   marzanrichardpaul.p@digipen.edu/haizal.chew@digipen.edu
+//			/tzehan.lim@digipen.edu/alifasyraaf.b@digipen.edu
+//
+// brief:   Contains all useful/unrelated universal functions that can
+//			be used repeatedly throughout the other files.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
+
 #include "cprocessing.h"
 #include "../VFX/vfx.h"
 #include "utils.h"

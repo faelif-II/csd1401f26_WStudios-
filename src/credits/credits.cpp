@@ -1,4 +1,17 @@
-﻿#include "cprocessing.h"
+﻿//---------------------------------------------------------
+// file:    credits.cpp
+// author:   Richard
+// email:    marzanrichardpaul.p@digipen.edu
+//
+// brief:    Main declaration for functions and variables
+//           used in credit screen.
+//           Credit screen includes our team, lecturers
+//           involved, and important faculty members.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
+#include "cprocessing.h"
 #include "credits.h"
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"

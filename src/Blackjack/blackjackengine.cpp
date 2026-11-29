@@ -1,3 +1,18 @@
+//---------------------------------------------------------
+// file:	blackjackengine.cpp
+// author:	Alif
+// email:	alifasyraaf.b@digipen.edu
+//
+// brief:    Main declaration for functions and variables
+//           used in creating blackjack engine.
+//           Used in both single and multiplayer
+//           Contains all things related to the game of
+//           blackjack, from the drawing of cards, playing
+//           of game, and related UI.
+// 
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
 #include "cprocessing.h"
 #include "blackjackengine.h"
 #include "../Utils/utils.h"

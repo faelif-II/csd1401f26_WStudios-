@@ -1,3 +1,14 @@
+//---------------------------------------------------------
+// file:    sfx.cpp
+// author:  Haizal
+// email:   haizal.chew@digipen.edu
+//
+// brief:   Controls all sounds and music for the game.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
+
 #include "CProcessing.h"
 #include "sfx.h"
 

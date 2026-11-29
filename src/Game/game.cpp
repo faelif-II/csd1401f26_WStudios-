@@ -1,3 +1,15 @@
+//---------------------------------------------------------
+// file:	game.cpp
+// author:	Haizal
+// email:   haizal.chew@digipen.edu
+//
+// brief:    Main declaration for functions and variables
+//           used in single player mode.
+// 
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
+
 #include "cprocessing.h"
 #include "../ChessEngine/chessengine.h"
 #include "../Blackjack/blackjackengine.h"

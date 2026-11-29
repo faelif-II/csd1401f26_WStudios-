@@ -1,3 +1,15 @@
+//---------------------------------------------------------
+// file:	history.cpp
+// author:  Haizal
+// email:   haizal.chew@digipen.edu
+//
+// brief:   Stores and control history information of all
+//			previous moves by the player/bot.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
+
 #include "cprocessing.h"
 #include <stdio.h>
 #include <string.h>

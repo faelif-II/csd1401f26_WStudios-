@@ -1,3 +1,15 @@
+//---------------------------------------------------------
+// file:    vsplayergame.cpp
+// author:  Tze Han
+// email:   tzehan.lim@digipen.edu
+//
+// brief:   Controls the gameplay logic for the VS Player
+//			gamemode.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
+
 #include "cprocessing.h"
 #include "../ChessEngine/chessEngine.h"
 #include "../CardLogic/cardlogic.h"

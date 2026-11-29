@@ -1,3 +1,17 @@
+//---------------------------------------------------------
+// file:    vfx.cpp
+// author:  Haizal
+// email:   haizal.chew@digipen.edu
+//
+// brief:	Creates and holds the data used for the particle
+//			system, which is just a large series of transform points
+//			manipulated individually under the generator. Also contains
+//			other miscallenous visual effect such as screen-shake.
+//
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
+
 #include "cprocessing.h"
 #include "vfx.h"
 #include "../Animation/animation.h"

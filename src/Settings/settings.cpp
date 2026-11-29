@@ -1,3 +1,15 @@
+//---------------------------------------------------------
+// file:    settings.cpp
+// author:  Richard/Alif
+// email:   marzanrichardpaul.p@digipen.edu/alifasyraaf.b@digipen.edu
+//
+// brief:   Control the general game settings such as noise level.
+//          Draws the settings/pause menu as well.
+// 
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
+
 #include "cprocessing.h"
 #include "settings.h"
 #include "../MainMenu/mainmenu.h"

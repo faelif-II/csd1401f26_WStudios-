@@ -1,3 +1,17 @@
+//---------------------------------------------------------
+// file:    gamemechanics.cpp
+// author:  Haizal
+// email:   haizal.chew@digipen.edu
+//
+// brief:   Contains the control for the win/lose screen.
+//			Also draws the Bot(Liv) Character onto
+//			the screen as well controls the player interactivity
+//			to it.
+// 
+// Copyright © 2026 DigiPen, All rights reserved.
+//---------------------------------------------------------
+
+
 #include "cprocessing.h"
 #include "../Utils/utils.h"
 #include "../ChessEngine/chessengine.h"
