@@ -6,6 +6,7 @@
 #include "../History/history.h"
 #include "../VFX/vfx.h"
 #include "../Game/game.h"
+#include "../SFX/sfx.h"
 #include <ctime>
 
 #define BLACKJACKTIMER_LENGTH 20.0f
@@ -375,6 +376,7 @@ static blackjackGame finishRound(blackjackGame game)
     //More than 21 means player lost
     if (game.playerTotal > 21)
     {
+        Play_SFX(BJSFX_LOSE);
         game.playerLost = true;
     }
     //Player win if dealer above 21 or player score above dealer 
@@ -385,6 +387,7 @@ static blackjackGame finishRound(blackjackGame game)
     //if they are below 21 , but dealer is higher , dealer won
     else if (game.playerTotal < game.dealerTotal)
     {
+        Play_SFX(BJSFX_LOSE);
         game.playerLost = true;
     }
     //Draw will result in nothing happening
@@ -428,6 +431,7 @@ static blackjackGame finishRound(blackjackGame game)
     }
     if (winningHands > 0)
     {
+        Play_SFX(BJSFX_WIN);
         if (isPlayingAgainstBot)
         {
             if (game.rewardPlayerId)

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include "../ChessEngine/chessengine.h"
 #include "../CardLogic/cardlogic.h"
+#include "../SFX/sfx.h"
 #include "animation.h"
 #include "../Utils/utils.h"
 
@@ -35,6 +36,7 @@ float easeOutCubic(float time)
 //Return the changed animation so the caller can save it
 static drawAnimation beginDraw(drawAnimation animation)
 {
+    static int counter = BJSFX_PLACE1;
     //Reset animation progress , keep the cards in the queue
     animation.movement = 0.0f;
     animation.flipWidth = 1.0f;
@@ -58,6 +60,10 @@ static drawAnimation beginDraw(drawAnimation animation)
     //Blackjack only , every other card will start from stage 1 ( flip the card)
     else
     {
+        if (counter > BJSFX_PLACE4) counter = BJSFX_PLACE1;
+        Play_SFX((SFX_TYPE)counter);
+        counter++;
+
         animation.stage = 1;
     }
     return animation;

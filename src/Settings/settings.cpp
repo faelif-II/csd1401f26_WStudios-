@@ -2,6 +2,7 @@
 #include "settings.h"
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"
+#include "../SFX/sfx.h"
 #include <cstdio>
 #include <cstring>
 
@@ -348,6 +349,7 @@ bool settingButtonHandler(void)
     bool clicked = CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) != 0;
     if ((CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) && IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), pauseButtons.icon)) || CP_Input_KeyTriggered(KEY_ESCAPE) || CP_Input_KeyTriggered(KEY_Q))
     {
+        Play_SFX(SFX_CLICKED);
         if (gamePaused)
         {
             closeGamePause();
@@ -363,6 +365,7 @@ bool settingButtonHandler(void)
     }
     else if (clicked)
     {
+        Play_SFX(SFX_CLICKED);
         if (showMainMenuConfirmation)
         {
             if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), pauseButtons.yes))

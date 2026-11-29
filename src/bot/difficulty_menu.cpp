@@ -3,6 +3,7 @@
 #include "../MainMenu/mainmenu.h"
 #include "../Game/game.h"
 #include "../Utils/utils.h"
+#include "../SFX/sfx.h"
 #include "bot_ai.h"
 
 button difficultyButtons[NUM_BUTTONS];
@@ -66,6 +67,7 @@ void difficulty_menu_update(void)
             CP_Font_DrawText(difficultyButtons[i].label, difficultyButtons[i].x - difficultyButtons[i].width / 2, difficultyButtons[i].y);
             if (clicked)
             {
+                Play_SFX(SFX_CLICKED);
                 if (i == 0)
                 {
                     bot_init(1);

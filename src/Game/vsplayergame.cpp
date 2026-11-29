@@ -8,6 +8,7 @@
 #include "../Game/gamemechanics.h"
 #include "../History/history.h"
 #include "../VFX/vfx.h"
+#include "../SFX/sfx.h"
 #include "../Settings/settings.h"
 #include "game.h"
 #include <stdbool.h>
@@ -235,6 +236,8 @@ void vsplayergame_update()
 		
 		if (vsPlayerGameWinState != EVENT_WIN)
 		{
+			Play_SFX(SFX_GAMEWIN);
+			Play_SFX(CARDSFX_FIREBALL);
 			//printf("BLACK WINS!");
 			isShaking = 1;
 			player2Life--;
@@ -251,6 +254,8 @@ void vsplayergame_update()
 		
 		if (vsPlayerGameWinState != EVENT_LOSE)
 		{
+			Play_SFX(SFX_GAMEWIN);
+			Play_SFX(CARDSFX_FIREBALL);
 			//printf("WHITE WINS!");
 			isShaking = 1;
 			player1Life--;
@@ -313,8 +318,9 @@ void vsplayergame_update()
 	{
 		int retryClicked = 0, mainMenuClicked = 0;
 
-		if (gameTimerInSeconds <= 0.0f)
+		if (gameTimerInSeconds <= 0.0f && vsPlayerGameWinState != EVENT_DRAW)
 		{
+			Play_SFX(SFX_GAMELOSE);
 			vsPlayerGameWinState = EVENT_DRAW;
 		}
 

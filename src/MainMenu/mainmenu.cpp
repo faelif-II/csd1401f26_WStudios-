@@ -9,12 +9,11 @@
 #include "../VFX/vfx.h"
 #include "../Animation/animation.h"
 #include "../credits/credits.h"
+#include "../SFX/sfx.h"
 #include <cstdio>
 
 
 button menuButtons[MENU_NUM_BUTTONS];
-
-CP_Sound background_music = NULL;
 CP_Font mainMenuFont;
 static bool showExitConfirmation = false;
 static button exitYesButton = {};
@@ -104,12 +103,6 @@ void main_menu_init(void)
     
     mainMenuFont = CP_Font_Load("Assets/Fonts/LilitaOne-Regular.ttf");
     CP_Font_Set(mainMenuFont);
-
-    if (background_music == NULL)
-    {
-        background_music = CP_Sound_LoadMusic("Assets/backgroundmusic.mp3");
-        CP_Sound_PlayMusic(background_music);
-    }
     
     CP_Sound_SetGroupVolume(CP_SOUND_GROUP_MUSIC, (float)music_volume_level / 100.0f);
     CP_Sound_SetGroupVolume(CP_SOUND_GROUP_SFX, (float)sound_effects_volume_level / 100.0f);
@@ -222,6 +215,7 @@ void main_menu_update(void)
                 CP_Font_DrawText(menuButtons[i].label, menuButtons[i].x - menuButtons[i].width / 2, menuButtons[i].y);
                 if (clicked && showExitConfirmation == false)
                 {
+                    Play_SFX(SFX_CLICKED);
                     if (i == 0)
                     {
                         //printf("Play Game triggered.\n");
@@ -293,6 +287,7 @@ void main_menu_update(void)
         }
         else if (clicked && IsMouseOverButton(mx, my, exitYesButton) != 0)
         {
+            Exit_SFX();
             CP_Engine_Terminate();
         }
         else if (clicked && IsMouseOverButton(mx, my, exitNoButton) != 0)
@@ -313,7 +308,5 @@ void main_menu_exit(void)
     {
         CP_Image_Free(bgMainMenu[i]);
     }
-
-    CP_Sound_Free(background_music);
     CP_Font_Free(mainMenuFont);
 }

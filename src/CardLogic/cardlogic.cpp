@@ -6,6 +6,7 @@
 #include "../Blackjack/blackjackengine.h"
 #include "../History/history.h"
 #include "../VFX/vfx.h"
+#include "../SFX/sfx.h"
 #include <stdio.h>
 #include <math.h>
 #include <stdbool.h>
@@ -187,6 +188,8 @@ void ability_use(abilityID id, int boardPos)
 	case ability_summonpawn:
 	case ability_promotepawn:
 	{
+		if (id >= ability_promotepawn && id <= ability_promotequeen) Play_SFX(CARDSFX_CHANGE);
+
 		const PIECE_TYPE replacement = GetPieceByAbilityID(id, targetPiece);
 		if (replacement != EMPTY)
 		{
@@ -196,6 +199,8 @@ void ability_use(abilityID id, int boardPos)
 	}
 	case ability_promotequeen:
 	{
+		if (id >= ability_promotepawn && id <= ability_promotequeen) Play_SFX(CARDSFX_CHANGE);
+
 		const PIECE_TYPE replacement = GetPieceByAbilityID(id, targetPiece);
 		if (replacement != EMPTY)
 		{
@@ -209,6 +214,7 @@ void ability_use(abilityID id, int boardPos)
 		CP_Vector explPos = BoardPositionToScreenCoordinates(activeBoard, boardPos);
 		toGenerateExplosionAmount++;
 		Generate_Explosion(explPos.x + activeBoard.squareSize / 2, explPos.y + activeBoard.squareSize / 2, 100.0f, 0.5f, CP_Color_Create(255, 127, 39, 255), 1);
+		Play_SFX(CARDSFX_FIREBALL);
 		for (int boardPos : boardPosList)
 		{
 			RemovePieceFromBoard(boardPos);
@@ -220,6 +226,7 @@ void ability_use(abilityID id, int boardPos)
 		break;
 	case ability_extraturn:
 		gameTurnState == TURN_PLAYER ? blackMoves++ : whiteMoves++;
+		Play_SFX(CARDSFX_EXTRATURN);
 		break;
 	// add more ability types
 	//default:
@@ -631,6 +638,7 @@ void card_logic_update(Board_Settings boardSettings, int singlePlayer)
 		addPopupToGenerateAmount++;
 		over_discard = false; // reset discard hover check
 		Discard_Anim_Reset(); // reset discard animation
+		Play_SFX(BJSFX_SELL);
 	}
 	if (held != -1) {
 		Discard_Anim_Update(over_discard); // call for discard animation update if discard check is true
@@ -866,6 +874,7 @@ void card_logic_update_secondary(Board_Settings boardSettings, int automaticRewa
 		over_discard = false; // reset discard hover check
 		addPopupToGenerateAmount++;
 		Discard_Anim_Reset(); // reset discard animation
+		Play_SFX(BJSFX_SELL);
 	}
 	if (!automaticReward && held_secondary != -1) {
 		Discard_Anim_Update(over_discard); // call for discard animation update if discard check is true

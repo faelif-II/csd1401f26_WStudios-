@@ -260,6 +260,7 @@
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <ClCompile Include="src\Settings\settings.cpp" />
+    <ClCompile Include="src\SFX\sfx.cpp" />
     <ClCompile Include="src\SplashScreen\SplashScreen.cpp" />
     <ClCompile Include="src\Utils\utils.cpp" />
     <ClCompile Include="src\VFX\vfx.cpp" />
@@ -299,6 +300,7 @@
     <ClInclude Include="src\how-to-play\how-to-play.h" />
     <ClInclude Include="src\MainMenu\mainmenu.h" />
     <ClInclude Include="src\Settings\settings.h" />
+    <ClInclude Include="src\SFX\sfx.h" />
     <ClInclude Include="src\SplashScreen\SplashScreen.h" />
     <ClInclude Include="src\Utils\utils.h" />
     <ClInclude Include="src\VFX\vfx.h" />

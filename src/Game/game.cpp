@@ -9,6 +9,7 @@
 #include "../History/history.h"
 #include "../bot/bot_ai.h"
 #include "../VFX/vfx.h"
+#include "../SFX/sfx.h"
 #include "../Settings/settings.h"
 #include <stdio.h>
 
@@ -174,7 +175,9 @@ void game_update()
 	if (sizeAnimTrigger < 1.0f)
 		sizeAnimTrigger += CP_System_GetDt() * speed;
 
-	CP_Image_Draw(bgTurnBtn, TurnButton.x, TurnButton.y, TurnButton.width * sizeAnimTrigger, TurnButton.height * sizeAnimTrigger, gameTurnState == TURN_PLAYER ? 255 : 100);
+	bool isTurnGreyOut = complete && turnTimer < 28.0f && gameTurnState == TURN_PLAYER; //COMMENTED OUT FOR DEBUGGING
+
+	CP_Image_Draw(bgTurnBtn, TurnButton.x, TurnButton.y, TurnButton.width * sizeAnimTrigger, TurnButton.height * sizeAnimTrigger, isTurnGreyOut ? 255 : 100);
 
 	CP_Settings_TextSize(60.0f * sizeAnimTrigger);
 	vsBotFont = CP_Font_Load(vsBotFontPath);
@@ -182,18 +185,19 @@ void game_update()
 
 	if (IsMouseOverButton(CP_Input_GetMouseX(), CP_Input_GetMouseY(), TurnButton) && gameTurnState == TURN_PLAYER)
 	{
-		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT))
+		if (CP_Input_MouseTriggered(MOUSE_BUTTON_LEFT) && isTurnGreyOut)
 		{
 			NewTurn();
 			sizeAnimTrigger = 0.7f;
 		}
 
+		if (isTurnGreyOut)
 		CP_Image_Draw(bgTurnBtnHover, TurnButton.x, TurnButton.y, TurnButton.width * sizeAnimTrigger, TurnButton.height * sizeAnimTrigger, 255);
-		CP_Settings_Fill(CP_Color_Create(255, 255, 255, 255));
+		CP_Settings_Fill(isTurnGreyOut ? CP_Color_Create(255, 255, 255, 255) : CP_Color_Create(0, 0, 0, 100));
 	}
 	else
 	{
-		CP_Settings_Fill(CP_Color_Create(0, 0, 0, gameTurnState == TURN_PLAYER ? 255 : 100));
+		CP_Settings_Fill(CP_Color_Create(0, 0, 0, isTurnGreyOut ? 255 : 100));
 	}
 
 	CP_Font_DrawText(gameTurnState == TURN_PLAYER ? turn_labels[0] : turn_labels[1], TurnButton.x, TurnButton.y);
@@ -235,6 +239,8 @@ void game_update()
 	{
 		if (vsBotWinState != EVENT_WIN)
 		{
+			Play_SFX(SFX_GAMEWIN);
+			Play_SFX(CARDSFX_FIREBALL);
 			faceExprs = FACE_SHOCK;
 			mouthExprs = MOUTH_SHOCK;
 			playerLife--;
@@ -248,6 +254,8 @@ void game_update()
 	{
 		if (vsBotWinState != EVENT_LOSE)
 		{
+			Play_SFX(SFX_GAMELOSE);
+			Play_SFX(CARDSFX_FIREBALL);
 			faceExprs = FACE_NATURAL;
 			mouthExprs = MOUTH_SMILE;
 			bot.lives--;
@@ -313,8 +321,9 @@ void game_update()
 	{
 		int retryClicked = 0, mainMenuClicked = 0;
 
-		if (gameTimerInSeconds <= 0.0f)
+		if (gameTimerInSeconds <= 0.0f && vsBotWinState != EVENT_DRAW)
 		{
+			Play_SFX(SFX_GAMELOSE);
 			vsBotWinState = EVENT_DRAW;
 		}
 
@@ -344,7 +353,7 @@ void game_update()
 				PlaceRandomPiece(W_FIRSTPAWN, B_KING);
 			}
 
-			bot_place_king();
+			//bot_place_king();
 		}
 		else if (mainMenuClicked)
 		{

@@ -7,6 +7,7 @@
 #include "../VFX/vfx.h"
 #include "../Animation/animation.h"
 #include "../Game/gamemechanics.h"
+#include "../SFX/sfx.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,6 +24,7 @@ Board_Settings activeBoard = { 0 };
 int isAOEActive = 0;
 int isSWAPActive = 0;
 int lastMove = 0;
+int sfxCounter = CHESSSFX_PLACE1;
 
 PieceCooldown cooldownList[COOLDOWN_MAXSIZE] = { { 0, 0 } }; // Max size
 
@@ -821,6 +823,9 @@ void UpdateBoardPosition(int fromPos, int toPos)
             groundPlaceToGenerateAmount = 20;
         }
 
+        if (sfxCounter > CHESSSFX_PLACE2) sfxCounter = CHESSSFX_PLACE1;
+        Play_SFX((SFX_TYPE)sfxCounter);
+        sfxCounter++;
         universalGameBoard[rowOld][columnOld] = ' ';
         universalGameBoard[rowNew][columnNew] = piece;
     }
@@ -837,6 +842,9 @@ void AddPieceToBoard(PIECE_TYPE ptype, int boardPos, PIECE_TYPE cooldownType)
     groundPlacePosX = boardPosXY.x + activeBoard.squareSize / 2;
     groundPlacePosY = boardPosXY.y + activeBoard.squareSize / 2;
     groundPlaceToGenerateAmount = 20;
+    if (sfxCounter > CHESSSFX_PLACE2) sfxCounter = CHESSSFX_PLACE1;
+    Play_SFX((SFX_TYPE)sfxCounter);
+    sfxCounter++;
 
     cooldownType == EMPTY ? AddToListCooldown(boardPos, ptype) : AddToListCooldown(boardPos, cooldownType);
 }
@@ -1091,6 +1099,7 @@ void SwapPiece(int fromPos, int toPos)
     sprintf_s(buffer, HISTORY_MAXMESSAGE_LENGTH, "[%s] used [SWAP] from [%c%d] to [%c%d}",
         gameTurnState == TURN_PLAYER ? "BLACK" : "WHITE", 'a' + fromPos / 10 - 1, fromPos % 10, 'a' + toPos / 10 - 1, toPos % 10);
     LogHistoryMessage(buffer);
+    Play_SFX(CARDSFX_SWAP);
 }
 
 int isSwapping = 0;
@@ -1281,6 +1290,7 @@ void NewTurn()
     }
     
     isKingProtected = 0;
+    Play_SFX(SFX_SWITCHTURN);
 }
 
 void chessEngine_init(char** gameBoard)

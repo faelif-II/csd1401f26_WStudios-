@@ -3,6 +3,7 @@
 #include "../MainMenu/mainmenu.h"
 #include "../Utils/utils.h"
 #include <string.h>
+#include <stdlib.h>
 
 #define TITLE_SIZE 60.0f
 #define SECTION_SIZE 35.0f
@@ -39,7 +40,7 @@ char executives[][50] = {
 void credits_init(void)
 {
     creditsFont = CP_Font_Load("Assets/Fonts/LilitaOne-Regular.ttf");
-    schoolLogo = CP_Image_Load("Assets/DigiPen_Singapore_WEB_WHITETR.png");
+    schoolLogo = CP_Image_Load("Assets/DigiPen_Singapore_WEB_WHITE.png");
     creditsBackground = CP_Image_Load("Assets/credits/card.png");
 
     back_button.label = "Back to Menu";
@@ -49,6 +50,34 @@ void credits_init(void)
     back_button.y = 100.0f;
     back_button.baseColor = CP_Color_Create(70, 70, 75, 255);
     back_button.hoverColor = CP_Color_Create(200, 100, 100, 255);
+
+    int width = CP_Image_GetWidth(schoolLogo);
+    int arraySize = CP_Image_GetHeight(schoolLogo) * width;
+
+    CP_Color* colorArray = (CP_Color*)malloc((size_t)arraySize * sizeof(CP_Color));
+
+    if (colorArray != NULL)
+    {
+        CP_Image_GetPixelData(schoolLogo, colorArray);
+        for (int i = 0; i * width < arraySize; i++)
+        {
+            for (int j = 0; j < width; j++)
+            {
+                int index = i * width + j;
+                if (index >= 0 && index < arraySize)
+                {
+                    if (colorArray[index].r < 10)
+                    {
+                        colorArray[index].a = 0;
+                    }
+
+                }
+            }
+        }
+    }
+
+    CP_Image_UpdatePixelData(schoolLogo, colorArray);
+    free(colorArray);
 }
 
 void credits_update(void)

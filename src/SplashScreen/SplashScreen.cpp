@@ -1,5 +1,6 @@
 #include  "cprocessing.h"
 #include "../MainMenu/mainmenu.h"
+#include "../SFX/sfx.h"
 #include <stdio.h>
 #include <math.h>
 
@@ -42,6 +43,8 @@ void splash_screen_init(void)
 	logos[0] = CP_Image_Load("Assets/DigiPen_Singapore_WEB_WHITE.png"); // digipen logo
 	logos[1] = CP_Image_Load("Assets/WStudio_logo.png"); // team logo
 	eye = CP_Image_Load("Assets/eye.png"); // eye pupil logo
+
+	Init_SFX();
 
 	timer = 0.0f; // reset timer to 0 every init
 	picture = 0; // track which image to load
@@ -107,6 +110,8 @@ void splash_screen_update(void)
 
 void splash_screen_exit(void)
 {
+	Init_BackgroundMusic();
+
 	for (int i = 0; i < logocount; i++) { // free all images in the array
 		CP_Image_Free(logos[i]);
 	}
